@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import resumate.source.DTO.ApiError;
+import resumate.source.Model.AiServiceException;
 import resumate.source.Model.InterviewNotFoundException;
 
 /**
@@ -34,6 +35,15 @@ public class LiveInterviewApiErrorHandler {
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public ApiError unreadable(HttpMessageNotReadableException exception) {
         return new ApiError("Dữ liệu gửi lên không hợp lệ");
+    }
+
+    /**
+     * Lỗi tạm thời của AI trả về 503 (không phải 409) để trình duyệt biết là có thể thử lại.
+     */
+    @ExceptionHandler(AiServiceException.class)
+    @ResponseStatus(HttpStatus.SERVICE_UNAVAILABLE)
+    public ApiError aiUnavailable(AiServiceException exception) {
+        return new ApiError(exception.getMessage());
     }
 
     @ExceptionHandler(IllegalStateException.class)

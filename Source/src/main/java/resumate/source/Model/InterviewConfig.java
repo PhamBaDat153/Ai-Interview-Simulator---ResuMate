@@ -23,9 +23,8 @@ public class InterviewConfig {
     private InterviewLanguage language;
     private InterviewPersona persona;
     private int maxFollowUps;
-    private InterviewMode mode;
     private FeedbackTiming feedbackTiming;
 
-    // Giọng đọc của Live API, chỉ dùng ở chế độ giọng nói; null = giọng mặc định.
+    // Giọng đọc của Live API, null = giọng mặc định.
     private String voiceName;
 }

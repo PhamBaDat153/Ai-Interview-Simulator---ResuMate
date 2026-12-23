@@ -56,11 +56,14 @@ public class InterviewReportServiceImplement implements InterviewReportService {
 
     private final GeminiClient geminiClient;
     private final InterviewMetricsCalculator metricsCalculator;
+    private final HistoryService historyService;
 
     public InterviewReportServiceImplement(GeminiClient geminiClient,
-                                           InterviewMetricsCalculator metricsCalculator) {
+                                           InterviewMetricsCalculator metricsCalculator,
+                                           HistoryService historyService) {
         this.geminiClient = geminiClient;
         this.metricsCalculator = metricsCalculator;
+        this.historyService = historyService;
     }
 
     @Override
@@ -91,6 +94,7 @@ public class InterviewReportServiceImplement implements InterviewReportService {
             InterviewReport report = normalize(raw, session);
             session.setReport(report);
             session.setStatus(InterviewStatus.REPORT_READY);
+            historyService.saveInterview(session);
 
             log.info("Đã tạo báo cáo cho buổi phỏng vấn {} (điểm {})",
                     session.getId(), report.getOverallScore());
@@ -243,7 +247,6 @@ public class InterviewReportServiceImplement implements InterviewReportService {
         - Cấp độ kỳ vọng: %s
         - Loại phỏng vấn: %s
         - Độ khó: %s
-        - Hình thức: %s
 
         NGUYÊN TẮC ĐÁNH GIÁ:
         1. Chỉ dựa trên những gì ứng viên thực sự nói trong transcript. CV và JD chỉ dùng để đối chiếu;
@@ -254,7 +257,7 @@ public class InterviewReportServiceImplement implements InterviewReportService {
            thì đưa vào missedPoints.
         4. Câu hỏi chưa được hỏi, hoặc ứng viên không đưa ra câu trả lời nào: score 0, answerSummary nêu rõ
            điều đó, và đưa questionId vào unansweredQuestionIds.
-        5. Nếu phỏng vấn bằng giọng nói, transcript được tạo bằng nhận dạng giọng nói tự động nên có thể
+        5. Phỏng vấn bằng giọng nói: transcript được tạo bằng nhận dạng giọng nói tự động nên có thể
            sai chính tả hoặc nghe nhầm từ; không trừ điểm vì các lỗi này, hãy hiểu theo ý hợp lý nhất.
         6. Không chấm cao chỉ vì câu trả lời dài; ưu tiên tính chính xác, cụ thể, có ví dụ thực tế,
            có số liệu/kết quả và trình bày có cấu trúc.
@@ -315,7 +318,6 @@ public class InterviewReportServiceImplement implements InterviewReportService {
                 config.getLevel().getLabel(),
                 config.getInterviewType().getLabel(),
                 config.getDifficulty().getLabel(),
-                config.getMode().getLabel(),
                 config.getLevel().getLabel(),
                 sampleLanguage);
     }

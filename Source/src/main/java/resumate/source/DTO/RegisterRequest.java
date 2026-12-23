@@ -6,11 +6,18 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.ToString;
 
+/**
+ * Dữ liệu form đăng ký tài khoản.
+ */
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
 @Data
-public class LiveMessageRequest {
+public class RegisterRequest {
+    private String displayName;
+    private String email;
     @ToString.Exclude
-    private String text;
+    private String password;
+    @ToString.Exclude
+    private String confirmPassword;
 }

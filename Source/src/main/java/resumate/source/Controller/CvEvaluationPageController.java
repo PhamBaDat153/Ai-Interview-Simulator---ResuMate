@@ -7,25 +7,47 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.ui.Model;
 import resumate.source.DTO.EvaluationRequest;
+import resumate.source.DTO.EvaluationResponse;
+import resumate.source.Model.AccountPrincipal;
 import resumate.source.Service.EvaluateService;
+import resumate.source.Service.HistoryService;
+import resumate.source.Service.ProfileService;
 
 @Controller
 public class CvEvaluationPageController {
     private final EvaluateService evaluateService;
+    private final HistoryService historyService;
+    private final ProfileService profileService;
 
-    public CvEvaluationPageController(EvaluateService evaluateService) {
+    public CvEvaluationPageController(EvaluateService evaluateService, HistoryService historyService,
+                                      ProfileService profileService) {
         this.evaluateService = evaluateService;
+        this.historyService = historyService;
+        this.profileService = profileService;
     }
 
     @GetMapping("/cv-evaluation")
-    public String cvEvaluationPage() {
+    public String cvEvaluationPage(@RequestParam(required = false) String uploadError, Model model) {
+        if (uploadError != null) {
+            model.addAttribute("error",
+                    "File tải lên vượt quá dung lượng cho phép (tối đa 5MB mỗi file)");
+        }
+
         return "cvEvaluation";
     }
 
     @PostMapping("/cv-evaluation")
     public String evaluate(EvaluationRequest request, Model model) {
         try {
-            model.addAttribute("result", evaluateService.evaluate(request));
+            if (request.isUseSavedCv()) {
+                request.setCvText(null);
+                request.setCvFile(profileService.loadCurrentUserCv());
+            }
+
+            EvaluationResponse result = evaluateService.evaluate(request);
+            AccountPrincipal.current().ifPresent(account ->
+                    historyService.saveEvaluation(account.getUserId(), request, result));
+            model.addAttribute("result", result);
             return "evaluationResult";
         } catch (IllegalArgumentException | IllegalStateException exception) {
             model.addAttribute("error", exception.getMessage());

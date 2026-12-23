@@ -1,11 +1,9 @@
 package resumate.source.Service;
 
 import resumate.source.DTO.InterviewProgress;
-import resumate.source.Model.InterviewConfig;
 import resumate.source.Model.InterviewSession;
 import resumate.source.Model.InterviewStatus;
 import resumate.source.Model.PlannedQuestion;
-import resumate.source.Model.TurnRole;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -34,19 +32,6 @@ public final class LiveInterviewRules {
         return Math.max(0, total - elapsed);
     }
 
-    /**
-     * Số lượt trả lời tối đa của ứng viên ở chế độ nhắn tin.
-     */
-    public static int candidateTurnCap(InterviewConfig config) {
-        return config.getQuestionCount() * (config.getMaxFollowUps() + 2) + 4;
-    }
-
-    public static long candidateTurns(InterviewSession session) {
-        return session.getTranscript().stream()
-                .filter(turn -> turn.getRole() == TurnRole.CANDIDATE)
-                .count();
-    }
-
     public static boolean isEnded(InterviewSession session) {
         return session.getStatus() == InterviewStatus.COMPLETED
                 || session.getStatus() == InterviewStatus.REPORT_READY
@@ -55,6 +40,7 @@ public final class LiveInterviewRules {
 
     /**
      * Đánh dấu buổi phỏng vấn đã kết thúc (gọi nhiều lần vẫn an toàn).
+     * Thời điểm kết thúc không vượt quá giờ hết hạn, kể cả khi ứng viên quay lại muộn hơn.
      */
     public static void complete(InterviewSession session, Instant now) {
         if (!isEnded(session)) {
@@ -62,7 +48,9 @@ public final class LiveInterviewRules {
         }
 
         if (session.getEndedAt() == null) {
-            session.setEndedAt(now);
+            Instant deadline = session.getStartedAt() == null ? now : session.getStartedAt()
+                    .plus(Duration.ofMinutes(session.getConfig().getDurationMinutes()));
+            session.setEndedAt(now.isAfter(deadline) ? deadline : now);
         }
     }
 

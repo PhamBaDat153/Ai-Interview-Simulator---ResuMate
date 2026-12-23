@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 import resumate.source.DTO.CreateInterviewSessionRequest;
 import resumate.source.Model.InterviewConfig;
+import resumate.source.Model.InterviewOwner;
 import resumate.source.Model.InterviewPlan;
 import resumate.source.Model.InterviewSession;
 import resumate.source.Model.InterviewStatus;
@@ -44,11 +45,11 @@ public class LiveInterviewSetupService {
     }
 
     /**
-     * Tạo buổi phỏng vấn mới thuộc về HttpSession ownerSessionId.
+     * Tạo buổi phỏng vấn mới thuộc về owner (tài khoản, hoặc khách theo HttpSession).
      * Nội dung CV/JD đã trích xuất được ghi lại vào form để nếu bước tạo kế hoạch lỗi,
      * người dùng không phải tải lại file.
      */
-    public InterviewSession create(CreateInterviewSessionRequest form, String ownerSessionId) {
+    public InterviewSession create(CreateInterviewSessionRequest form, InterviewOwner owner) {
 
         // Kiểm tra cấu hình trước vì bước này nhanh và không tốn chi phí.
         InterviewConfig config = configMapper.toConfig(form);
@@ -63,7 +64,8 @@ public class LiveInterviewSetupService {
 
         InterviewSession session = InterviewSession.builder()
                 .id(UUID.randomUUID().toString())
-                .ownerSessionId(ownerSessionId)
+                .ownerSessionId(owner.httpSessionId())
+                .ownerUserId(owner.userId())
                 .cvText(cv)
                 .jdText(jd)
                 .config(config)
@@ -74,8 +76,8 @@ public class LiveInterviewSetupService {
 
         repository.save(session);
 
-        log.info("Đã tạo buổi phỏng vấn {} ({} câu hỏi, chế độ {})",
-                session.getId(), plan.getQuestions().size(), config.getMode());
+        log.info("Đã tạo buổi phỏng vấn {} ({} câu hỏi)",
+                session.getId(), plan.getQuestions().size());
 
         return session;
     }
@@ -92,7 +94,10 @@ public class LiveInterviewSetupService {
                     "File " + label + " vượt quá dung lượng tối đa 5MB");
         }
 
-        String content = documentInputService.resolve(text, file, label).trim();
+        // Form gửi xuống dòng dạng CRLF; đổi về LF để số ký tự khớp với bộ đếm trên trình duyệt.
+        String content = documentInputService.resolve(text, file, label)
+                .replace("\r\n", "\n")
+                .trim();
 
         if (content.length() > MAX_DOCUMENT_CHARS) {
             throw new IllegalArgumentException(

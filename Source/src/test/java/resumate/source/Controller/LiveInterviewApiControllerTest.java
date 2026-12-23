@@ -1,24 +1,28 @@
 package resumate.source.Controller;
 
+import resumate.source.Service.ProfileService;
+import resumate.source.Service.AccountService;
+import resumate.source.Service.GoogleAccountService;
+import resumate.source.Service.HistoryService;
+import org.springframework.context.annotation.Import;
+import resumate.source.Configuration.LoginSuccessHandler;
+import resumate.source.Configuration.SecurityConfiguration;
+import resumate.source.Model.AiServiceException;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
-import resumate.source.DTO.InterviewProgress;
-import resumate.source.DTO.LiveMessageResponse;
 import resumate.source.DTO.LiveTokenResponse;
 import resumate.source.Model.InterviewNotFoundException;
 import resumate.source.Model.InterviewSession;
 import resumate.source.Service.LiveInterviewSessionService;
-import resumate.source.Service.LiveInterviewTextService;
 import resumate.source.Service.LiveTokenService;
 
 import java.time.Instant;
 
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
@@ -30,16 +34,26 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(LiveInterviewApiController.class)
+@Import({SecurityConfiguration.class, LoginSuccessHandler.class})
 class LiveInterviewApiControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
 
     @MockitoBean
-    private LiveInterviewSessionService sessionService;
+    private HistoryService historyService;
 
     @MockitoBean
-    private LiveInterviewTextService textService;
+    private GoogleAccountService googleAccountService;
+
+    @MockitoBean
+    private AccountService accountService;
+
+    @MockitoBean
+    private ProfileService profileService;
+
+    @MockitoBean
+    private LiveInterviewSessionService sessionService;
 
     @MockitoBean
     private LiveTokenService tokenService;
@@ -48,56 +62,23 @@ class LiveInterviewApiControllerTest {
 
     @Test
     void otherHttpSessionGets404Json() throws Exception {
-        when(sessionService.getOwned(eq("abc"), anyString()))
+        when(sessionService.getOwned(eq("abc"), any()))
                 .thenThrow(new InterviewNotFoundException());
 
-        mockMvc.perform(post("/api/interview/live/abc/messages")
+        mockMvc.perform(post("/api/interview/live/abc/transcript")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"text\":\"xin chào\"}"))
+                        .content("{\"turns\":[]}"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.error").value("Không tìm thấy buổi phỏng vấn"));
 
-        verify(textService, never()).reply(any(), any());
-    }
-
-    @Test
-    void messageReturnsReplyAndProgress() throws Exception {
-        when(sessionService.getOwned(eq("abc"), anyString())).thenReturn(session);
-        when(textService.reply(session, "xin chào")).thenReturn(LiveMessageResponse.builder()
-                .reply("Chào bạn")
-                .progress(new InterviewProgress(1, 5, "q1"))
-                .ended(false)
-                .remainingSeconds(590)
-                .build());
-
-        mockMvc.perform(post("/api/interview/live/abc/messages")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"text\":\"xin chào\"}"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.reply").value("Chào bạn"))
-                .andExpect(jsonPath("$.progress.current").value(1))
-                .andExpect(jsonPath("$.progress.total").value(5))
-                .andExpect(jsonPath("$.ended").value(false));
-    }
-
-    @Test
-    void validationErrorBecomes400WithMessage() throws Exception {
-        when(sessionService.getOwned(eq("abc"), anyString())).thenReturn(session);
-        when(textService.reply(eq(session), any()))
-                .thenThrow(new IllegalArgumentException("Câu trả lời không được để trống"));
-
-        mockMvc.perform(post("/api/interview/live/abc/messages")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"text\":\"\"}"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.error").value("Câu trả lời không được để trống"));
+        verify(sessionService, never()).syncTranscript(any(), any());
     }
 
     @Test
     void malformedJsonBecomes400() throws Exception {
-        when(sessionService.getOwned(eq("abc"), anyString())).thenReturn(session);
+        when(sessionService.getOwned(eq("abc"), any())).thenReturn(session);
 
-        mockMvc.perform(post("/api/interview/live/abc/messages")
+        mockMvc.perform(post("/api/interview/live/abc/transcript")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{not json"))
                 .andExpect(status().isBadRequest())
@@ -105,9 +86,9 @@ class LiveInterviewApiControllerTest {
     }
 
     @Test
-    void transcriptForTextModeIsRejected() throws Exception {
-        when(sessionService.getOwned(eq("abc"), anyString())).thenReturn(session);
-        doThrow(new IllegalStateException("Chỉ buổi phỏng vấn bằng giọng nói mới gửi transcript lên máy chủ"))
+    void rejectedTranscriptBecomes409() throws Exception {
+        when(sessionService.getOwned(eq("abc"), any())).thenReturn(session);
+        doThrow(new IllegalStateException("Báo cáo đã được tạo, không thể cập nhật transcript"))
                 .when(sessionService).syncTranscript(eq(session), any());
 
         mockMvc.perform(post("/api/interview/live/abc/transcript")
@@ -119,7 +100,7 @@ class LiveInterviewApiControllerTest {
 
     @Test
     void tokenIsReturnedWithNoStoreHeader() throws Exception {
-        when(sessionService.getOwned(eq("abc"), anyString())).thenReturn(session);
+        when(sessionService.getOwned(eq("abc"), any())).thenReturn(session);
         when(tokenService.mint(session)).thenReturn(LiveTokenResponse.builder()
                 .token("auth_tokens/xyz")
                 .model("gemini-3.8-live")
@@ -138,7 +119,7 @@ class LiveInterviewApiControllerTest {
 
     @Test
     void tokenForAnotherHttpSessionIs404() throws Exception {
-        when(sessionService.getOwned(eq("abc"), anyString())).thenThrow(new InterviewNotFoundException());
+        when(sessionService.getOwned(eq("abc"), any())).thenThrow(new InterviewNotFoundException());
 
         mockMvc.perform(post("/api/interview/live/abc/token"))
                 .andExpect(status().isNotFound());
@@ -148,7 +129,7 @@ class LiveInterviewApiControllerTest {
 
     @Test
     void tokenLimitBecomes409() throws Exception {
-        when(sessionService.getOwned(eq("abc"), anyString())).thenReturn(session);
+        when(sessionService.getOwned(eq("abc"), any())).thenReturn(session);
         when(tokenService.mint(session))
                 .thenThrow(new IllegalStateException("Đã vượt quá số lần kết nối cho phép."));
 
@@ -159,11 +140,21 @@ class LiveInterviewApiControllerTest {
 
     @Test
     void finishReturns204() throws Exception {
-        when(sessionService.getOwned(eq("abc"), anyString())).thenReturn(session);
+        when(sessionService.getOwned(eq("abc"), any())).thenReturn(session);
 
         mockMvc.perform(post("/api/interview/live/abc/finish"))
                 .andExpect(status().isNoContent());
 
         verify(sessionService).finish(session);
+    }
+
+    @Test
+    void temporaryAiFailureBecomes503SoTheClientCanRetry() throws Exception {
+        when(sessionService.getOwned(eq("abc"), any())).thenReturn(session);
+        when(tokenService.mint(session)).thenThrow(new AiServiceException("Dịch vụ AI đang quá tải."));
+
+        mockMvc.perform(post("/api/interview/live/abc/token"))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.error").value("Dịch vụ AI đang quá tải."));
     }
 }

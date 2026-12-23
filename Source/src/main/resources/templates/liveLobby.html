@@ -5,7 +5,7 @@
 
 <header th:replace="~{fragments/navbar :: navbar('interview')}"></header>
 
-<main class="shell" th:with="config=${interview.config}, plan=${interview.plan}, voice=${interview.config.mode.name() == 'VOICE'}">
+<main class="shell" th:with="config=${interview.config}, plan=${interview.plan}">
     <div class="page-heading">
         <h1 th:text="${plan.position}">Backend Developer</h1>
         <p th:if="${!#strings.isEmpty(plan.candidateSummary)}" th:text="${plan.candidateSummary}">Tóm tắt hồ sơ ứng viên.</p>
@@ -14,21 +14,16 @@
     <div class="split">
         <div>
             <section class="ready">
-                <h2 th:text="${voice ? 'Thử micro rồi vào phòng' : 'Câu hỏi đã sẵn sàng'}">Câu hỏi đã sẵn sàng</h2>
+                <h2>Thử micro rồi vào phòng</h2>
                 <p>Đồng hồ chỉ bắt đầu chạy khi buổi phỏng vấn bắt đầu.</p>
 
-                <!-- Kiểm tra micro (chỉ ở chế độ giọng nói) -->
-                <div class="mic-check" data-mic-check th:if="${voice}">
+                <!-- Kiểm tra micro -->
+                <div class="mic-check" data-mic-check>
                     <p class="mic-status" data-mic-status data-tone="idle" role="status">Bấm "Kiểm tra micro" rồi nói thử vài câu. Vạch bên cạnh sẽ chạy theo giọng bạn.</p>
                     <div class="mic-row">
                         <button class="button" type="button" data-mic-test>Kiểm tra micro</button>
                         <div class="mic-meter" aria-hidden="true"><span data-mic-meter></span></div>
                     </div>
-                    <form class="mic-fallback" method="post" data-text-fallback hidden
-                          th:action="@{/interview/live/{id}/use-text(id=${interview.id})}">
-                        <p>Bạn vẫn luyện được cùng bộ câu hỏi này bằng tin nhắn.</p>
-                        <button class="button" type="submit">Chuyển sang nhắn tin</button>
-                    </form>
                 </div>
 
                 <a class="button button-primary" data-start-link th:href="@{/interview/live/{id}/room(id=${interview.id})}">Vào phòng phỏng vấn</a>
@@ -36,14 +31,10 @@
 
             <section class="tips">
                 <h2>Trước khi bắt đầu</h2>
-                <ul th:if="${voice}">
+                <ul>
                     <li>Ngồi nơi yên tĩnh và đeo tai nghe để tránh tiếng vọng.</li>
                     <li>Bạn có thể ngắt lời người phỏng vấn bất cứ lúc nào.</li>
                     <li>Chưa nghe rõ thì cứ đề nghị nhắc lại câu hỏi.</li>
-                </ul>
-                <ul th:unless="${voice}">
-                    <li>Trả lời mỗi câu trong một tin nhắn, đủ ý như khi nói.</li>
-                    <li>Chưa rõ câu hỏi thì cứ đề nghị giải thích lại.</li>
                 </ul>
             </section>
         </div>
@@ -51,7 +42,6 @@
         <aside class="panel">
             <h2>Cấu hình</h2>
             <dl class="settings-list">
-                <div><dt>Trả lời bằng</dt><dd th:text="${config.mode.label}">Giọng nói</dd></div>
                 <div><dt>Cấp độ</dt><dd th:text="${config.level.label}">Junior</dd></div>
                 <div><dt>Loại câu hỏi</dt><dd th:text="${config.interviewType.label}">Kết hợp</dd></div>
                 <div><dt>Độ khó</dt><dd th:text="${config.difficulty.label}">Trung bình</dd></div>
@@ -61,13 +51,13 @@
                 <div><dt>Phong cách</dt><dd th:text="${config.persona.label}">Thân thiện</dd></div>
                 <div><dt>Hỏi đào sâu</dt><dd th:text="${config.maxFollowUps == 0 ? 'Không' : 'Tối đa ' + config.maxFollowUps + ' lần mỗi câu'}">Tối đa 1</dd></div>
                 <div><dt>Nhận xét</dt><dd th:text="${config.feedbackTiming.label}">Khi kết thúc</dd></div>
-                <div th:if="${voice}"><dt>Giọng đọc</dt><dd th:text="${#strings.isEmpty(config.voiceName) ? 'Mặc định' : config.voiceName}">Mặc định</dd></div>
+                <div><dt>Giọng đọc</dt><dd th:text="${#strings.isEmpty(config.voiceName) ? 'Mặc định' : config.voiceName}">Mặc định</dd></div>
             </dl>
             <a class="quiet-link" th:href="@{/interview/live/setup(from=${interview.id})}">Đổi cấu hình</a>
         </aside>
     </div>
 </main>
 
-<script type="module" th:if="${interview.config.mode.name() == 'VOICE'}" th:src="@{/js/live-lobby.js}"></script>
+<script type="module" th:src="@{/js/live-lobby.js}"></script>
 </body>
 </html>

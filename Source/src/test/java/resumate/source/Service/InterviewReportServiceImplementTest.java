@@ -1,5 +1,6 @@
 package resumate.source.Service;
 
+import static org.mockito.Mockito.mock;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -66,10 +67,11 @@ class InterviewReportServiceImplementTest {
         server = MockRestServiceServer.bindTo(builder).build();
         GeminiClient geminiClient = new GeminiClient(builder, new ObjectMapper(),
                 "test-key", "test-model", GeminiTestSupport.BASE_URL);
-        service = new InterviewReportServiceImplement(geminiClient, new InterviewMetricsCalculator());
+        service = new InterviewReportServiceImplement(geminiClient, new InterviewMetricsCalculator(),
+                mock(HistoryService.class));
 
         Instant start = Instant.now().minusSeconds(300);
-        session = LiveInterviewTestData.textSession();
+        session = LiveInterviewTestData.sampleSession();
         session.setStartedAt(start);
         session.setEndedAt(start.plusSeconds(240));
         session.setStatus(InterviewStatus.COMPLETED);

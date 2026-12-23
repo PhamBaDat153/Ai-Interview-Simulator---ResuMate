@@ -4,7 +4,7 @@
 <body>
 
 <main class="room" data-live-room
-      th:with="config=${interview.config}, voice=${interview.config.mode.name() == 'VOICE'}"
+      th:with="config=${interview.config}"
       th:data-api-base="@{/api/interview/live/{id}(id=${interview.id})}"
       th:data-report-url="@{/interview/live/{id}/report(id=${interview.id})}"
       th:data-interview-id="${interview.id}"
@@ -24,11 +24,10 @@
             <strong data-progress th:text="${'Câu 0/' + interview.plan.questions.size()}">Câu 0/5</strong>
             <div class="track" data-progress-track aria-hidden="true"><i th:each="q : ${interview.plan.questions}"></i></div>
         </div>
-        <div class="connection-status" data-connection-status data-tone="idle" role="status" th:if="${voice}">Chưa kết nối</div>
+        <div class="connection-status" data-connection-status data-tone="idle" role="status">Chưa kết nối</div>
         <div class="room-stat room-timer" data-timer-box role="timer" aria-label="Thời gian còn lại">
             <strong data-timer th:text="${config.durationMinutes + ':00'}">10:00</strong>
         </div>
-        <button class="button end-button" type="button" data-end-button disabled th:unless="${voice}">Kết thúc</button>
         <button th:replace="~{fragments/navbar :: themeToggle}"></button>
     </header>
 
@@ -37,40 +36,8 @@
         <button class="link-button" type="button" data-retry-button hidden>Thử lại</button>
     </div>
 
-    <!-- Chế độ nhắn tin: hai khung + chat -->
-    <div class="call-chat" th:unless="${voice}">
-        <div class="tiles">
-            <article class="tile" data-avatar aria-label="Người phỏng vấn">
-                <div class="face face-ai" aria-hidden="true"><span></span></div>
-                <p class="tile-name"><strong>Người phỏng vấn</strong><span data-interviewer-state role="status">Đang vào phòng</span></p>
-            </article>
-            <article class="tile" data-self aria-label="Bạn">
-                <div class="face face-me" aria-hidden="true"><svg viewBox="0 0 100 100"><circle cx="50" cy="39" r="17"/><path d="M14 100c0-22 16-36 36-36s36 14 36 36Z"/></svg></div>
-                <p class="tile-name"><strong>Bạn</strong><span data-self-state>Đang đọc</span></p>
-            </article>
-        </div>
-
-        <section class="chat" aria-label="Hội thoại phỏng vấn">
-            <div class="chat-log" data-chat-log aria-live="polite" tabindex="0">
-                <p class="chat-empty" data-chat-empty>Đang mời người phỏng vấn vào phòng...</p>
-            </div>
-            <div class="typing-indicator" data-typing hidden>
-                <span class="typing-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-                Người phỏng vấn đang soạn tin
-            </div>
-            <form class="composer" data-chat-form>
-                <div class="composer-inner">
-                    <label class="visually-hidden" for="chatInput">Câu trả lời của bạn</label>
-                    <textarea id="chatInput" data-chat-input rows="1" maxlength="4000" disabled placeholder="Nhập câu trả lời của bạn"></textarea>
-                    <button class="button button-primary" type="submit" data-send-button disabled>Gửi</button>
-                </div>
-                <p class="composer-hint">Enter để gửi, Shift + Enter để xuống dòng</p>
-            </form>
-        </section>
-    </div>
-
-    <!-- Chế độ giọng nói: hai khung, phụ đề, thanh điều khiển -->
-    <div class="call" th:if="${voice}">
+    <!-- Hai khung, phụ đề, thanh điều khiển -->
+    <div class="call">
         <div class="tiles">
             <article class="tile" data-avatar aria-label="Người phỏng vấn">
                 <div class="face face-ai" aria-hidden="true"><span></span></div>
@@ -100,9 +67,6 @@
                 <p data-unsupported-text></p>
             </div>
             <button class="button button-primary" type="button" data-mic-retry hidden>Thử lại</button>
-            <form method="post" th:action="@{/interview/live/{id}/use-text(id=${interview.id})}">
-                <button class="button" type="submit">Chuyển sang nhắn tin</button>
-            </form>
         </section>
 
         <div class="call-controls" data-voice-live hidden>
@@ -130,7 +94,6 @@
     </div>
 </div>
 
-<script type="module" th:if="${interview.config.mode.name() == 'TEXT'}" th:src="@{/js/live-text.js}"></script>
-<script type="module" th:if="${interview.config.mode.name() == 'VOICE'}" th:src="@{/js/live-voice.js}"></script>
+<script type="module" th:src="@{/js/live-voice.js}"></script>
 </body>
 </html>

@@ -11,13 +11,11 @@ import resumate.source.Model.PlannedQuestion;
 import java.util.List;
 
 /**
- * Tạo system instruction cho người phỏng vấn AI, dùng chung cho chế độ nhắn tin và giọng nói.
+ * Tạo system instruction cho người phỏng vấn AI, nói chuyện trực tiếp với ứng viên.
  * Instruction được viết bằng ngôn ngữ phỏng vấn đã chọn.
  */
 @Component
 public class InterviewPromptBuilder {
-
-    public enum Channel { TEXT, VOICE }
 
     public static final String SYSTEM_TAG_VI = "[HỆ THỐNG]";
     public static final String SYSTEM_TAG_EN = "[SYSTEM]";
@@ -26,10 +24,10 @@ public class InterviewPromptBuilder {
     static final int MAX_CV_CHARS = 8_000;
     static final int MAX_JD_CHARS = 6_000;
 
-    public String build(InterviewSession session, Channel channel) {
+    public String build(InterviewSession session) {
         return isEnglish(session.getConfig())
-                ? buildEnglish(session, channel)
-                : buildVietnamese(session, channel);
+                ? buildEnglish(session)
+                : buildVietnamese(session);
     }
 
     // ===================== Thông báo hệ thống gửi vào hội thoại =====================
@@ -48,14 +46,6 @@ public class InterviewPromptBuilder {
                 : SYSTEM_TAG_VI + " Còn 1 phút. Hãy kết thúc câu hỏi hiện tại và chào ứng viên.";
     }
 
-    public String turnLimitNote(InterviewLanguage language) {
-        return language == InterviewLanguage.EN
-                ? SYSTEM_TAG_EN + " The conversation has reached its turn limit. Thank the candidate, "
-                        + "say goodbye and end the interview now."
-                : SYSTEM_TAG_VI + " Đã đạt giới hạn số lượt trao đổi. Hãy cảm ơn ứng viên, "
-                        + "chào kết thúc và kết thúc buổi phỏng vấn ngay.";
-    }
-
     /**
      * Gửi khi kết nối giọng nói bị gián đoạn mà không khôi phục được ngữ cảnh.
      * Trình duyệt nối thêm ID câu hỏi hiện tại vào cuối.
@@ -68,23 +58,9 @@ public class InterviewPromptBuilder {
                         + "tiếp tục buổi phỏng vấn từ câu hỏi chính gần nhất chưa hoàn thành. Câu hỏi hiện tại:";
     }
 
-    /**
-     * Xóa các thẻ hệ thống khỏi lời ứng viên để ứng viên không thể giả làm thông báo hệ thống.
-     */
-    public String stripSystemTags(String candidateText) {
-        if (candidateText == null) {
-            return null;
-        }
-
-        return candidateText
-                .replace(SYSTEM_TAG_VI, "")
-                .replaceAll("(?i)\\[\\s*(system|hệ thống|he thong)\\s*]", "")
-                .trim();
-    }
-
     // ===================== Tiếng Việt =====================
 
-    private String buildVietnamese(InterviewSession session, Channel channel) {
+    private String buildVietnamese(InterviewSession session) {
         InterviewConfig config = session.getConfig();
         InterviewPlan plan = session.getPlan();
 
@@ -107,16 +83,7 @@ public class InterviewPromptBuilder {
                     + "nhưng vẫn tôn trọng ứng viên.";
         };
 
-        String protocol = channel == Channel.TEXT
-                ? """
-                Bạn đang phỏng vấn qua khung chat. Mỗi lượt, chỉ trả về đúng một JSON object:
-                {"reply": string, "currentQuestionId": string, "ended": boolean}
-                - "reply": lời bạn gửi tới ứng viên, văn bản thuần, không Markdown.
-                - "currentQuestionId": ID câu hỏi chính (ví dụ "q2") mà reply đang hỏi hoặc đào sâu;
-                  khi chào kết thúc, dùng ID của câu hỏi chính cuối cùng đã hỏi.
-                - "ended": true chỉ khi reply là lời cảm ơn và chào kết thúc buổi phỏng vấn; ngược lại là false.
-                """
-                : """
+        String protocol = """
                 Bạn đang phỏng vấn bằng giọng nói theo thời gian thực. Nói tự nhiên; không đọc ký hiệu,
                 Markdown, ID câu hỏi hay tên công cụ.
                 - Ngay khi bắt đầu hỏi một câu hỏi chính, gọi công cụ mark_question với questionId của câu đó
@@ -187,7 +154,7 @@ public class InterviewPromptBuilder {
 
     // ===================== English =====================
 
-    private String buildEnglish(InterviewSession session, Channel channel) {
+    private String buildEnglish(InterviewSession session) {
         InterviewConfig config = session.getConfig();
         InterviewPlan plan = session.getPlan();
 
@@ -210,16 +177,7 @@ public class InterviewPromptBuilder {
             case STRICT -> "serious and direct, pressing hard on generic answers while staying respectful.";
         };
 
-        String protocol = channel == Channel.TEXT
-                ? """
-                You are interviewing through a chat window. On every turn, return exactly one JSON object:
-                {"reply": string, "currentQuestionId": string, "ended": boolean}
-                - "reply": what you say to the candidate, plain text, no Markdown.
-                - "currentQuestionId": the ID of the main question (e.g. "q2") that the reply asks or follows up on;
-                  when saying goodbye, use the ID of the last main question asked.
-                - "ended": true only when the reply thanks the candidate and closes the interview; otherwise false.
-                """
-                : """
+        String protocol = """
                 You are interviewing by real-time voice. Speak naturally; never read out symbols,
                 Markdown, question IDs or tool names.
                 - As soon as you start asking a main question, call the mark_question tool with its questionId

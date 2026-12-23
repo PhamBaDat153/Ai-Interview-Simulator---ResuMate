@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Xem trước CV | ResuMate</title>
+    <link rel="stylesheet" th:href="@{/stye.css}">
+</head>
+<body class="cv-text">
+<p class="cv-text-error" th:if="${error}" th:text="${error}" role="alert"></p>
+<th:block th:if="${text}">
+    <small>Bản xem trước file Word chỉ hiện phần chữ. Tải xuống để xem đúng định dạng.</small>
+    <div th:text="${text}">Nội dung CV</div>
+</th:block>
+</body>
+</html>

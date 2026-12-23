@@ -11,7 +11,6 @@ import resumate.source.Model.InterviewConfig;
 import resumate.source.Model.InterviewDifficulty;
 import resumate.source.Model.InterviewLanguage;
 import resumate.source.Model.InterviewLevel;
-import resumate.source.Model.InterviewMode;
 import resumate.source.Model.InterviewPersona;
 import resumate.source.Model.InterviewSession;
 import resumate.source.Model.InterviewType;
@@ -30,6 +29,9 @@ public class CreateInterviewSessionRequest {
     @ToString.Exclude
     private MultipartFile cvFile;
 
+    // Dùng CV mặc định trong hồ sơ thay cho cvText, cvFile.
+    private boolean useSavedCv;
+
     @ToString.Exclude
     private String jdText;
 
@@ -44,7 +46,6 @@ public class CreateInterviewSessionRequest {
     private InterviewLanguage language;
     private InterviewPersona persona;
     private Integer maxFollowUps;
-    private InterviewMode mode;
     private FeedbackTiming feedbackTiming;
     private String voiceName;
 
@@ -60,7 +61,6 @@ public class CreateInterviewSessionRequest {
                 .language(InterviewLanguage.VI)
                 .persona(InterviewPersona.FRIENDLY)
                 .maxFollowUps(1)
-                .mode(InterviewMode.VOICE)
                 .feedbackTiming(FeedbackTiming.END_ONLY)
                 .build();
     }
@@ -82,7 +82,6 @@ public class CreateInterviewSessionRequest {
                 .language(config.getLanguage())
                 .persona(config.getPersona())
                 .maxFollowUps(config.getMaxFollowUps())
-                .mode(config.getMode())
                 .feedbackTiming(config.getFeedbackTiming())
                 .voiceName(config.getVoiceName())
                 .build();

@@ -1,10 +1,14 @@
 package resumate.source.Service;
 
+import java.util.Optional;
+import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.mock;
+import resumate.source.Model.InterviewOwner;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import resumate.source.DTO.LiveRoomState;
 import resumate.source.DTO.TranscriptSyncRequest;
-import resumate.source.Model.InterviewMode;
 import resumate.source.Model.InterviewNotFoundException;
 import resumate.source.Model.InterviewSession;
 import resumate.source.Model.InterviewStatus;
@@ -17,53 +21,40 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
 
 class LiveInterviewSessionServiceTest {
 
     private InterviewSessionRepository repository;
-    private LiveInterviewTextService textService;
+    private HistoryService historyService;
     private LiveInterviewSessionService service;
     private InterviewSession session;
 
     @BeforeEach
     void setUp() {
         repository = new InterviewSessionRepository();
-        textService = mock(LiveInterviewTextService.class);
-        service = new LiveInterviewSessionService(repository, textService);
-        session = repository.save(LiveInterviewTestData.textSession());
+        historyService = mock(HistoryService.class);
+        service = new LiveInterviewSessionService(repository, historyService);
+        session = repository.save(LiveInterviewTestData.sampleSession());
     }
 
     @Test
     void getOwnedRejectsOtherHttpSessions() {
-        assertThat(service.getOwned("session-1", "owner")).isSameAs(session);
-        assertThatThrownBy(() -> service.getOwned("session-1", "intruder"))
+        assertThat(service.getOwned("session-1", new InterviewOwner("owner", null))).isSameAs(session);
+        assertThatThrownBy(() -> service.getOwned("session-1", new InterviewOwner("intruder", 5L)))
                 .isInstanceOf(InterviewNotFoundException.class);
     }
 
     @Test
-    void startBeginsClockOnceAndGreetsInTextMode() {
+    void startBeginsClockOnce() {
         LiveRoomState state = service.start(session);
         Instant startedAt = session.getStartedAt();
 
         assertThat(session.getStatus()).isEqualTo(InterviewStatus.IN_PROGRESS);
         assertThat(state.getRemainingSeconds()).isBetween(359L, 360L);
         assertThat(state.isEnded()).isFalse();
-        verify(textService).greet(session);
 
         service.start(session);
         assertThat(session.getStartedAt()).isEqualTo(startedAt);
-    }
-
-    @Test
-    void startInVoiceModeDoesNotCallTextModel() {
-        session.getConfig().setMode(InterviewMode.VOICE);
-
-        service.start(session);
-
-        verify(textService, never()).greet(session);
     }
 
     @Test
@@ -78,7 +69,6 @@ class LiveInterviewSessionServiceTest {
 
     @Test
     void voiceTranscriptReplacesStoredTurns() {
-        session.getConfig().setMode(InterviewMode.VOICE);
 
         service.syncTranscript(session, TranscriptSyncRequest.builder()
                 .turns(List.of(
@@ -94,20 +84,43 @@ class LiveInterviewSessionServiceTest {
     }
 
     @Test
-    void textTranscriptCannotBeOverwritten() {
-        assertThatThrownBy(() -> service.syncTranscript(session, TranscriptSyncRequest.builder()
-                .turns(List.of()).build()))
-                .isInstanceOf(IllegalStateException.class);
+    void returningLateEndsInterviewAtItsDeadline() {
+        Instant startedAt = Instant.now().minusSeconds(3600);
+        session.setStartedAt(startedAt);
+        session.setStatus(InterviewStatus.IN_PROGRESS);
+
+        service.completeIfTimeUp(session);
+
+        assertThat(session.getStatus()).isEqualTo(InterviewStatus.COMPLETED);
+        assertThat(session.getEndedAt()).isEqualTo(startedAt.plusSeconds(360));
+        verify(historyService).saveInterview(session);
     }
 
     @Test
-    void switchToTextClearsVoice() {
-        session.getConfig().setMode(InterviewMode.VOICE);
-        session.getConfig().setVoiceName("Kore");
+    void runningInterviewIsNotCompletedEarly() {
+        service.start(session);
+        service.completeIfTimeUp(session);
 
-        service.switchToText(session);
+        assertThat(session.getStatus()).isEqualTo(InterviewStatus.IN_PROGRESS);
+        assertThat(session.getEndedAt()).isNull();
+    }
 
-        assertThat(session.getConfig().getMode()).isEqualTo(InterviewMode.TEXT);
-        assertThat(session.getConfig().getVoiceName()).isNull();
+    @Test
+    void interviewOfAnAccountIsHiddenFromEveryoneElse() {
+        session.setOwnerUserId(1L);
+
+        assertThat(service.getOwned("session-1", new InterviewOwner("another-browser", 1L))).isSameAs(session);
+        assertThatThrownBy(() -> service.getOwned("session-1", new InterviewOwner("owner", null)))
+                .isInstanceOf(InterviewNotFoundException.class);
+        assertThatThrownBy(() -> service.getOwned("session-1", new InterviewOwner("owner", 2L)))
+                .isInstanceOf(InterviewNotFoundException.class);
+    }
+
+    @Test
+    void missingInterviewIsRestoredFromHistory() {
+        InterviewSession old = LiveInterviewTestData.sampleSession();
+        when(historyService.restoreInterview("old", 1L)).thenReturn(Optional.of(old));
+
+        assertThat(service.getOwned("old", new InterviewOwner("s", 1L))).isSameAs(old);
     }
 }

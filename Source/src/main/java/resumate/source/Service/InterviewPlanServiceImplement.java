@@ -134,7 +134,7 @@ public class InterviewPlanServiceImplement implements InterviewPlanService {
 
         return """
         Bạn là chuyên gia tuyển dụng (Senior Technical Recruiter) đang chuẩn bị kế hoạch
-        cho một buổi phỏng vấn trực tiếp (bằng giọng nói hoặc nhắn tin) với ứng viên.
+        cho một buổi phỏng vấn trực tiếp bằng giọng nói với ứng viên.
 
         THÔNG TIN BUỔI PHỎNG VẤN:
         - Vị trí ứng tuyển: %s

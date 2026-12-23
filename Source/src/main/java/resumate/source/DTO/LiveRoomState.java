@@ -5,7 +5,6 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.ToString;
-import resumate.source.Model.InterviewMode;
 import resumate.source.Model.TranscriptTurn;
 
 import java.util.List;
@@ -18,7 +17,6 @@ import java.util.List;
 @Builder
 @Data
 public class LiveRoomState {
-    private InterviewMode mode;
 
     @ToString.Exclude
     private List<TranscriptTurn> turns;

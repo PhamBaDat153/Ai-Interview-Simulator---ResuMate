@@ -1,5 +1,6 @@
 package resumate.source.Model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -22,7 +23,10 @@ public class InterviewSession {
 
     // ID của HttpSession đã tạo buổi phỏng vấn; chỉ session này được truy cập.
     @ToString.Exclude
+    @JsonIgnore
     private String ownerSessionId;
+    // Tài khoản sở hữu; null nếu là khách. Đã có tài khoản thì chỉ tài khoản đó được truy cập.
+    private Long ownerUserId;
 
     // Không đưa CV/JD/transcript vào toString để tránh ghi dữ liệu cá nhân ra log.
     @ToString.Exclude

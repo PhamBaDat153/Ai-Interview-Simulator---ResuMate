@@ -31,3 +31,6 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### Cơ sở dữ liệu H2 ###
+/data/

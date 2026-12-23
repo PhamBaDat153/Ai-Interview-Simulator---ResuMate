@@ -1,5 +1,14 @@
 package resumate.source.Controller;
 
+import resumate.source.Service.ProfileService;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import resumate.source.Model.InterviewOwner;
+import resumate.source.Service.AccountService;
+import resumate.source.Service.GoogleAccountService;
+import resumate.source.Service.HistoryService;
+import org.springframework.context.annotation.Import;
+import resumate.source.Configuration.LoginSuccessHandler;
+import resumate.source.Configuration.SecurityConfiguration;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -16,7 +25,6 @@ import resumate.source.Model.InterviewReport;
 import resumate.source.Model.QuestionAssessment;
 import resumate.source.Model.Verdict;
 import resumate.source.Model.InterviewConfig;
-import resumate.source.Model.InterviewMode;
 import resumate.source.Model.InterviewNotFoundException;
 import resumate.source.Model.InterviewPlan;
 import resumate.source.Model.InterviewSession;
@@ -34,14 +42,12 @@ import java.util.List;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
@@ -49,10 +55,23 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
 @WebMvcTest(LiveInterviewPageController.class)
+@Import({SecurityConfiguration.class, LoginSuccessHandler.class})
 class LiveInterviewPageControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @MockitoBean
+    private HistoryService historyService;
+
+    @MockitoBean
+    private GoogleAccountService googleAccountService;
+
+    @MockitoBean
+    private AccountService accountService;
+
+    @MockitoBean
+    private ProfileService profileService;
 
     @MockitoBean
     private LiveInterviewSetupService setupService;
@@ -98,9 +117,9 @@ class LiveInterviewPageControllerTest {
 
     @Test
     void validSubmitRedirectsToLobby() throws Exception {
-        when(setupService.create(any(), anyString())).thenReturn(session("abc", "owner"));
+        when(setupService.create(any(), any())).thenReturn(session("abc", "owner"));
 
-        mockMvc.perform(multipart("/interview/live/setup")
+        mockMvc.perform(multipart("/interview/live/setup").with(csrf())
                         .param("cvText", "CV")
                         .param("jdText", "JD")
                         .param("level", "JUNIOR")
@@ -111,10 +130,10 @@ class LiveInterviewPageControllerTest {
 
     @Test
     void serviceErrorReRendersFormWithUserInput() throws Exception {
-        when(setupService.create(any(), anyString()))
+        when(setupService.create(any(), any()))
                 .thenThrow(new IllegalArgumentException("Mô tả công việc không được để trống"));
 
-        mockMvc.perform(multipart("/interview/live/setup")
+        mockMvc.perform(multipart("/interview/live/setup").with(csrf())
                         .param("cvText", "Kinh nghiệm Spring Boot 3 năm")
                         .param("targetPosition", "Java Developer"))
                 .andExpect(status().isOk())
@@ -126,14 +145,14 @@ class LiveInterviewPageControllerTest {
 
     @Test
     void invalidEnumValueShowsErrorWithoutCallingService() throws Exception {
-        mockMvc.perform(multipart("/interview/live/setup")
+        mockMvc.perform(multipart("/interview/live/setup").with(csrf())
                         .param("cvText", "CV")
                         .param("level", "CEO"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("liveSetup"))
                 .andExpect(model().attribute("error", containsString("không hợp lệ")));
 
-        verify(setupService, never()).create(any(), anyString());
+        verify(setupService, never()).create(any(), any());
     }
 
     @Test
@@ -146,7 +165,7 @@ class LiveInterviewPageControllerTest {
     @Test
     void lobbyShowsSettingsButNeverQuestions() throws Exception {
         MockHttpSession httpSession = new MockHttpSession();
-        when(sessionService.getOwned("abc", httpSession.getId()))
+        when(sessionService.getOwned("abc", new InterviewOwner(httpSession.getId(), null)))
                 .thenReturn(session("abc", httpSession.getId()));
 
         mockMvc.perform(get("/interview/live/abc").session(httpSession))
@@ -158,7 +177,7 @@ class LiveInterviewPageControllerTest {
 
     @Test
     void lobbyOfAnotherSessionReturns404() throws Exception {
-        when(sessionService.getOwned(eq("abc"), anyString()))
+        when(sessionService.getOwned(eq("abc"), any()))
                 .thenThrow(new InterviewNotFoundException());
 
         mockMvc.perform(get("/interview/live/abc"))
@@ -167,23 +186,9 @@ class LiveInterviewPageControllerTest {
     }
 
     @Test
-    void textRoomRendersChatWithoutQuestions() throws Exception {
-        InterviewSession session = session("abc", "owner");
-        session.getConfig().setMode(InterviewMode.TEXT);
-        when(sessionService.getOwned(eq("abc"), anyString())).thenReturn(session);
-
-        mockMvc.perform(get("/interview/live/abc/room"))
-                .andExpect(status().isOk())
-                .andExpect(view().name("liveRoom"))
-                .andExpect(content().string(containsString("data-chat-log")))
-                .andExpect(content().string(containsString("/api/interview/live/abc")))
-                .andExpect(content().string(not(containsString("SECRET-QUESTION-TEXT"))));
-    }
-
-    @Test
     void voiceRoomExposesQuestionIdsButNotQuestions() throws Exception {
         InterviewSession session = session("abc", "owner");
-        when(sessionService.getOwned(eq("abc"), anyString())).thenReturn(session);
+        when(sessionService.getOwned(eq("abc"), any())).thenReturn(session);
         when(promptBuilder.kickoffNote(any())).thenReturn("[HỆ THỐNG] KICKOFF");
 
         mockMvc.perform(get("/interview/live/abc/room"))
@@ -199,7 +204,7 @@ class LiveInterviewPageControllerTest {
     void endedRoomRedirectsToReport() throws Exception {
         InterviewSession session = session("abc", "owner");
         session.setStatus(InterviewStatus.COMPLETED);
-        when(sessionService.getOwned(eq("abc"), anyString())).thenReturn(session);
+        when(sessionService.getOwned(eq("abc"), any())).thenReturn(session);
 
         mockMvc.perform(get("/interview/live/abc/room"))
                 .andExpect(status().is3xxRedirection())
@@ -210,7 +215,7 @@ class LiveInterviewPageControllerTest {
     void reportOfRunningInterviewRedirectsToRoom() throws Exception {
         InterviewSession session = session("abc", "owner");
         session.setStatus(InterviewStatus.IN_PROGRESS);
-        when(sessionService.getOwned(eq("abc"), anyString())).thenReturn(session);
+        when(sessionService.getOwned(eq("abc"), any())).thenReturn(session);
 
         mockMvc.perform(get("/interview/live/abc/report"))
                 .andExpect(status().is3xxRedirection())
@@ -220,7 +225,7 @@ class LiveInterviewPageControllerTest {
     private InterviewSession endedSession() {
         InterviewSession session = session("abc", "owner");
         session.setStatus(InterviewStatus.COMPLETED);
-        when(sessionService.getOwned(eq("abc"), anyString())).thenReturn(session);
+        when(sessionService.getOwned(eq("abc"), any())).thenReturn(session);
         when(sessionService.state(session)).thenReturn(LiveRoomState.builder()
                 .turns(List.of())
                 .progress(new InterviewProgress(1, 1, "q1"))
@@ -292,7 +297,7 @@ class LiveInterviewPageControllerTest {
         session.setCvText("CV-PREFILL-TEXT");
         session.setJdText("JD-PREFILL-TEXT");
         session.getConfig().setQuestionCount(7);
-        when(sessionService.getOwned(eq("abc"), anyString())).thenReturn(session);
+        when(sessionService.getOwned(eq("abc"), any())).thenReturn(session);
 
         mockMvc.perform(get("/interview/live/setup").param("from", "abc"))
                 .andExpect(status().isOk())
@@ -304,7 +309,7 @@ class LiveInterviewPageControllerTest {
 
     @Test
     void setupFromUnknownInterviewFallsBackToDefaults() throws Exception {
-        when(sessionService.getOwned(eq("zzz"), anyString())).thenThrow(new InterviewNotFoundException());
+        when(sessionService.getOwned(eq("zzz"), any())).thenThrow(new InterviewNotFoundException());
 
         mockMvc.perform(get("/interview/live/setup").param("from", "zzz"))
                 .andExpect(status().isOk())
@@ -314,14 +319,10 @@ class LiveInterviewPageControllerTest {
     }
 
     @Test
-    void useTextSwitchesModeAndRedirectsToRoom() throws Exception {
-        InterviewSession session = session("abc", "owner");
-        when(sessionService.getOwned(eq("abc"), anyString())).thenReturn(session);
+    void formWithoutCsrfTokenIsRejected() throws Exception {
+        mockMvc.perform(multipart("/interview/live/setup").param("cvText", "CV"))
+                .andExpect(status().isForbidden());
 
-        mockMvc.perform(post("/interview/live/abc/use-text"))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/interview/live/abc/room"));
-
-        verify(sessionService).switchToText(session);
+        verify(setupService, never()).create(any(), any());
     }
 }

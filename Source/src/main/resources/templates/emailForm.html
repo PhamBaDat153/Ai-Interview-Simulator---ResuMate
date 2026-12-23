@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Tài khoản | ResuMate')}"></head>
+<body>
+
+<header th:replace="~{fragments/navbar :: navbar('account')}"></header>
+
+<main class="shell shell-narrow">
+    <div class="page-heading">
+        <h1 th:text="${title}">Quên mật khẩu</h1>
+        <p th:text="${text}">Nhập email của tài khoản.</p>
+    </div>
+
+    <section class="panel">
+        <form class="fields" method="post" th:action="@{${action}}">
+            <div>
+                <label class="label" for="email">Email</label>
+                <input id="email" name="email" type="email" autocomplete="username" required autofocus>
+            </div>
+            <button class="button button-primary button-wide" type="submit">Gửi liên kết</button>
+        </form>
+    </section>
+
+    <p class="account-switch"><a th:href="@{/login}">Về trang đăng nhập</a></p>
+</main>
+</body>
+</html>

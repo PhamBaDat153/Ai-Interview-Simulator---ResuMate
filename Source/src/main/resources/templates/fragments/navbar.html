@@ -5,12 +5,31 @@
     <nav class="navbar" aria-label="Điều hướng chính">
         <a th:href="@{/}" class="navbar-brand">ResuMate</a>
         <div class="navbar-links">
+            <a th:href="@{/}" class="navbar-link"
+               th:classappend="${active == 'home'} ? 'is-active'"
+               th:attr="aria-current=${active == 'home'} ? 'page' : null">Trang chủ</a>
             <a th:href="@{/cv-evaluation}" class="navbar-link"
                th:classappend="${active == 'cv'} ? 'is-active'"
                th:attr="aria-current=${active == 'cv'} ? 'page' : null">Đánh giá CV</a>
             <a th:href="@{/interview/live/setup}" class="navbar-link"
                th:classappend="${active == 'interview'} ? 'is-active'"
                th:attr="aria-current=${active == 'interview'} ? 'page' : null">Phỏng vấn thử</a>
+            <details th:if="${account != null}" class="account-menu" data-account-menu>
+                <summary class="navbar-link" th:classappend="${active == 'account'} ? 'is-active'" aria-label="Tài khoản">
+                    <span th:replace="~{fragments/account :: avatar('')}"></span>
+                    <span class="account-menu-name" th:text="${account.displayName}">Nguyễn An</span>
+                </summary>
+                <div class="account-menu-list">
+                    <p><strong th:text="${account.displayName}">Nguyễn An</strong><small th:text="${account.email}">an@example.com</small></p>
+                    <a th:href="@{/profile}">Thông tin tài khoản</a>
+                    <a th:href="@{/profile/history}">Lịch sử</a>
+                    <a th:href="@{/profile/password}">Mật khẩu</a>
+                    <form method="post" th:action="@{/logout}"><button type="submit">Đăng xuất</button></form>
+                </div>
+            </details>
+            <a th:if="${account == null}" th:href="@{/login}" class="navbar-link"
+               th:classappend="${active == 'account'} ? 'is-active'"
+               th:attr="aria-current=${active == 'account'} ? 'page' : null">Đăng nhập</a>
             <button th:replace="~{:: themeToggle}"></button>
         </div>
     </nav>

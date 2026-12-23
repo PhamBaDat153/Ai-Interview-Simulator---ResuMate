@@ -1,4 +1,4 @@
-// Phòng phỏng vấn - chế độ giọng nói: trình duyệt kết nối trực tiếp tới Gemini Live API
+// Phòng phỏng vấn: trình duyệt kết nối trực tiếp tới Gemini Live API
 // bằng ephemeral token do máy chủ cấp (âm thanh không đi qua Spring).
 
 import { micErrorMessage, openMicrophone, supportProblem } from './audio/microphone.js';
@@ -12,6 +12,12 @@ const WORKLET_URL = new URL('./audio/pcm-recorder-worklet.js', import.meta.url);
 const INPUT_MIME_TYPE = 'audio/pcm;rate=16000';
 const FLUSH_INTERVAL_MS = 15_000;
 const ONE_MINUTE_SECONDS = 60;
+// Chờ trước mỗi lượt kết nối lại, để mạng chập chờn vài giây không làm mất buổi phỏng vấn.
+const RECONNECT_DELAYS_MS = [0, 2_000, 4_000, 8_000];
+// Trình duyệt từ chối request keepalive có nội dung lớn hơn 64 KB.
+const KEEPALIVE_MAX_BYTES = 60_000;
+// Chỉ là giới hạn an toàn; bình thường kết thúc ngay khi phát xong lời chào.
+const GOODBYE_TIMEOUT_MS = 30_000;
 const DEFAULT_ERROR = 'Đã có lỗi xảy ra. Vui lòng thử lại.';
 
 const room = document.querySelector('[data-live-room]');
@@ -87,14 +93,16 @@ class ApiError extends Error {
 }
 
 async function post(path, body) {
+    const payload = body === undefined ? undefined : JSON.stringify(body);
     let response;
 
     try {
         response = await fetch(`${apiBase}${path}`, {
             method: 'POST',
             headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
-            body: body === undefined ? undefined : JSON.stringify(body),
-            keepalive: path === '/transcript' || path === '/finish',
+            body: payload,
+            keepalive: (path === '/transcript' || path === '/finish')
+                && new Blob([payload ?? '']).size <= KEEPALIVE_MAX_BYTES,
         });
     } catch {
         throw new ApiError('Không thể kết nối tới máy chủ. Vui lòng kiểm tra mạng.', 0);
@@ -274,12 +282,14 @@ function stopAudio() {
 }
 
 function sendText(text) {
-    if (!text || !state.session) return;
+    if (!text || !state.session) return false;
 
     try {
         state.session.sendRealtimeInput({ text });
+        return true;
     } catch {
-        // Bỏ qua nếu kết nối đang đóng.
+        // Kết nối đang đóng.
+        return false;
     }
 }
 
@@ -355,6 +365,9 @@ async function connectWithFallback() {
     let lastError = null;
 
     for (const plan of plans) {
+        // Buổi phỏng vấn kết thúc trong lúc đang kết nối: không mở thêm phiên mới.
+        if (state.ended) break;
+
         try {
             if (plan.freshToken || !tokenUsable()) {
                 await mintToken();
@@ -373,12 +386,33 @@ async function connectWithFallback() {
     throw lastError || new ApiError('Không thể kết nối tới người phỏng vấn AI.', 0);
 }
 
+/**
+ * Kết nối lại: thử nhiều lượt có khoảng chờ, dừng ngay khi gặp lỗi không thể thử lại.
+ */
+async function reconnectWithRetry() {
+    let lastError = null;
+
+    for (const delay of RECONNECT_DELAYS_MS) {
+        await new Promise(resolve => setTimeout(resolve, delay));
+        if (state.ended) break;
+
+        try {
+            return await connectWithFallback();
+        } catch (error) {
+            lastError = error;
+            if (error.fatal) break;
+        }
+    }
+
+    throw lastError || new ApiError(DEFAULT_ERROR, 0);
+}
+
 async function connect({ initial }) {
     state.reconnecting = true;
     setConnection(initial ? 'Đang kết nối...' : 'Đang kết nối lại...', 'pending');
 
     try {
-        const resumed = await connectWithFallback();
+        const resumed = initial ? await connectWithFallback() : await reconnectWithRetry();
         state.reconnecting = false;
         setConnection('Đã kết nối', 'ok');
         hideError();
@@ -391,6 +425,7 @@ async function connect({ initial }) {
         }
     } catch (error) {
         state.reconnecting = false;
+        if (state.ended) return;
         setConnection('Mất kết nối', 'error');
 
         if (initial && !error.fatal) {
@@ -523,7 +558,7 @@ function handleToolCall(toolCall) {
 
 function startTimer(remainingSeconds) {
     state.deadline = Date.now() + remainingSeconds * 1000;
-    state.warnedOneMinute = remainingSeconds <= ONE_MINUTE_SECONDS;
+    state.warnedOneMinute = false;
     clearInterval(state.timerId);
     tick();
     state.timerId = setInterval(tick, 500);
@@ -535,8 +570,8 @@ function tick() {
     ui.timerBox.classList.toggle('warning', remaining <= ONE_MINUTE_SECONDS);
 
     if (!state.warnedOneMinute && remaining <= ONE_MINUTE_SECONDS) {
-        state.warnedOneMinute = true;
-        sendText(oneMinuteText);
+        // Đang mất kết nối thì chưa gửi được; lần tick sau sẽ thử lại.
+        state.warnedOneMinute = sendText(oneMinuteText);
     }
 
     if (remaining === 0) {
@@ -612,7 +647,7 @@ async function endInterview(reason) {
 
     // Kết thúc do người phỏng vấn chủ động: đợi phát xong lời chào.
     if (reason === 'tool') {
-        await state.player?.waitUntilIdle(8000);
+        await state.player?.waitUntilIdle(GOODBYE_TIMEOUT_MS);
     }
 
     const session = state.session;
@@ -700,6 +735,11 @@ window.addEventListener('pagehide', () => {
 
     navigator.sendBeacon(`${apiBase}/transcript`,
         new Blob([JSON.stringify(transcriptPayload())], { type: 'application/json' }));
+});
+
+// Quay lại bằng nút Back: tải lại để máy chủ quyết định vào phòng hay xem báo cáo.
+window.addEventListener('pageshow', event => {
+    if (event.persisted) window.location.reload();
 });
 
 const problem = supportProblem();

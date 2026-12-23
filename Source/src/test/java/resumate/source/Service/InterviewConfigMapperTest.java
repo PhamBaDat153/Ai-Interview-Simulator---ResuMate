@@ -3,7 +3,6 @@ package resumate.source.Service;
 import org.junit.jupiter.api.Test;
 import resumate.source.DTO.CreateInterviewSessionRequest;
 import resumate.source.Model.InterviewConfig;
-import resumate.source.Model.InterviewMode;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -33,15 +32,6 @@ class InterviewConfigMapperTest {
         form.setTargetPosition("   ");
 
         assertThat(mapper.toConfig(form).getTargetPosition()).isNull();
-    }
-
-    @Test
-    void voiceNameIsIgnoredInTextMode() {
-        CreateInterviewSessionRequest form = CreateInterviewSessionRequest.withDefaults();
-        form.setMode(InterviewMode.TEXT);
-        form.setVoiceName("Kore");
-
-        assertThat(mapper.toConfig(form).getVoiceName()).isNull();
     }
 
     @Test

@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Liên kết không dùng được | ResuMate')}"></head>
+<body>
+
+<header th:replace="~{fragments/navbar :: navbar('account')}"></header>
+
+<main class="shell shell-narrow">
+    <div class="page-heading">
+        <h1>Liên kết không dùng được</h1>
+        <p>Liên kết đã hết hạn hoặc đã được sử dụng. Nếu bạn vừa xác nhận xong, hãy thử đăng nhập.</p>
+    </div>
+
+    <a class="button button-primary button-wide" th:href="@{/login}">Đăng nhập</a>
+    <p class="account-switch"><a th:href="@{/resend-verification}">Gửi lại email xác nhận</a> hoặc <a th:href="@{/forgot-password}">đặt lại mật khẩu</a></p>
+</main>
+</body>
+</html>

@@ -25,19 +25,6 @@
             </section>
 
             <section class="panel">
-                <h2 id="mode-title">Bạn muốn trả lời bằng cách nào?</h2>
-                <div class="mode-options" role="radiogroup" aria-labelledby="mode-title">
-                    <label class="mode-option" th:each="m : ${modes}">
-                        <input type="radio" th:field="*{mode}" th:value="${m}">
-                        <strong data-label th:text="${m.label}">Giọng nói</strong>
-                        <small th:text="${m.name() == 'VOICE'
-                                ? 'Nói qua micro như buổi thật, có phụ đề trực tiếp.'
-                                : 'Gõ câu trả lời, hợp khi không tiện dùng micro.'}">Mô tả</small>
-                    </label>
-                </div>
-            </section>
-
-            <section class="panel">
                 <h2>Nội dung phỏng vấn</h2>
                 <div class="fields">
                     <div>
@@ -81,7 +68,7 @@
                             <option th:each="o : ${feedbackTimings}" th:value="${o}" th:text="${o.label}">Chỉ nhận xét khi kết thúc</option>
                         </select>
                     </div>
-                    <div data-voice-field>
+                    <div>
                         <label class="label" for="voiceName">Giọng đọc</label>
                         <select id="voiceName" th:field="*{voiceName}">
                             <option value="">Mặc định</option>
@@ -97,7 +84,6 @@
             <dl>
                 <div><dt>CV</dt><dd data-summary="cv">Chưa có</dd></div>
                 <div><dt>Mô tả công việc</dt><dd data-summary="jd">Chưa có</dd></div>
-                <div><dt>Trả lời bằng</dt><dd data-summary="mode"></dd></div>
                 <div><dt>Nội dung</dt><dd data-summary="content"></dd></div>
                 <div><dt>Ngôn ngữ</dt><dd data-summary="language"></dd></div>
                 <div><dt>Số câu hỏi</dt><dd data-summary="pace"></dd></div>

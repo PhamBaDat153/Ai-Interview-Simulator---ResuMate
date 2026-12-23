@@ -6,7 +6,10 @@
 <header th:replace="~{fragments/navbar :: navbar('cv')}"></header>
 
 <main class="shell">
-    <div class="page-heading"><h1>Kết quả đánh giá CV</h1></div>
+    <div class="page-heading">
+        <h1>Kết quả đánh giá CV</h1>
+        <p th:if="${subtitle}" th:text="${subtitle}">Backend Developer. Đánh giá lúc 10:00.</p>
+    </div>
 
     <div class="result">
         <aside class="sticky score">
@@ -17,6 +20,7 @@
                 <a class="button button-primary" th:href="@{/interview/live/setup}">Phỏng vấn thử</a>
                 <a class="button" th:href="@{/cv-evaluation}">Đánh giá CV khác</a>
             </div>
+            <p class="score-note" th:if="${account == null}"><a th:href="@{/login}">Đăng nhập</a> trước khi đánh giá để lưu kết quả vào lịch sử.</p>
         </aside>
 
         <div>

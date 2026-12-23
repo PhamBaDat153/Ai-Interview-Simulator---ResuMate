@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Lịch sử | ResuMate')}"></head>
+<body>
+
+<header th:replace="~{fragments/navbar :: navbar('account')}"></header>
+
+<main class="shell account">
+    <aside th:replace="~{fragments/account :: sidebar('history')}"></aside>
+
+    <div class="account-content">
+    <section class="panel">
+        <h2>Phỏng vấn thử</h2>
+        <ul class="history" th:unless="${#lists.isEmpty(interviews)}">
+            <li th:each="item : ${interviews}">
+                <a class="history-main" th:href="@{/interview/live/{id}/report(id=${item.id})}">
+                    <strong th:text="${item.position}">Backend Developer</strong>
+                    <small th:text="${item.detail + '. ' + item.createdText}">Junior, Kết hợp. 10:00 ngày 01/01/2027</small>
+                </a>
+                <span class="history-score" th:if="${item.score != null}" th:text="${item.score + '/100'}"
+                      th:classappend="${item.score >= 70 ? 'score-high' : (item.score >= 55 ? '' : 'score-low')}">78/100</span>
+                <span class="history-score is-pending" th:if="${item.score == null}">Chưa có điểm</span>
+                <form method="post" th:action="@{/profile/history/interviews/{id}/delete(id=${item.id})}" onsubmit="return confirm('Xóa buổi phỏng vấn này? Không thể khôi phục.')">
+                    <button class="link-button" type="submit" th:aria-label="${'Xóa ' + item.position}">Xóa</button>
+                </form>
+            </li>
+        </ul>
+        <div class="history-empty" th:if="${#lists.isEmpty(interviews)}">
+            <p>Bạn chưa có buổi phỏng vấn nào.</p>
+            <a class="button" th:href="@{/interview/live/setup}">Bắt đầu phỏng vấn thử</a>
+        </div>
+    </section>
+
+    <section class="panel">
+        <h2>Đánh giá CV</h2>
+        <ul class="history" th:unless="${#lists.isEmpty(evaluations)}">
+            <li th:each="item : ${evaluations}">
+                <a class="history-main" th:href="@{/profile/history/cv/{id}(id=${item.id})}">
+                    <strong th:text="${item.title}">Backend Developer</strong>
+                    <small th:text="${item.detail + '. ' + item.createdText}">Junior, Kết hợp. 10:00 ngày 01/01/2027</small>
+                </a>
+                <span class="history-score" th:if="${item.score != null}" th:text="${item.score + '/100'}"
+                      th:classappend="${item.score >= 70 ? 'score-high' : (item.score >= 55 ? '' : 'score-low')}">78/100</span>
+                <form method="post" th:action="@{/profile/history/cv/{id}/delete(id=${item.id})}" onsubmit="return confirm('Xóa kết quả đánh giá này? Không thể khôi phục.')">
+                    <button class="link-button" type="submit" th:aria-label="${'Xóa ' + item.title}">Xóa</button>
+                </form>
+            </li>
+        </ul>
+        <div class="history-empty" th:if="${#lists.isEmpty(evaluations)}">
+            <p>Bạn chưa đánh giá CV nào.</p>
+            <a class="button" th:href="@{/cv-evaluation}">Đánh giá CV</a>
+        </div>
+    </section>
+    </div>
+</main>
+</body>
+</html>

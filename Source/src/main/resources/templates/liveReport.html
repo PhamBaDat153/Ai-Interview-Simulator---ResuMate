@@ -31,6 +31,7 @@
                     <a class="button button-primary" th:href="@{/interview/live/setup(from=${interview.id})}">Phỏng vấn lại</a>
                     <button class="button" type="button" data-print-button th:if="${report != null}">Tải PDF</button>
                 </div>
+                <p class="score-note" th:if="${account == null}"><a th:href="@{/login}">Đăng nhập</a> để lưu báo cáo này vào lịch sử.</p>
             </aside>
             <nav class="section-nav" aria-label="Các phần của báo cáo" th:if="${report != null}">
                 <a href="#uu-tien">Cần cải thiện</a>

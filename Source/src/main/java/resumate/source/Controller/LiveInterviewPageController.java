@@ -19,9 +19,9 @@ import resumate.source.Model.FeedbackTiming;
 import resumate.source.Model.InterviewDifficulty;
 import resumate.source.Model.InterviewLanguage;
 import resumate.source.Model.InterviewLevel;
-import resumate.source.Model.InterviewMode;
 import resumate.source.Model.InterviewNotFoundException;
 import resumate.source.Model.InterviewPersona;
+import resumate.source.Model.InterviewOwner;
 import resumate.source.Model.InterviewSession;
 import resumate.source.Model.InterviewType;
 import resumate.source.Model.PlannedQuestion;
@@ -32,10 +32,10 @@ import resumate.source.Service.InterviewReportService;
 import resumate.source.Service.LiveInterviewRules;
 import resumate.source.Service.LiveInterviewSessionService;
 import resumate.source.Service.LiveInterviewSetupService;
+import resumate.source.Service.ProfileService;
+import resumate.source.Ultilities.VietnamTime;
 
 import java.time.Instant;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 /**
@@ -50,27 +50,25 @@ public class LiveInterviewPageController {
             "Kore", "Puck", "Charon", "Fenrir", "Aoede", "Leda", "Orus", "Zephyr");
 
     private final LiveInterviewSetupService setupService;
-    // Ngày giờ hiển thị trên báo cáo theo giờ Việt Nam.
-    private static final DateTimeFormatter REPORT_DATE_FORMAT = DateTimeFormatter
-            .ofPattern("HH:mm 'ngày' dd/MM/yyyy")
-            .withZone(ZoneId.of("Asia/Ho_Chi_Minh"));
-
     private final LiveInterviewSessionService sessionService;
     private final InterviewReportService reportService;
     private final InterviewMetricsCalculator metricsCalculator;
     private final InterviewPromptBuilder promptBuilder;
+    private final ProfileService profileService;
 
     public LiveInterviewPageController(
             LiveInterviewSetupService setupService,
             LiveInterviewSessionService sessionService,
             InterviewReportService reportService,
             InterviewMetricsCalculator metricsCalculator,
-            InterviewPromptBuilder promptBuilder) {
+            InterviewPromptBuilder promptBuilder,
+            ProfileService profileService) {
         this.setupService = setupService;
         this.sessionService = sessionService;
         this.reportService = reportService;
         this.metricsCalculator = metricsCalculator;
         this.promptBuilder = promptBuilder;
+        this.profileService = profileService;
     }
 
     @GetMapping("/setup")
@@ -107,7 +105,12 @@ public class LiveInterviewPageController {
         }
 
         try {
-            InterviewSession session = setupService.create(form, httpSession.getId());
+            if (form.isUseSavedCv()) {
+                form.setCvText(null);
+                form.setCvFile(profileService.loadCurrentUserCv());
+            }
+
+            InterviewSession session = setupService.create(form, InterviewOwner.current(httpSession));
             return "redirect:/interview/live/" + session.getId();
         } catch (IllegalArgumentException | IllegalStateException exception) {
             // Hiển thị lại form với dữ liệu người dùng đã nhập.
@@ -120,7 +123,7 @@ public class LiveInterviewPageController {
     @GetMapping("/{id}")
     public String lobby(@PathVariable String id, HttpSession httpSession, Model model) {
 
-        InterviewSession session = sessionService.getOwned(id, httpSession.getId());
+        InterviewSession session = sessionService.getOwned(id, InterviewOwner.current(httpSession));
 
         model.addAttribute("interview", session);
         return "liveLobby";
@@ -129,7 +132,9 @@ public class LiveInterviewPageController {
     @GetMapping("/{id}/room")
     public String room(@PathVariable String id, HttpSession httpSession, Model model) {
 
-        InterviewSession session = sessionService.getOwned(id, httpSession.getId());
+        InterviewSession session = sessionService.getOwned(id, InterviewOwner.current(httpSession));
+
+        sessionService.completeIfTimeUp(session);
 
         // Buổi phỏng vấn đã kết thúc thì chuyển thẳng tới trang kết quả.
         if (LiveInterviewRules.isEnded(session)) {
@@ -138,7 +143,7 @@ public class LiveInterviewPageController {
 
         model.addAttribute("interview", session);
 
-        // Dữ liệu cho chế độ giọng nói: chỉ ID câu hỏi (không có nội dung) và các thông báo hệ thống.
+        // Dữ liệu cho trình duyệt: chỉ ID câu hỏi (không có nội dung) và các thông báo hệ thống.
         model.addAttribute("questionIds", String.join(",", session.getPlan().getQuestions().stream()
                 .map(PlannedQuestion::getId)
                 .toList()));
@@ -149,28 +154,14 @@ public class LiveInterviewPageController {
     }
 
     /**
-     * Chuyển buổi phỏng vấn sang chế độ nhắn tin (khi không dùng được micro).
-     */
-    @PostMapping("/{id}/use-text")
-    public String useText(@PathVariable String id, HttpSession httpSession) {
-
-        InterviewSession session = sessionService.getOwned(id, httpSession.getId());
-
-        try {
-            sessionService.switchToText(session);
-            return "redirect:/interview/live/" + id + "/room";
-        } catch (IllegalStateException exception) {
-            return "redirect:/interview/live/" + id + "/report";
-        }
-    }
-
-    /**
      * Trang báo cáo: tạo báo cáo bằng AI ở lần xem đầu tiên, các lần sau dùng bản đã lưu.
      */
     @GetMapping("/{id}/report")
     public String report(@PathVariable String id, HttpSession httpSession, Model model) {
 
-        InterviewSession session = sessionService.getOwned(id, httpSession.getId());
+        InterviewSession session = sessionService.getOwned(id, InterviewOwner.current(httpSession));
+
+        sessionService.completeIfTimeUp(session);
 
         // Chưa kết thúc thì quay lại phòng phỏng vấn.
         if (!LiveInterviewRules.isEnded(session)) {
@@ -195,7 +186,7 @@ public class LiveInterviewPageController {
         Instant interviewTime = session.getStartedAt() != null
                 ? session.getStartedAt()
                 : (session.getCreatedAt() != null ? session.getCreatedAt() : Instant.now());
-        model.addAttribute("interviewDate", REPORT_DATE_FORMAT.format(interviewTime));
+        model.addAttribute("interviewDate", VietnamTime.format(interviewTime));
         return "liveReport";
     }
 
@@ -208,7 +199,7 @@ public class LiveInterviewPageController {
         }
 
         try {
-            InterviewSession previous = sessionService.getOwned(fromInterviewId, httpSession.getId());
+            InterviewSession previous = sessionService.getOwned(fromInterviewId, InterviewOwner.current(httpSession));
             return CreateInterviewSessionRequest.fromSession(previous);
         } catch (InterviewNotFoundException exception) {
             // Buổi cũ không tồn tại hoặc đã hết hạn: dùng form mặc định.
@@ -228,7 +219,6 @@ public class LiveInterviewPageController {
         model.addAttribute("difficulties", InterviewDifficulty.values());
         model.addAttribute("languages", InterviewLanguage.values());
         model.addAttribute("personas", InterviewPersona.values());
-        model.addAttribute("modes", InterviewMode.values());
         model.addAttribute("feedbackTimings", FeedbackTiming.values());
         model.addAttribute("minutesPerQuestion", InterviewConfigMapper.MINUTES_PER_QUESTION);
         model.addAttribute("minQuestions", InterviewConfigMapper.MIN_QUESTIONS);

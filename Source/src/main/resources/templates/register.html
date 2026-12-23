@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Đăng ký | ResuMate')}"></head>
+<body>
+
+<header th:replace="~{fragments/navbar :: navbar('account')}"></header>
+
+<main class="shell shell-narrow">
+    <div class="page-heading">
+        <h1>Tạo tài khoản</h1>
+        <p>Lịch sử đánh giá CV và phỏng vấn thử sẽ được lưu vào tài khoản của bạn.</p>
+    </div>
+
+    <p class="alert" th:if="${error}" th:text="${error}" role="alert"></p>
+
+    <section class="panel">
+        <form class="fields" method="post" th:action="@{/register}" th:object="${form}">
+            <div>
+                <label class="label" for="displayName">Tên của bạn</label>
+                <input type="text" th:field="*{displayName}" autocomplete="name" maxlength="80" required>
+            </div>
+            <div>
+                <label class="label" for="email">Email</label>
+                <input type="email" th:field="*{email}" autocomplete="username" maxlength="254" required>
+            </div>
+            <div>
+                <label class="label" for="password">Mật khẩu <span class="optional">(ít nhất 8 ký tự)</span></label>
+                <input id="password" name="password" type="password" autocomplete="new-password" minlength="8" required>
+            </div>
+            <div>
+                <label class="label" for="confirmPassword">Nhập lại mật khẩu</label>
+                <input id="confirmPassword" name="confirmPassword" type="password" autocomplete="new-password" minlength="8" required>
+            </div>
+            <button class="button button-primary button-wide" type="submit">Đăng ký</button>
+        </form>
+
+        <th:block th:if="${googleEnabled}">
+            <p class="or">hoặc</p>
+            <a class="button button-wide" th:href="@{/oauth2/authorization/google}">
+                <svg class="google-mark" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M45.1 24.5c0-1.600-.1-3.100-.4-4.500H24v8.500h11.800c-.5 2.700-2 5-4.400 6.600v5.500h7.100c4.200-3.800 6.600-9.500 6.600-16.100Z"/><path fill="#34A853" d="M24 46c5.900 0 10.900-2 14.500-5.400l-7.100-5.500c-2 1.300-4.500 2.100-7.400 2.100-5.700 0-10.500-3.900-12.300-9.100H4.300v5.700C7.900 41 15.400 46 24 46Z"/><path fill="#FBBC05" d="M11.700 28.100a13.200 13.200 0 0 1 0-8.300v-5.700H4.300a22 22 0 0 0 0 19.700l7.400-5.700Z"/><path fill="#EA4335" d="M24 10.700c3.200 0 6.100 1.100 8.400 3.300l6.300-6.300C34.900 4.100 29.900 2 24 2 15.400 2 7.900 7 4.300 14.200l7.400 5.700c1.800-5.300 6.600-9.200 12.300-9.200Z"/></svg>
+                Tiếp tục với Google
+            </a>
+        </th:block>
+    </section>
+
+    <p class="account-switch">Đã có tài khoản? <a th:href="@{/login}">Đăng nhập</a></p>
+</main>
+</body>
+</html>

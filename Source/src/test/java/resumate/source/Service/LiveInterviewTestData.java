@@ -3,7 +3,6 @@ package resumate.source.Service;
 import resumate.source.DTO.CreateInterviewSessionRequest;
 import resumate.source.Model.InterviewConfig;
 import resumate.source.Model.InterviewDifficulty;
-import resumate.source.Model.InterviewMode;
 import resumate.source.Model.InterviewPlan;
 import resumate.source.Model.InterviewSession;
 import resumate.source.Model.InterviewStatus;
@@ -21,9 +20,8 @@ final class LiveInterviewTestData {
     private LiveInterviewTestData() {
     }
 
-    static InterviewSession textSession() {
+    static InterviewSession sampleSession() {
         CreateInterviewSessionRequest form = CreateInterviewSessionRequest.withDefaults();
-        form.setMode(InterviewMode.TEXT);
         form.setQuestionCount(3);
         InterviewConfig config = new InterviewConfigMapper().toConfig(form);
 

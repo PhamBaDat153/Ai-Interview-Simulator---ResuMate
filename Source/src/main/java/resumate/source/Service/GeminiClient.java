@@ -15,6 +15,7 @@ import org.springframework.web.client.RestClientResponseException;
 import resumate.source.DTO.EphemeralToken;
 import resumate.source.DTO.GeminiMessage;
 import resumate.source.DTO.LiveTokenSpec;
+import resumate.source.Model.AiServiceException;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -113,7 +114,7 @@ public class GeminiClient {
         } catch (Exception exception) {
             log.warn("Không thể chuyển JSON của Gemini thành {}: {}",
                     type.getSimpleName(), exception.getClass().getSimpleName());
-            throw new IllegalStateException(INVALID_FORMAT_MESSAGE, exception);
+            throw new AiServiceException(INVALID_FORMAT_MESSAGE, exception);
         }
     }
 
@@ -157,7 +158,7 @@ public class GeminiClient {
             String token = mapper.readTree(raw == null ? "" : raw).path("name").asText("");
 
             if (token.isBlank()) {
-                throw new IllegalStateException("Phản hồi không chứa token");
+                throw new AiServiceException("Phản hồi không chứa token");
             }
 
             return EphemeralToken.builder()
@@ -167,7 +168,7 @@ public class GeminiClient {
         } catch (Exception exception) {
             log.warn("Không thể đọc ephemeral token từ Gemini: {}",
                     exception.getClass().getSimpleName());
-            throw new IllegalStateException(
+            throw new AiServiceException(
                     "Không thể tạo phiên kết nối giọng nói. Vui lòng thử lại.",
                     exception);
         }
@@ -179,7 +180,7 @@ public class GeminiClient {
     private String post(String uri, Object body, Object... uriVariables) {
 
         if (apiKey == null || apiKey.isBlank()) {
-            throw new IllegalStateException(
+            throw new AiServiceException(
                     "Hệ thống chưa được cấu hình khóa Gemini API (GEMINI_API_KEY)");
         }
 
@@ -188,7 +189,7 @@ public class GeminiClient {
         try {
             payload = mapper.writeValueAsBytes(body);
         } catch (JsonProcessingException exception) {
-            throw new IllegalStateException(
+            throw new AiServiceException(
                     "Không thể tạo yêu cầu gửi tới Gemini", exception);
         }
 
@@ -209,19 +210,19 @@ public class GeminiClient {
                     status, uri, readErrorMessage(exception.getResponseBodyAsString()));
 
             if (status == 429) {
-                throw new IllegalStateException(
+                throw new AiServiceException(
                         "Dịch vụ AI đang quá tải. Vui lòng thử lại sau ít phút.",
                         exception);
             }
 
-            throw new IllegalStateException(
+            throw new AiServiceException(
                     "Dịch vụ AI tạm thời không phản hồi. Vui lòng thử lại sau.",
                     exception);
 
         } catch (RestClientException exception) {
             log.warn("Không thể kết nối tới Gemini ({}): {}",
                     uri, exception.getClass().getSimpleName());
-            throw new IllegalStateException(
+            throw new AiServiceException(
                     "Không thể kết nối tới dịch vụ AI. Vui lòng kiểm tra mạng và thử lại.",
                     exception);
         }
@@ -233,7 +234,7 @@ public class GeminiClient {
     private String extractText(String raw) {
 
         if (raw == null || raw.isBlank()) {
-            throw new IllegalStateException("Gemini không trả về dữ liệu");
+            throw new AiServiceException("Gemini không trả về dữ liệu");
         }
 
         JsonNode response;
@@ -241,7 +242,7 @@ public class GeminiClient {
         try {
             response = mapper.readTree(raw);
         } catch (JsonProcessingException exception) {
-            throw new IllegalStateException(INVALID_FORMAT_MESSAGE, exception);
+            throw new AiServiceException(INVALID_FORMAT_MESSAGE, exception);
         }
 
         // Ghép các phần văn bản, bỏ qua phần "thought" (nếu có).
@@ -266,7 +267,7 @@ public class GeminiClient {
             String reason = response.at("/candidates/0/finishReason")
                     .asText(response.at("/promptFeedback/blockReason").asText("UNKNOWN"));
             log.warn("Gemini không trả về nội dung văn bản (lý do: {})", reason);
-            throw new IllegalStateException(
+            throw new AiServiceException(
                     "Gemini không trả về nội dung hợp lệ. Vui lòng thử lại.");
         }
 

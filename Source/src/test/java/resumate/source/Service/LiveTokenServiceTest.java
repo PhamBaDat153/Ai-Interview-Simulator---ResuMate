@@ -8,7 +8,6 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 import resumate.source.DTO.LiveTokenResponse;
-import resumate.source.Model.InterviewMode;
 import resumate.source.Model.InterviewSession;
 import resumate.source.Model.InterviewStatus;
 
@@ -44,8 +43,7 @@ class LiveTokenServiceTest {
         service = new LiveTokenService(geminiClient, new InterviewPromptBuilder(),
                 "gemini-live-test", "v1beta");
 
-        session = LiveInterviewTestData.textSession();
-        session.getConfig().setMode(InterviewMode.VOICE);
+        session = LiveInterviewTestData.sampleSession();
         session.getConfig().setVoiceName("Kore");
         session.setStartedAt(Instant.now());
         session.setStatus(InterviewStatus.IN_PROGRESS);
@@ -110,16 +108,6 @@ class LiveTokenServiceTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("vượt quá số lần kết nối");
         server.verify();
-    }
-
-    @Test
-    void textModeCannotMintTokens() {
-        session.getConfig().setMode(InterviewMode.TEXT);
-        server.expect(never(), requestTo(TOKEN_URL));
-
-        assertThatThrownBy(() -> service.mint(session))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessage("Buổi phỏng vấn này không ở chế độ giọng nói");
     }
 
     @Test

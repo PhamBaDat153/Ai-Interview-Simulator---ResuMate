@@ -1,4 +1,4 @@
-// Ô nhập CV / mô tả công việc dùng chung: chuyển giữa "Tải file" và "Dán văn bản".
+// Ô nhập CV / mô tả công việc dùng chung: chuyển giữa CV "Đã lưu" (nếu có), "Tải file" và "Dán văn bản".
 // Máy chủ ưu tiên văn bản hơn file, nên khi gửi chỉ giữ lại nguồn đang hiển thị.
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
@@ -15,6 +15,7 @@ function initDoc(root, onChange) {
     const help = root.querySelector('[data-file-help]');
     const remove = root.querySelector('[data-file-remove]');
     const textarea = root.querySelector('textarea');
+    const saved = root.querySelector('[data-saved-input]');
     const counter = root.querySelector('[data-char-counter]');
     const buttons = [...root.querySelectorAll('[data-source]')];
     const panels = [...root.querySelectorAll('[data-panel]')];
@@ -91,23 +92,26 @@ function initDoc(root, onChange) {
     return {
         start() {
             // Có sẵn văn bản (form báo lỗi hoặc phỏng vấn lại) thì mở luôn ô văn bản.
-            setSource(textarea.value.trim() ? 'text' : 'file');
+            setSource(textarea.value.trim() ? 'text' : saved ? 'saved' : 'file');
             updateCounter();
             if (input.files.length) showFile();
         },
-        isReady: () => (source === 'file' ? input.files.length > 0 : textarea.value.trim() !== ''),
+        isReady: () => source === 'saved' || (source === 'file' ? input.files.length > 0 : textarea.value.trim() !== ''),
         describe() {
             if (!this.isReady()) return null;
+            if (source === 'saved') return root.querySelector('[data-saved-name]').textContent;
             return source === 'file' ? input.files[0].name : `Văn bản, ${formatNumber(textarea.value.length)} ký tự`;
         },
         focus: () => (source === 'file' ? input : textarea).focus(),
         lock() {
             textarea.disabled = source !== 'text';
             input.disabled = source !== 'file';
+            if (saved) saved.disabled = source !== 'saved';
         },
         unlock() {
             textarea.disabled = false;
             input.disabled = false;
+            if (saved) saved.disabled = true;
         },
     };
 }

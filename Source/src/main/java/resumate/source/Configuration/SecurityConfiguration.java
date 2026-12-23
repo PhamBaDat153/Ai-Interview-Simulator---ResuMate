@@ -1,0 +1,172 @@
+package resumate.source.Configuration;
+
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.ServletRequest;
+import jakarta.servlet.ServletResponse;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import resumate.source.Service.GoogleAccountService;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.security.authentication.AuthenticationProvider;
+import org.springframework.security.authentication.DisabledException;
+import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.oauth2.client.CommonOAuth2Provider;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.core.session.SessionRegistry;
+import org.springframework.security.core.session.SessionRegistryImpl;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.crypto.factory.PasswordEncoderFactories;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.client.registration.InMemoryClientRegistrationRepository;
+import org.springframework.security.oauth2.client.web.HttpSessionOAuth2AuthorizedClientRepository;
+import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfFilter;
+import org.springframework.security.web.csrf.XorCsrfTokenRequestAttributeHandler;
+import org.springframework.security.web.session.HttpSessionEventPublisher;
+
+import java.io.IOException;
+
+/**
+ * Đăng nhập bằng email/mật khẩu và Google. Khách vẫn dùng được mọi tính năng, chỉ lịch sử cần đăng nhập.
+ */
+@Configuration
+public class SecurityConfiguration {
+
+    @Bean
+    static PasswordEncoder passwordEncoder() {
+        return PasswordEncoderFactories.createDelegatingPasswordEncoder();
+    }
+
+    @Bean
+    static SessionRegistry sessionRegistry() {
+        return new SessionRegistryImpl();
+    }
+
+    // Báo cho SessionRegistry khi phiên kết thúc hoặc đổi ID.
+    @Bean
+    static HttpSessionEventPublisher httpSessionEventPublisher() {
+        return new HttpSessionEventPublisher();
+    }
+
+    /**
+     * Kiểm tra email đã xác nhận SAU khi kiểm tra mật khẩu, để người không biết mật khẩu
+     * không dò được trạng thái của tài khoản.
+     */
+    @Bean
+    static AuthenticationProvider passwordAuthenticationProvider(UserDetailsService users, PasswordEncoder encoder) {
+        DaoAuthenticationProvider provider = new DaoAuthenticationProvider(users);
+        provider.setPasswordEncoder(encoder);
+        provider.setPreAuthenticationChecks(user -> { });
+        provider.setPostAuthenticationChecks(user -> {
+            if (!user.isEnabled()) {
+                throw new DisabledException("Email chưa được xác nhận");
+            }
+        });
+        return provider;
+    }
+
+    @Bean
+    SecurityFilterChain securityFilterChain(
+            HttpSecurity http,
+            LoginSuccessHandler successHandler,
+            GoogleAccountService googleAccountService,
+            SessionRegistry sessionRegistry,
+            @Value("${resumate.google.client-id:}") String googleClientId,
+            @Value("${resumate.google.client-secret:}") String googleClientSecret) throws Exception {
+
+        // Đọc token ngay từ đầu request, trước khi trang bắt đầu được gửi đi.
+        XorCsrfTokenRequestAttributeHandler csrfHandler = new XorCsrfTokenRequestAttributeHandler();
+        csrfHandler.setCsrfRequestAttributeName(null);
+
+        http.authorizeHttpRequests(requests -> requests
+                        .requestMatchers("/profile", "/profile/**").authenticated()
+                        .anyRequest().permitAll())
+                // Trang tài khoản hiện bản xem trước CV trong iframe; trang web khác vẫn không nhúng được.
+                .headers(headers -> headers.frameOptions(frame -> frame.sameOrigin()))
+                .csrf(csrf -> csrf
+                        // Lưu trong cookie để form mở lâu (hết phiên) vẫn gửi được.
+                        .csrfTokenRepository(new CookieCsrfTokenRepository())
+                        .csrfTokenRequestHandler(csrfHandler)
+                        // sendBeacon không gửi được header. API này chỉ nhận ID ngẫu nhiên không đoán được
+                        // của chính người dùng, và cookie phiên là SameSite=Lax.
+                        .ignoringRequestMatchers("/api/interview/live/**"))
+                .addFilterBefore(this::redirectOversizedUpload, CsrfFilter.class)
+                .formLogin(login -> login
+                        .loginPage("/login")
+                        .usernameParameter("email")
+                        .failureHandler(SecurityConfiguration::passwordLoginFailed)
+                        .successHandler(successHandler))
+                // Theo dõi phiên đăng nhập (không giới hạn số lượng) để kết thúc các phiên cũ khi đổi mật khẩu.
+                .sessionManagement(sessions -> sessions.sessionConcurrency(concurrency -> concurrency
+                        .maximumSessions(-1)
+                        .sessionRegistry(sessionRegistry)
+                        .expiredUrl("/login?expired")))
+                .logout(logout -> logout.logoutSuccessUrl("/"));
+
+        // Chưa cấu hình Google thì chỉ có đăng nhập bằng mật khẩu.
+        if (!googleClientId.isBlank()) {
+            http.oauth2Login(login -> login
+                    .loginPage("/login")
+                    .clientRegistrationRepository(new InMemoryClientRegistrationRepository(
+                            CommonOAuth2Provider.GOOGLE.getBuilder("google")
+                                    .clientId(googleClientId.trim())
+                                    .clientSecret(googleClientSecret.trim())
+                                    .build()))
+                    .authorizedClientRepository(new HttpSessionOAuth2AuthorizedClientRepository())
+                    .userInfoEndpoint(userInfo -> userInfo.oidcUserService(googleAccountService))
+                    .successHandler(successHandler)
+                    .failureHandler(this::googleLoginFailed));
+        }
+
+        return http.build();
+    }
+
+    private static void passwordLoginFailed(HttpServletRequest request, HttpServletResponse response,
+                                            AuthenticationException exception) throws IOException {
+        response.sendRedirect(request.getContextPath() + "/login?"
+                + (exception instanceof DisabledException ? "unverified" : "error"));
+    }
+
+    private void googleLoginFailed(HttpServletRequest request, HttpServletResponse response,
+                                   AuthenticationException exception) throws IOException {
+        String code = exception instanceof OAuth2AuthenticationException oauth
+                ? oauth.getError().getErrorCode()
+                : "";
+        String reason = GoogleAccountService.EMAIL_TAKEN.equals(code)
+                || GoogleAccountService.EMAIL_UNVERIFIED.equals(code) ? code : "failed";
+
+        response.sendRedirect(request.getContextPath() + "/login?google=" + reason);
+    }
+
+    /**
+     * CsrfFilter là nơi đầu tiên đọc form. File quá lớn làm Tomcat ném lỗi ngay tại đó,
+     * nên phải bắt trước để quay lại form kèm thông báo thay vì hiện trang lỗi 413.
+     */
+    private void redirectOversizedUpload(ServletRequest servletRequest, ServletResponse servletResponse,
+                                         FilterChain chain) throws IOException, ServletException {
+        HttpServletRequest request = (HttpServletRequest) servletRequest;
+        String contentType = request.getContentType();
+
+        if (contentType != null && contentType.startsWith("multipart/")) {
+            try {
+                request.getParameterMap();
+            } catch (IllegalStateException exception) {
+                String path = request.getRequestURI().substring(request.getContextPath().length());
+                String page = path.startsWith("/interview/live") ? "/interview/live/setup"
+                        : path.startsWith("/profile") ? "/profile"
+                        : "/cv-evaluation";
+                ((HttpServletResponse) servletResponse)
+                        .sendRedirect(request.getContextPath() + page + "?uploadError");
+                return;
+            }
+        }
+
+        chain.doFilter(servletRequest, servletResponse);
+    }
+}

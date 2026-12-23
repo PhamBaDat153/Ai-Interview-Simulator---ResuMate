@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<body style="margin:0;padding:32px 16px;background:#eef2f6;font-family:'Segoe UI',Arial,sans-serif;color:#0b132b">
+<div style="max-width:480px;margin:0 auto;padding:32px;border-radius:12px;background:#ffffff">
+    <p style="margin:0 0 24px;font-size:18px;font-weight:700">ResuMate</p>
+    <h1 style="margin:0 0 16px;font-size:22px" th:text="${content.title}">Xác nhận email của bạn</h1>
+    <p style="margin:0 0 8px;line-height:1.6" th:text="${'Chào ' + name + ','}">Chào An,</p>
+    <p style="margin:0 0 24px;line-height:1.6" th:text="${content.text}">Bấm nút bên dưới.</p>
+    <p style="margin:0 0 24px"><a th:href="${link}" th:text="${content.button}" style="display:inline-block;padding:12px 24px;border-radius:8px;background:#5bc0be;color:#0b132b;font-weight:600;text-decoration:none">Xác nhận</a></p>
+    <p style="margin:0 0 24px;font-size:13px;line-height:1.6;color:#4a5a6b">Nút không bấm được? Mở địa chỉ này:<br><span style="word-break:break-all" th:text="${link}">http://localhost</span></p>
+    <p style="margin:0;font-size:13px;line-height:1.6;color:#4a5a6b" th:text="${content.note}">Nếu không phải bạn, hãy bỏ qua email này.</p>
+</div>
+</body>
+</html>

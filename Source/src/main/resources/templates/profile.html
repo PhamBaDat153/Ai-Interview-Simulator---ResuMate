@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Tài khoản | ResuMate')}"></head>
+<body>
+
+<header th:replace="~{fragments/navbar :: navbar('account')}"></header>
+
+<main class="shell account">
+    <aside th:replace="~{fragments/account :: sidebar('profile')}"></aside>
+
+    <div class="account-content">
+    <p class="alert" th:if="${error}" th:text="${error}" role="alert"></p>
+    <p class="notice" th:if="${notice}" th:text="${notice}" role="status"></p>
+
+    <section class="panel">
+        <h2>Thông tin cá nhân</h2>
+        <form class="fields" method="post" th:action="@{/profile}" th:object="${form}">
+            <div class="fields-2">
+                <div>
+                    <label class="label" for="displayName">Tên</label>
+                    <input type="text" th:field="*{displayName}" autocomplete="name" maxlength="80" required>
+                </div>
+                <div>
+                    <label class="label" for="phone">Số điện thoại <span class="optional">(không bắt buộc)</span></label>
+                    <input type="text" inputmode="tel" th:field="*{phone}" autocomplete="tel" maxlength="20">
+                </div>
+                <div class="field-full">
+                    <label class="label" for="desiredPosition">Vị trí mong muốn <span class="optional">(không bắt buộc)</span></label>
+                    <input type="text" th:field="*{desiredPosition}" autocomplete="organization-title" maxlength="120">
+                </div>
+            </div>
+            <div><button class="button button-primary" type="submit">Lưu thông tin</button></div>
+        </form>
+    </section>
+
+    <section class="panel">
+        <h2>CV mặc định</h2>
+        <div class="file-row">
+            <p class="file-row-text" th:if="${account.cvFileName}">
+                <strong th:text="${account.cvFileName}">cv.pdf</strong><br>
+                <small th:text="${'Tải lên lúc ' + cvUploadedText}">Tải lên lúc 10:00</small>
+            </p>
+            <p class="file-row-text" th:unless="${account.cvFileName}">Lưu một CV để chọn nhanh khi đánh giá CV hoặc phỏng vấn thử. PDF hoặc DOCX, tối đa 5MB.</p>
+            <button class="button button-primary" type="button" th:if="${account.cvFileName}" data-cv-open>Xem trước</button>
+            <form th:if="${storageEnabled}" method="post" enctype="multipart/form-data" th:action="@{/profile/cv}">
+                <label class="button file-button"><span th:text="${account.cvFileName} ? 'Thay CV' : 'Tải CV lên'">Tải CV lên</span><input type="file" name="file" accept=".pdf,.docx" onchange="this.form.submit()"></label>
+            </form>
+            <form th:if="${account.cvFileName}" method="post" th:action="@{/profile/cv/delete}" onsubmit="return confirm('Xóa CV mặc định?')">
+                <button class="link-button" type="submit">Xóa CV</button>
+            </form>
+        </div>
+        <p class="file-row-note" th:unless="${storageEnabled}">Chưa cấu hình Cloudinary nên chưa tải ảnh và CV lên được.</p>
+    </section>
+    </div>
+</main>
+
+<dialog class="cv-dialog" th:if="${account.cvFileName}" aria-labelledby="cvDialogTitle" data-cv-dialog>
+    <div class="cv-dialog-head">
+        <h2 id="cvDialogTitle" th:text="${account.cvFileName}">cv.pdf</h2>
+        <a th:href="@{/profile/cv/preview}" target="_blank" rel="noopener">Mở tab mới</a>
+        <a th:href="@{/profile/cv}">Tải xuống</a>
+        <form method="dialog"><button class="button" type="submit">Đóng</button></form>
+    </div>
+    <iframe title="Nội dung CV" th:data-src="@{/profile/cv/preview}"></iframe>
+</dialog>
+<script type="module" th:src="@{/js/cv-preview.js}"></script>
+</body>
+</html>

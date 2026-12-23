@@ -1,5 +1,6 @@
 package resumate.source.Service;
 
+import resumate.source.Model.InterviewOwner;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import resumate.source.DTO.CreateInterviewSessionRequest;
@@ -20,6 +21,8 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class LiveInterviewSetupServiceTest {
+
+    private static final InterviewOwner GUEST = new InterviewOwner("s", null);
 
     private InterviewPlanService planService;
     private InterviewSessionRepository repository;
@@ -45,13 +48,13 @@ class LiveInterviewSetupServiceTest {
         form.setCvText("  CV text  ");
         form.setJdText("JD text");
 
-        InterviewSession session = service.create(form, "http-session-1");
+        InterviewSession session = service.create(form, new InterviewOwner("http-session-1", null));
 
         assertThat(session.getStatus()).isEqualTo(InterviewStatus.CREATED);
         assertThat(session.getPlan()).isSameAs(plan);
         assertThat(session.getTranscript()).isEmpty();
-        assertThat(repository.findOwned(session.getId(), "http-session-1")).isPresent();
-        assertThat(repository.findOwned(session.getId(), "someone-else")).isEmpty();
+        assertThat(repository.findOwned(session.getId(), new InterviewOwner("http-session-1", null))).isPresent();
+        assertThat(repository.findOwned(session.getId(), GUEST)).isEmpty();
     }
 
     @Test
@@ -60,7 +63,7 @@ class LiveInterviewSetupServiceTest {
         form.setCvText("a".repeat(LiveInterviewSetupService.MAX_DOCUMENT_CHARS + 1));
         form.setJdText("JD");
 
-        assertThatThrownBy(() -> service.create(form, "s"))
+        assertThatThrownBy(() -> service.create(form, GUEST))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("CV quá dài");
         verifyNoInteractions(planService);
@@ -71,9 +74,21 @@ class LiveInterviewSetupServiceTest {
         CreateInterviewSessionRequest form = CreateInterviewSessionRequest.withDefaults();
         form.setQuestionCount(2);
 
-        assertThatThrownBy(() -> service.create(form, "s"))
+        assertThatThrownBy(() -> service.create(form, GUEST))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("Số câu hỏi phải từ 3 đến 10");
         verifyNoInteractions(planService);
+    }
+
+    @Test
+    void windowsLineBreaksDoNotCountTowardsTheLimit() {
+        when(planService.generate(any(), any(), any())).thenReturn(InterviewPlan.builder()
+                .questions(List.of()).build());
+        CreateInterviewSessionRequest form = CreateInterviewSessionRequest.withDefaults();
+        // 19.999 ký tự theo bộ đếm trên trình duyệt, nhưng 20.498 ký tự khi gửi dạng CRLF.
+        form.setCvText(("x".repeat(39) + "\r\n").repeat(500));
+        form.setJdText("JD");
+
+        assertThat(service.create(form, GUEST).getCvText()).hasSize(19_999).doesNotContain("\r");
     }
 }

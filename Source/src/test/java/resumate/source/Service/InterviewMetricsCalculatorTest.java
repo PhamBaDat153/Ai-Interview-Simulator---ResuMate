@@ -17,7 +17,7 @@ class InterviewMetricsCalculatorTest {
     @Test
     void metricsAreComputedFromTranscript() {
         Instant start = Instant.parse("2026-11-21T10:00:00Z");
-        InterviewSession session = LiveInterviewTestData.textSession();
+        InterviewSession session = LiveInterviewTestData.sampleSession();
         session.setStartedAt(start);
         session.setEndedAt(start.plusSeconds(8 * 60 + 5));
         session.getTranscript().add(new TranscriptTurn(TurnRole.INTERVIEWER, "một hai ba bốn", start));
@@ -37,7 +37,7 @@ class InterviewMetricsCalculatorTest {
 
     @Test
     void emptyInterviewHasZeroMetrics() {
-        InterviewMetrics metrics = calculator.calculate(LiveInterviewTestData.textSession());
+        InterviewMetrics metrics = calculator.calculate(LiveInterviewTestData.sampleSession());
 
         assertThat(metrics.getDurationSeconds()).isZero();
         assertThat(metrics.getCandidateTurns()).isZero();
@@ -48,7 +48,7 @@ class InterviewMetricsCalculatorTest {
     @Test
     void durationFallsBackToLastTurnWhenNotEnded() {
         Instant start = Instant.parse("2026-11-21T10:00:00Z");
-        InterviewSession session = LiveInterviewTestData.textSession();
+        InterviewSession session = LiveInterviewTestData.sampleSession();
         session.setStartedAt(start);
         session.getTranscript().add(new TranscriptTurn(TurnRole.CANDIDATE, "xin chào", start.plusSeconds(90)));
 

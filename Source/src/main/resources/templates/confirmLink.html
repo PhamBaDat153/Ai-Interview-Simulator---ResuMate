@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Xác nhận | ResuMate')}"></head>
+<body>
+
+<header th:replace="~{fragments/navbar :: navbar('account')}"></header>
+
+<main class="shell shell-narrow">
+    <div class="page-heading">
+        <h1 th:text="${title}">Xác nhận email</h1>
+        <p th:text="${text}">Bấm nút bên dưới để hoàn tất.</p>
+    </div>
+
+    <form method="post" th:action="@{${action}}">
+        <input type="hidden" name="token" th:value="${token}">
+        <button class="button button-primary button-wide" type="submit">Xác nhận</button>
+    </form>
+</main>
+</body>
+</html>

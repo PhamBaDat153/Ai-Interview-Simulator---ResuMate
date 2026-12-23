@@ -3,12 +3,22 @@
 <body>
 
 <!-- Ô nhập tài liệu: tải file HOẶC dán văn bản. Chỉ phần đang hiện được gửi đi (xem js/doc-input.js). -->
-<section th:fragment="docInput(id, title, placeholder, value, limit)" class="doc" th:data-doc="${id}">
+<section th:fragment="docInput(id, title, placeholder, value, limit)" class="doc" th:data-doc="${id}"
+         th:with="savedName=${id == 'cv' and account != null ? account.cvFileName : null}">
     <div class="doc-head">
         <h3 th:text="${title}">CV của bạn</h3>
         <div class="switch" role="group" th:aria-label="${'Cách nhập: ' + title}">
+            <button th:if="${savedName}" type="button" data-source="saved" aria-pressed="false">Đã lưu</button>
             <button type="button" data-source="file" aria-pressed="true">Tải file</button>
             <button type="button" data-source="text" aria-pressed="false">Dán văn bản</button>
+        </div>
+    </div>
+
+    <div class="doc-panel" data-panel="saved" th:if="${savedName}" hidden>
+        <input type="hidden" name="useSavedCv" value="true" data-saved-input disabled>
+        <div class="file-drop has-file is-saved">
+            <strong data-saved-name th:text="${savedName}">cv.pdf</strong>
+            <small>CV mặc định trong <a th:href="@{/profile}">tài khoản</a> của bạn</small>
         </div>
     </div>
 

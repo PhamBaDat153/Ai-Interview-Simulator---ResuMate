@@ -8,6 +8,7 @@
 <main class="shell">
     <div class="page-heading">
         <h1>Không tìm thấy buổi phỏng vấn</h1>
+        <p th:if="${account == null}">Nếu buổi này nằm trong lịch sử của bạn, hãy <a th:href="@{/login}">đăng nhập</a> để xem lại.</p>
         <p>Buổi này đã hết hạn hoặc được tạo trên trình duyệt khác. Bạn có thể tạo buổi mới, nhưng cần thêm lại CV và mô tả công việc.</p>
     </div>
     <a class="button button-primary" th:href="@{/interview/live/setup}">Tạo buổi phỏng vấn mới</a>
