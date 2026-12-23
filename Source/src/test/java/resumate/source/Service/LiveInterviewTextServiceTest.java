@@ -120,7 +120,7 @@ class LiveInterviewTextServiceTest {
 
     @Test
     void oneMinuteNoteIsSentNearTheEnd() {
-        session.setStartedAt(Instant.now().minusSeconds(10 * 60 - 30));
+        session.setStartedAt(Instant.now().minusSeconds(6 * 60 - 30));
 
         server.expect(requestTo(URL))
                 .andExpect(jsonPath("$.contents[-1].parts[0].text", containsString("Còn 1 phút")))
@@ -132,7 +132,7 @@ class LiveInterviewTextServiceTest {
 
     @Test
     void timeUpEndsWithoutCallingAi() {
-        session.setStartedAt(Instant.now().minusSeconds(11 * 60));
+        session.setStartedAt(Instant.now().minusSeconds(7 * 60));
         server.expect(never(), requestTo(URL));
 
         LiveMessageResponse response = service.reply(session, "Câu trả lời");

@@ -55,13 +55,11 @@ class InterviewConfigMapperTest {
     }
 
     @Test
-    void unsupportedDurationIsRejected() {
+    void durationFollowsQuestionCount() {
         CreateInterviewSessionRequest form = CreateInterviewSessionRequest.withDefaults();
-        form.setDurationMinutes(7);
+        form.setQuestionCount(8);
 
-        assertThatThrownBy(() -> mapper.toConfig(form))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("5, 10 hoặc 15 phút");
+        assertThat(mapper.toConfig(form).getDurationMinutes()).isEqualTo(16);
     }
 
     @Test

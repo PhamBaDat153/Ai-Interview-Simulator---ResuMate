@@ -1,5 +1,7 @@
 // Phòng phỏng vấn - chế độ nhắn tin: khung chat, đồng hồ đếm ngược, tiến độ, kết thúc.
 
+import { renderTrack } from './progress-track.js';
+
 const room = document.querySelector('[data-live-room]');
 const apiBase = room.dataset.apiBase;
 const reportUrl = room.dataset.reportUrl;
@@ -11,6 +13,10 @@ const chatForm = room.querySelector('[data-chat-form]');
 const chatInput = room.querySelector('[data-chat-input]');
 const sendButton = room.querySelector('[data-send-button]');
 const typing = room.querySelector('[data-typing]');
+const interviewerTile = room.querySelector('[data-avatar]');
+const interviewerState = room.querySelector('[data-interviewer-state]');
+const selfTile = room.querySelector('[data-self]');
+const selfState = room.querySelector('[data-self-state]');
 const progressLabel = room.querySelector('[data-progress]');
 const timerLabel = room.querySelector('[data-timer]');
 const timerBox = room.querySelector('[data-timer-box]');
@@ -53,6 +59,20 @@ async function post(path, body) {
 
 // ===================== Giao diện =====================
 
+// Hai khung bên trái: khung của ai đang soạn tin thì sáng viền.
+function setTyping(active) {
+    typing.hidden = !active;
+    interviewerTile.classList.toggle('speaking', active);
+    interviewerState.textContent = active ? 'Đang soạn tin' : (ended ? 'Đã kết thúc' : 'Đang chờ bạn trả lời');
+    renderSelf();
+}
+
+function renderSelf() {
+    const writing = !chatInput.disabled && chatInput.value.trim() !== '';
+    selfTile.classList.toggle('speaking', writing);
+    selfState.textContent = writing ? 'Đang trả lời' : 'Đang đọc';
+}
+
 function showError(message, retry) {
     errorText.textContent = message;
     retryButton.hidden = !retry;
@@ -75,7 +95,7 @@ function addBubble(role, text, timestamp) {
     bubble.className = `chat-bubble ${role === 'CANDIDATE' ? 'from-candidate' : 'from-interviewer'}`;
 
     const meta = document.createElement('header');
-    meta.textContent = `${ROLE_LABELS[role] || role} · ${formatTime(timestamp ? new Date(timestamp) : new Date())}`;
+    meta.textContent = `${ROLE_LABELS[role] || role}, ${formatTime(timestamp ? new Date(timestamp) : new Date())}`;
 
     const body = document.createElement('p');
     body.textContent = text;   // Luôn dùng textContent để tránh chèn HTML.
@@ -89,12 +109,14 @@ function addBubble(role, text, timestamp) {
 function updateProgress(progress) {
     if (!progress) return;
     progressLabel.textContent = `Câu ${progress.current}/${progress.total || totalQuestions}`;
+    renderTrack(progress.current);
 }
 
 function setComposerEnabled(enabled) {
     chatInput.disabled = !enabled;
     sendButton.disabled = !enabled;
     if (enabled) chatInput.focus();
+    renderSelf();
 }
 
 // ===================== Đồng hồ =====================
@@ -124,11 +146,11 @@ function tick() {
 
 async function startRoom() {
     hideError();
-    typing.hidden = false;
+    setTyping(true);
 
     try {
         const state = await post('/start');
-        typing.hidden = true;
+        setTyping(false);
 
         chatLog.querySelectorAll('.chat-bubble').forEach(bubble => bubble.remove());
         state.turns.forEach(turn => addBubble(turn.role, turn.text, turn.timestamp));
@@ -143,7 +165,7 @@ async function startRoom() {
         endButton.disabled = false;
         setComposerEnabled(true);
     } catch (error) {
-        typing.hidden = true;
+        setTyping(false);
         chatEmpty.textContent = 'Chưa kết nối được với người phỏng vấn.';
         showError(error.message, startRoom);
     }
@@ -158,7 +180,7 @@ async function sendMessage() {
     chatInput.value = '';
 
     const bubble = addBubble('CANDIDATE', text);
-    typing.hidden = false;
+    setTyping(true);
 
     pending = post('/messages', { text });
 
@@ -180,7 +202,7 @@ async function sendMessage() {
         showError(error.message);
         setComposerEnabled(!ended);
     } finally {
-        typing.hidden = true;
+        setTyping(false);
         pending = null;
     }
 }
@@ -219,6 +241,8 @@ chatForm.addEventListener('submit', event => {
     event.preventDefault();
     sendMessage();
 });
+
+chatInput.addEventListener('input', renderSelf);
 
 chatInput.addEventListener('keydown', event => {
     if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {

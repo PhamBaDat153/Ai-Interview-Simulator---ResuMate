@@ -1,22 +1,97 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ResuMate</title>
-    <link rel="stylesheet" th:href="@{/stye.css}" href="/static/stye.css">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
-</head>
+<head th:replace="~{fragments/head :: head('ResuMate: phỏng vấn thử và đánh giá CV với AI')}"></head>
 <body>
 
-    <header th:replace="~{fragments/navbar :: navbar}"></header>
+<header th:replace="~{fragments/navbar :: navbar('home')}"></header>
 
-    <main>
-        <h1>Trang chủ =))</h1>
+<main>
+    <section class="hero">
+        <div class="hero-copy">
+            <h1>Tập trả lời trước, để buổi thật bớt bất ngờ.</h1>
+            <p>ResuMate đọc CV và mô tả công việc của bạn, đặt câu hỏi như nhà tuyển dụng, rồi chấm điểm từng câu trả lời.</p>
+            <div class="hero-actions">
+                <a class="button button-primary" th:href="@{/interview/live/setup}">Bắt đầu phỏng vấn thử</a>
+                <a class="button" th:href="@{/cv-evaluation}">Đánh giá CV</a>
+            </div>
+        </div>
 
-    </main>
+        <div>
+            <div class="deck" data-deck aria-live="polite">
+                <article class="deck-card" data-depth="0">
+                    <p class="deck-kind">Câu hỏi hành vi</p>
+                    <p class="deck-question">Kể về một lần bạn phải học công nghệ mới thật nhanh.</p>
+                    <p class="deck-hint"><strong>Nên có trong câu trả lời</strong>Hạn chót là khi nào, bạn học bằng cách nào, và kết quả ra sao.</p>
+                </article>
+                <article class="deck-card" data-depth="1" aria-hidden="true">
+                    <p class="deck-kind">Câu hỏi tình huống</p>
+                    <p class="deck-question">Hệ thống chậm vào giờ cao điểm. Bạn bắt đầu kiểm tra từ đâu?</p>
+                    <p class="deck-hint"><strong>Nên có trong câu trả lời</strong>Thứ tự bạn khoanh vùng lỗi và lý do chọn thứ tự đó.</p>
+                </article>
+                <article class="deck-card" data-depth="2" aria-hidden="true">
+                    <p class="deck-kind">Câu hỏi về dự án trong CV</p>
+                    <p class="deck-question">Trong dự án này, phần nào là do chính bạn quyết định?</p>
+                    <p class="deck-hint"><strong>Nên có trong câu trả lời</strong>Một quyết định cụ thể và phương án bạn đã loại bỏ.</p>
+                </article>
+                <article class="deck-card" data-depth="3" aria-hidden="true">
+                    <p class="deck-kind">Câu hỏi kỹ thuật</p>
+                    <p class="deck-question">Khi nào bạn chọn REST, khi nào bạn chọn GraphQL?</p>
+                    <p class="deck-hint"><strong>Nên có trong câu trả lời</strong>Đánh đổi của mỗi lựa chọn, kèm một ví dụ thực tế.</p>
+                </article>
+            </div>
+            <div class="deck-controls"><button class="button" type="button" data-deck-next>Xem câu khác</button></div>
+        </div>
+    </section>
 
+    <section class="journey" aria-labelledby="journey-title">
+        <div class="journey-inner">
+            <h2 id="journey-title">Từ CV đến báo cáo trong bốn bước</h2>
+            <ol class="layers">
+                <li><h3>1. Thiết lập</h3><p>Thêm CV và mô tả công việc, chọn độ khó và số câu hỏi.</p></li>
+                <li><h3>2. Phòng chờ</h3><p>Xem lại cấu hình và thử micro trước khi vào.</p></li>
+                <li><h3>3. Phỏng vấn</h3><p>Trả lời bằng giọng nói hoặc tin nhắn, có đồng hồ đếm ngược.</p></li>
+                <li><h3>4. Báo cáo</h3><p>Nhận điểm từng câu, ý còn thiếu và câu trả lời gợi ý.</p></li>
+            </ol>
+        </div>
+    </section>
+
+    <section class="cv-callout">
+        <div>
+            <h2>Chưa chắc CV đã khớp với vị trí?</h2>
+            <p>So CV với mô tả công việc để xem mức độ phù hợp, phần còn thiếu và những chỗ nên sửa trước khi nộp.</p>
+        </div>
+        <a class="button" th:href="@{/cv-evaluation}">Đánh giá CV</a>
+    </section>
+</main>
+
+<footer class="site-footer">
+    <p>ResuMate dùng AI Gemini để tạo câu hỏi và chấm điểm. Kết quả chỉ mang tính tham khảo.</p>
+</footer>
+
+<script type="module">
+    // Xấp câu hỏi: thẻ trước rời đi, các thẻ sau tiến lên một lớp.
+    const cards = [...document.querySelectorAll('.deck-card')];
+    let moving = false;
+
+    document.querySelector('[data-deck-next]').addEventListener('click', () => {
+        if (moving) return;
+        moving = true;
+
+        const front = cards.find(card => card.dataset.depth === '0');
+        front.classList.add('is-leaving');
+        cards.filter(card => card !== front).forEach(card => {
+            card.dataset.depth = Number(card.dataset.depth) - 1;
+            card.toggleAttribute('aria-hidden', false);
+            if (card.dataset.depth !== '0') card.setAttribute('aria-hidden', 'true');
+        });
+
+        setTimeout(() => {
+            front.dataset.depth = cards.length - 1;
+            front.setAttribute('aria-hidden', 'true');
+            front.classList.remove('is-leaving');
+            moving = false;
+        }, 240);
+    });
+</script>
 </body>
 </html>

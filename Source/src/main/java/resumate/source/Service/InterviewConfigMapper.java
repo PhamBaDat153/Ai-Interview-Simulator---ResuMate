@@ -5,7 +5,6 @@ import resumate.source.DTO.CreateInterviewSessionRequest;
 import resumate.source.Model.InterviewConfig;
 import resumate.source.Model.InterviewMode;
 
-import java.util.List;
 import java.util.regex.Pattern;
 
 /**
@@ -16,7 +15,8 @@ public class InterviewConfigMapper {
 
     public static final int MIN_QUESTIONS = 3;
     public static final int MAX_QUESTIONS = 10;
-    public static final List<Integer> DURATIONS = List.of(5, 10, 15);
+    // Người dùng không chọn thời lượng: buổi phỏng vấn dài theo số câu hỏi.
+    public static final int MINUTES_PER_QUESTION = 2;
     public static final int MAX_FOLLOW_UPS = 2;
     public static final int MAX_POSITION_LENGTH = 120;
 
@@ -54,13 +54,6 @@ public class InterviewConfigMapper {
                     "Số câu hỏi phải từ " + MIN_QUESTIONS + " đến " + MAX_QUESTIONS);
         }
 
-        Integer duration = form.getDurationMinutes();
-
-        if (duration == null || !DURATIONS.contains(duration)) {
-            throw new IllegalArgumentException(
-                    "Thời lượng phỏng vấn chỉ có thể là 5, 10 hoặc 15 phút");
-        }
-
         Integer maxFollowUps = form.getMaxFollowUps();
 
         if (maxFollowUps == null || maxFollowUps < 0 || maxFollowUps > MAX_FOLLOW_UPS) {
@@ -83,7 +76,7 @@ public class InterviewConfigMapper {
                 .interviewType(form.getInterviewType())
                 .difficulty(form.getDifficulty())
                 .questionCount(questionCount)
-                .durationMinutes(duration)
+                .durationMinutes(questionCount * MINUTES_PER_QUESTION)
                 .language(form.getLanguage())
                 .persona(form.getPersona())
                 .maxFollowUps(maxFollowUps)

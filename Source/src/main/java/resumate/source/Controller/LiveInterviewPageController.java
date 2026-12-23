@@ -230,7 +230,7 @@ public class LiveInterviewPageController {
         model.addAttribute("personas", InterviewPersona.values());
         model.addAttribute("modes", InterviewMode.values());
         model.addAttribute("feedbackTimings", FeedbackTiming.values());
-        model.addAttribute("durations", InterviewConfigMapper.DURATIONS);
+        model.addAttribute("minutesPerQuestion", InterviewConfigMapper.MINUTES_PER_QUESTION);
         model.addAttribute("minQuestions", InterviewConfigMapper.MIN_QUESTIONS);
         model.addAttribute("maxQuestions", InterviewConfigMapper.MAX_QUESTIONS);
         model.addAttribute("maxFollowUps", InterviewConfigMapper.MAX_FOLLOW_UPS);

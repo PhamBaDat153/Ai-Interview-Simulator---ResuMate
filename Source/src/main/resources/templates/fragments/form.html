@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- Ô nhập tài liệu: tải file HOẶC dán văn bản. Chỉ phần đang hiện được gửi đi (xem js/doc-input.js). -->
+<section th:fragment="docInput(id, title, placeholder, value, limit)" class="doc" th:data-doc="${id}">
+    <div class="doc-head">
+        <h3 th:text="${title}">CV của bạn</h3>
+        <div class="switch" role="group" th:aria-label="${'Cách nhập: ' + title}">
+            <button type="button" data-source="file" aria-pressed="true">Tải file</button>
+            <button type="button" data-source="text" aria-pressed="false">Dán văn bản</button>
+        </div>
+    </div>
+
+    <div class="doc-panel" data-panel="file">
+        <input type="file" accept=".pdf,.docx" th:id="${id + 'File'}" th:name="${id + 'File'}">
+        <label class="file-drop" th:for="${id + 'File'}" data-file-drop>
+            <strong data-file-title>Chọn file hoặc kéo thả vào đây</strong>
+            <small data-file-help aria-live="polite">PDF hoặc DOCX, tối đa 5MB</small>
+            <button class="link-button file-remove" type="button" data-file-remove hidden>Bỏ file này</button>
+        </label>
+    </div>
+
+    <div class="doc-panel" data-panel="text" hidden>
+        <label class="visually-hidden" th:for="${id + 'Text'}" th:text="${title}">Nội dung</label>
+        <textarea th:id="${id + 'Text'}" th:name="${id + 'Text'}" th:maxlength="${limit}"
+                  th:placeholder="${placeholder}" th:text="${value}"></textarea>
+        <small class="char-counter" data-char-counter></small>
+    </div>
+</section>
+
+<!-- Nhóm lựa chọn một trong nhiều, dùng cho các enum có label. -->
+<fieldset th:fragment="choices(field, legend, options)">
+    <legend th:text="${legend}">Cấp độ</legend>
+    <div class="choices">
+        <label class="choice" th:each="o : ${options}">
+            <input type="radio" th:field="*{__${field}__}" th:value="${o}">
+            <span th:text="${o.label}">Junior</span>
+        </label>
+    </div>
+</fieldset>
+
+</body>
+</html>

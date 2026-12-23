@@ -1,5 +1,7 @@
 // Phòng chờ (chế độ giọng nói): kiểm tra hỗ trợ trình duyệt, xin quyền micro và hiển thị mức âm lượng.
 
+import { micErrorMessage, openMicrophone, supportProblem } from './audio/microphone.js';
+
 const panel = document.querySelector('[data-mic-check]');
 
 if (panel) {
@@ -17,19 +19,6 @@ if (panel) {
     const setStatus = (text, tone) => {
         status.textContent = text;
         status.dataset.tone = tone;
-    };
-
-    const supportProblem = () => {
-        if (!window.isSecureContext) {
-            return 'Trình duyệt chỉ cho phép dùng micro trên kết nối an toàn (HTTPS hoặc localhost).';
-        }
-        if (!navigator.mediaDevices?.getUserMedia) {
-            return 'Trình duyệt của bạn không hỗ trợ ghi âm từ micro.';
-        }
-        if (!window.AudioContext || !window.AudioWorkletNode) {
-            return 'Trình duyệt của bạn không hỗ trợ xử lý âm thanh. Hãy dùng Chrome hoặc Edge mới nhất.';
-        }
-        return null;
     };
 
     const stop = () => {
@@ -76,21 +65,20 @@ if (panel) {
             return;
         }
 
+        testButton.disabled = true;
+
         try {
-            stream = await navigator.mediaDevices.getUserMedia({
-                audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-            });
+            stream = await openMicrophone();
         } catch (error) {
-            const message = error?.name === 'NotAllowedError'
-                ? 'Bạn chưa cho phép dùng micro. Hãy bật quyền micro cho trang này rồi thử lại.'
-                : error?.name === 'NotFoundError'
-                    ? 'Không tìm thấy micro. Hãy kết nối micro rồi thử lại.'
-                    : 'Không thể sử dụng micro trên trình duyệt này.';
-            setStatus(message, 'error');
+            setStatus(micErrorMessage(error), 'error');
+            testButton.textContent = 'Thử lại';
             fallback.hidden = false;
             return;
+        } finally {
+            testButton.disabled = false;
         }
 
+        fallback.hidden = true;
         context = new AudioContext();
         const analyser = context.createAnalyser();
         analyser.fftSize = 2048;

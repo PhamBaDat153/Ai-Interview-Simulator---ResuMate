@@ -41,7 +41,6 @@ public class CreateInterviewSessionRequest {
     private InterviewType interviewType;
     private InterviewDifficulty difficulty;
     private Integer questionCount;
-    private Integer durationMinutes;
     private InterviewLanguage language;
     private InterviewPersona persona;
     private Integer maxFollowUps;
@@ -58,7 +57,6 @@ public class CreateInterviewSessionRequest {
                 .interviewType(InterviewType.MIXED)
                 .difficulty(InterviewDifficulty.MEDIUM)
                 .questionCount(5)
-                .durationMinutes(10)
                 .language(InterviewLanguage.VI)
                 .persona(InterviewPersona.FRIENDLY)
                 .maxFollowUps(1)
@@ -81,7 +79,6 @@ public class CreateInterviewSessionRequest {
                 .interviewType(config.getInterviewType())
                 .difficulty(config.getDifficulty())
                 .questionCount(config.getQuestionCount())
-                .durationMinutes(config.getDurationMinutes())
                 .language(config.getLanguage())
                 .persona(config.getPersona())
                 .maxFollowUps(config.getMaxFollowUps())

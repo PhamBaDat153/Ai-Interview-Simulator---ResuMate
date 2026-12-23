@@ -49,7 +49,7 @@ class LiveInterviewSessionServiceTest {
         Instant startedAt = session.getStartedAt();
 
         assertThat(session.getStatus()).isEqualTo(InterviewStatus.IN_PROGRESS);
-        assertThat(state.getRemainingSeconds()).isBetween(599L, 600L);
+        assertThat(state.getRemainingSeconds()).isBetween(359L, 360L);
         assertThat(state.isEnded()).isFalse();
         verify(textService).greet(session);
 

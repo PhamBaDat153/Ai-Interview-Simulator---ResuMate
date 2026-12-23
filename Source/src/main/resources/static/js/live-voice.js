@@ -1,7 +1,9 @@
 // Phòng phỏng vấn - chế độ giọng nói: trình duyệt kết nối trực tiếp tới Gemini Live API
 // bằng ephemeral token do máy chủ cấp (âm thanh không đi qua Spring).
 
+import { micErrorMessage, openMicrophone, supportProblem } from './audio/microphone.js';
 import { PcmPlayer, encodeBase64 } from './audio/pcm-player.js';
+import { renderTrack } from './progress-track.js';
 
 // Phiên bản SDK được cố định để tránh thay đổi ngoài ý muốn.
 const GENAI_SDK_URL = 'https://cdn.jsdelivr.net/npm/@google/genai@3.6.1/+esm';
@@ -29,7 +31,9 @@ const ui = {
     unsupportedText: room.querySelector('[data-unsupported-text]'),
     avatar: room.querySelector('[data-avatar]'),
     interviewerState: room.querySelector('[data-interviewer-state]'),
-    micLevel: room.querySelector('[data-mic-level]'),
+    micRetryButton: room.querySelector('[data-mic-retry]'),
+    self: room.querySelector('[data-self]'),
+    selfState: room.querySelector('[data-self-state]'),
     muteButton: room.querySelector('[data-mute-button]'),
     captionsButton: room.querySelector('[data-captions-button]'),
     captionsPanel: room.querySelector('[data-captions-panel]'),
@@ -124,9 +128,31 @@ function setInterviewerSpeaking(speaking) {
     ui.interviewerState.textContent = speaking ? 'Đang nói' : 'Đang nghe';
 }
 
+// Khung của ứng viên: viền sáng khi đang nói (giữ thêm một chút để không nhấp nháy giữa các từ).
+const SPEAKING_LEVEL = 0.12;
+const SPEAKING_HOLD_MS = 500;
+let lastVoiceAt = 0;
+
+function renderSelf(level) {
+    if (level > SPEAKING_LEVEL) lastVoiceAt = Date.now();
+    const speaking = !state.muted && Date.now() - lastVoiceAt < SPEAKING_HOLD_MS;
+    const label = state.muted ? 'Đã tắt micro' : (speaking ? 'Đang nói' : 'Micro đang bật');
+
+    ui.self.style.setProperty('--level', state.muted ? 0 : level.toFixed(2));
+    ui.self.classList.toggle('speaking', speaking);
+    ui.self.classList.toggle('is-muted', state.muted);
+    if (ui.selfState.textContent !== label) ui.selfState.textContent = label;
+}
+
+// Nút trên thanh điều khiển gồm biểu tượng và chữ: chỉ đổi phần chữ.
+function setButtonLabel(button, text) {
+    button.querySelector('[data-label]').textContent = text;
+}
+
 function updateProgress() {
     const index = questionIds.indexOf(state.currentQuestionId);
     ui.progress.textContent = `Câu ${index + 1}/${questionIds.length}`;
+    renderTrack(index + 1);
 }
 
 function showUnsupported(message) {
@@ -134,36 +160,6 @@ function showUnsupported(message) {
     ui.livePanel.hidden = true;
     ui.unsupportedText.textContent = message;
     ui.unsupported.hidden = false;
-}
-
-function supportProblem() {
-    if (!window.isSecureContext) {
-        return 'Trình duyệt chỉ cho phép dùng micro trên kết nối an toàn (HTTPS hoặc localhost).';
-    }
-
-    if (!navigator.mediaDevices?.getUserMedia) {
-        return 'Trình duyệt của bạn không hỗ trợ ghi âm từ micro.';
-    }
-
-    if (!window.AudioContext || !window.AudioWorkletNode) {
-        return 'Trình duyệt của bạn không hỗ trợ xử lý âm thanh (AudioWorklet). Hãy dùng Chrome hoặc Edge mới nhất.';
-    }
-
-    return null;
-}
-
-function micErrorMessage(error) {
-    switch (error?.name) {
-        case 'NotAllowedError':
-        case 'SecurityError':
-            return 'Bạn chưa cho phép dùng micro. Hãy bật quyền micro cho trang này rồi tải lại trang.';
-        case 'NotFoundError':
-            return 'Không tìm thấy micro. Hãy kết nối micro rồi thử lại.';
-        case 'NotReadableError':
-            return 'Micro đang được ứng dụng khác sử dụng. Hãy đóng ứng dụng đó rồi thử lại.';
-        default:
-            return 'Không thể sử dụng micro trên trình duyệt này.';
-    }
 }
 
 // ===================== Phụ đề và transcript =====================
@@ -195,7 +191,7 @@ function renderTurn(turn) {
         turn.element.className = `caption ${turn.role === 'CANDIDATE' ? 'from-candidate' : 'from-interviewer'}`;
 
         const label = document.createElement('strong');
-        label.textContent = turn.role === 'CANDIDATE' ? 'Bạn: ' : 'Người phỏng vấn: ';
+        label.textContent = turn.role === 'CANDIDATE' ? 'Bạn' : 'Người phỏng vấn';
 
         turn.element.append(label, document.createElement('span'));
         ui.captionLog.append(turn.element);
@@ -234,14 +230,7 @@ async function flushTranscript(force = false) {
 // ===================== Âm thanh =====================
 
 async function startAudio() {
-    state.micStream = await navigator.mediaDevices.getUserMedia({
-        audio: {
-            channelCount: 1,
-            echoCancellation: true,
-            noiseSuppression: true,
-            autoGainControl: true,
-        },
-    });
+    state.micStream = await openMicrophone();
 
     state.audioContext = new AudioContext();
     await state.audioContext.resume();
@@ -263,8 +252,7 @@ async function startAudio() {
 }
 
 function handleMicChunk({ pcm, level }) {
-    const shownLevel = state.muted ? 0 : Math.min(1, level * 4);
-    ui.micLevel.style.width = `${Math.round(shownLevel * 100)}%`;
+    if (!state.ended) renderSelf(state.muted ? 0 : Math.min(1, level * 4));
 
     if (!state.session || state.muted || state.reconnecting || state.ended) {
         return;
@@ -568,7 +556,10 @@ async function startInterview() {
         await startAudio();
     } catch (error) {
         stopAudio();
-        showUnsupported(micErrorMessage(error));
+        showUnsupported(state.micStream
+            ? 'Không khởi động được bộ ghi âm. Hãy tải lại trang rồi thử lại.'
+            : micErrorMessage(error));
+        ui.micRetryButton.hidden = false;
         return;
     }
 
@@ -655,11 +646,19 @@ async function endInterview(reason) {
 
 ui.startButton.addEventListener('click', startInterview);
 
+ui.micRetryButton.addEventListener('click', () => {
+    ui.unsupported.hidden = true;
+    ui.startPanel.hidden = false;
+    state.micStream = null;
+    startInterview();
+});
+
 ui.muteButton.addEventListener('click', () => {
     state.muted = !state.muted;
-    ui.muteButton.textContent = state.muted ? 'Bật micro' : 'Tắt micro';
+    setButtonLabel(ui.muteButton, state.muted ? 'Bật micro' : 'Tắt micro');
     ui.muteButton.classList.toggle('active', state.muted);
-    ui.micLevel.style.width = '0%';
+    lastVoiceAt = 0;
+    renderSelf(0);
 
     if (state.muted && state.session) {
         try {
@@ -674,7 +673,8 @@ ui.muteButton.addEventListener('click', () => {
 ui.captionsButton.addEventListener('click', () => {
     const visible = ui.captionsPanel.hidden;
     ui.captionsPanel.hidden = !visible;
-    ui.captionsButton.textContent = visible ? 'Ẩn phụ đề' : 'Hiện phụ đề';
+    ui.captionLog.scrollTop = ui.captionLog.scrollHeight;
+    setButtonLabel(ui.captionsButton, visible ? 'Ẩn phụ đề' : 'Hiện phụ đề');
     ui.captionsButton.setAttribute('aria-pressed', String(visible));
 });
 
@@ -687,10 +687,10 @@ ui.endButton.addEventListener('click', () => {
     }
 
     ui.endButton.classList.add('confirming');
-    ui.endButton.textContent = 'Nhấn lần nữa để kết thúc';
+    setButtonLabel(ui.endButton, 'Nhấn lần nữa để kết thúc');
     state.confirmTimer = setTimeout(() => {
         ui.endButton.classList.remove('confirming');
-        ui.endButton.textContent = 'Kết thúc';
+        setButtonLabel(ui.endButton, 'Kết thúc');
     }, 3000);
 });
 

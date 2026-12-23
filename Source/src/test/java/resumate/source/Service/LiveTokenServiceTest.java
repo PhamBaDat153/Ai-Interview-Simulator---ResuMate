@@ -82,7 +82,7 @@ class LiveTokenServiceTest {
         assertThat(response.getApiVersion()).isEqualTo("v1beta");
         assertThat(response.getRemainingMints()).isEqualTo(LiveTokenService.MAX_MINTS - 1);
         assertThat(response.getExpiresAt())
-                .isBetween(Instant.now().plus(Duration.ofMinutes(14)), Instant.now().plus(Duration.ofMinutes(16)));
+                .isBetween(Instant.now().plus(Duration.ofMinutes(10)), Instant.now().plus(Duration.ofMinutes(12)));
         assertThat(session.getTokenMints()).isEqualTo(1);
         assertThat(response.toString()).doesNotContain("auth_tokens/secret");
         server.verify();
