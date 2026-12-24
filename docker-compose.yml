@@ -1,0 +1,65 @@
+# Toàn bộ ResuMate trên một máy chủ: web, MySQL, dịch vụ ML bản mẫu và HTTPS.
+#
+#   cp .env.example .env                  # mật khẩu và địa chỉ, dùng riêng cho file này
+#   cp Source/.env.example Source/.env    # khóa Gemini, email, Google, Cloudinary
+#   docker compose up -d --build
+#
+# Dịch vụ ML ở đây không có mô hình thật. Khi máy GPU đã chạy, đặt ML_BASE_URL trỏ tới địa chỉ VPN của máy đó.
+
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: resumate
+      MYSQL_USER: resumate
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Hãy đặt MYSQL_PASSWORD trong .env}
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+    volumes: [db:/var/lib/mysql]
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u resumate -p$$MYSQL_PASSWORD --silent"]
+      interval: 5s
+      retries: 30
+    restart: unless-stopped
+
+  ml:
+    build: ./ml
+    environment:
+      INTERNAL_ML_TOKEN: ${INTERNAL_ML_TOKEN:?Hãy đặt INTERNAL_ML_TOKEN trong .env}
+      ML_PROFILE: dev
+    volumes: [ml-index:/app/indexes]
+    restart: unless-stopped
+
+  app:
+    build: ./Source
+    env_file:
+      - path: Source/.env
+        required: false
+    environment:
+      DB_URL: jdbc:mysql://db:3306/resumate
+      DB_USERNAME: resumate
+      DB_PASSWORD: ${MYSQL_PASSWORD}
+      ML_BASE_URL: ${ML_BASE_URL:-http://ml:8000}
+      INTERNAL_ML_TOKEN: ${INTERNAL_ML_TOKEN}
+      APP_BASE_URL: https://${SITE_ADDRESS:-localhost}
+      # HTTPS dừng ở proxy nên trang web cần đọc địa chỉ gốc từ header.
+      FORWARD_HEADERS: framework
+      SEED_DIRECTORY: /seed
+    volumes: ["./ml/data/jobs/synthetic:/seed:ro"]
+    depends_on:
+      db: {condition: service_healthy}
+      ml: {condition: service_started}
+    restart: unless-stopped
+
+  # Micro chỉ hoạt động trên HTTPS. Caddy tự xin chứng chỉ khi SITE_ADDRESS là tên miền thật.
+  proxy:
+    image: caddy:2
+    command: caddy reverse-proxy --from ${SITE_ADDRESS:-localhost} --to app:8080
+    ports: ["80:80", "443:443"]
+    volumes: [caddy:/data]
+    depends_on: [app]
+    restart: unless-stopped
+
+volumes:
+  db:
+  ml-index:
+  caddy:
