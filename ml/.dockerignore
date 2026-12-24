@@ -1,0 +1,11 @@
+.venv
+.env
+**/__pycache__
+.pytest_cache
+checkpoints
+indexes
+reports
+tests
+data/gold/tasks
+data/sft
+data/cv

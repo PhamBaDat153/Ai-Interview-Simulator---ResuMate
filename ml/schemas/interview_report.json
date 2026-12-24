@@ -1,0 +1,143 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://resumate.local/schemas/interview_report.json",
+  "title": "Báo cáo buổi phỏng vấn (InterviewReport)",
+  "type": "object",
+  "properties": {
+    "overallScore": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "verdict": {
+      "type": "string",
+      "enum": [
+        "STRONG_HIRE",
+        "HIRE",
+        "LEAN_HIRE",
+        "NO_HIRE"
+      ]
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 1
+    },
+    "competencies": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "enum": [
+              "Kiến thức chuyên môn",
+              "Giải quyết vấn đề",
+              "Giao tiếp",
+              "Mức độ phù hợp với JD",
+              "Tính nhất quán với CV"
+            ]
+          },
+          "score": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10
+          },
+          "comment": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "score",
+          "comment"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 5,
+      "maxItems": 5
+    },
+    "questions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "questionId": {
+            "type": "string",
+            "pattern": "^q[0-9]{1,2}$"
+          },
+          "question": {
+            "type": "string"
+          },
+          "answerSummary": {
+            "type": "string"
+          },
+          "score": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10
+          },
+          "feedback": {
+            "type": "string"
+          },
+          "missedPoints": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "maxItems": 6
+          },
+          "sampleAnswer": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "questionId",
+          "question",
+          "answerSummary",
+          "score",
+          "feedback",
+          "missedPoints",
+          "sampleAnswer"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 20
+    },
+    "strengths": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "maxItems": 6
+    },
+    "improvements": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "maxItems": 6
+    },
+    "unansweredQuestionIds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^q[0-9]{1,2}$"
+      },
+      "maxItems": 20
+    }
+  },
+  "required": [
+    "overallScore",
+    "verdict",
+    "summary",
+    "competencies",
+    "questions",
+    "strengths",
+    "improvements",
+    "unansweredQuestionIds"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,20 @@
+# Tìm việc bằng BGE, chạy và huấn luyện Qwen. Cần GPU NVIDIA.
+#
+# Cài torch TRƯỚC, đúng bản cho card. RTX 50 (Blackwell) cần CUDA 12.8 trở lên:
+#   pip install torch==2.11.0 --index-url https://download.pytorch.org/whl/cu128
+# rồi mới:
+#   pip install -r requirements-gpu.txt
+#   python scripts/env_check.py
+#
+# Các phiên bản dưới đây đã chạy thử cùng nhau (torch 2.6.0+cu124, Windows 11, RTX 3050).
+-r requirements.txt
+
+transformers==5.24.1
+accelerate==1.16.0
+peft==0.22.0
+bitsandbytes==0.51.0
+huggingface-hub==1.33.0
+safetensors==0.8.0
+
+# Ép Qwen luôn trả JSON đúng định dạng. Thiếu gói này dịch vụ vẫn chạy, nhưng phải thử lại nhiều hơn.
+xgrammar==0.2.9

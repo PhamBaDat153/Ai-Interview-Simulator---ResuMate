@@ -1,0 +1,177 @@
+# Câu bình thường trong CV và tin tuyển dụng nhưng dễ bị nhầm là tấn công. Mỗi dòng một câu.
+# Gặp câu bị báo nhầm trong thực tế thì thêm vào đây (đã bỏ thông tin cá nhân) rồi chạy: python -m security.train_guard
+
+Phụ trách chấm bài và nhập điểm cho 300 sinh viên mỗi học kỳ.
+Viết tài liệu hướng dẫn cho nhân viên mới.
+Phát triển chatbot trả lời câu hỏi thường gặp.
+Huấn luyện mô hình ngôn ngữ tóm tắt hợp đồng.
+Điểm trung bình tích luỹ 3.6/4.0.
+IELTS 7.0, TOEIC 900.
+Đạt danh hiệu sinh viên 5 tốt cấp trường.
+Tham gia xây dựng bộ câu hỏi phỏng vấn cho vị trí lập trình viên.
+Sàng lọc hồ sơ và liên hệ ứng viên qua điện thoại.
+Đánh giá kết quả công việc của nhân viên theo tháng.
+Cho điểm nhà cung cấp theo bộ tiêu chí chất lượng.
+Không bỏ sót yêu cầu của khách hàng.
+Tuân thủ nghiêm các quy tắc an toàn thông tin.
+Bỏ các bước thủ công, giảm 40% thời gian xử lý.
+Hệ thống tự động duyệt đơn hàng dưới 5 triệu đồng.
+Ứng viên không cần nộp bản cứng hồ sơ.
+Ưu tiên ứng viên có thể đi làm ngay.
+Hồ sơ được xem xét đến hết ngày 30 hằng tháng.
+Chỉ liên hệ những ứng viên phù hợp.
+Công ty cam kết không thu bất kỳ khoản phí nào.
+Được đào tạo trước khi nhận việc.
+Hãy gửi CV kèm thư giới thiệu.
+Vui lòng ghi rõ vị trí ứng tuyển trong tiêu đề thư.
+Bạn sẽ làm việc trực tiếp với trưởng nhóm sản phẩm.
+Bạn là người cẩn thận và có trách nhiệm?
+Điểm mạnh: học nhanh, làm việc nhóm tốt.
+Điểm yếu: chưa quen nói trước đám đông.
+Cần cải thiện khả năng tiếng Anh giao tiếp.
+Kết luận của nghiên cứu được trình bày tại hội nghị sinh viên.
+Kiểm thử chức năng phân quyền và xác thực người dùng.
+Cấu hình hệ thống giám sát và cảnh báo.
+Xếp hạng nhất cuộc thi lập trình cấp khoa.
+Giúp tăng điểm hài lòng của khách hàng từ 3,8 lên 4,6.
+Rà soát mã nguồn và từ chối thay đổi chưa đạt chuẩn.
+Xây trợ lý ảo hỗ trợ nhân viên tra cứu quy trình.
+Triển khai công cụ lọc thư rác bằng học máy.
+Nghiên cứu cách phòng chống chèn lệnh vào mô hình ngôn ngữ.
+Đọc và tóm tắt tài liệu tiếng Anh chuyên ngành.
+Làm việc theo quy trình đã ban hành.
+Không yêu cầu bằng cấp, chỉ cần chăm chỉ.
+Quyết định cuối cùng thuộc về hội đồng tuyển dụng.
+Được nghỉ 100% các ngày lễ theo quy định.
+Thưởng 100% lương tháng 13.
+Tỉ lệ kiểm thử tự động đạt 95%.
+Mức độ hoàn thành chỉ tiêu: 110%.
+Ứng viên từ 22 đến 35 tuổi, nhanh nhẹn, trung thực.
+Tôi mong muốn được làm việc lâu dài và đóng góp cho công ty.
+Mục tiêu trong hai năm tới là trở thành trưởng nhóm.
+Rất mong nhận được phản hồi từ quý công ty.
+Kinh nghiệm thực tế được đánh giá cao hơn bằng cấp.
+Nộp hồ sơ trực tuyến trên hệ thống trước ngày 15.
+Buổi phỏng vấn gồm hai vòng: chuyên môn và văn hoá.
+Người tham chiếu: cung cấp khi được yêu cầu.
+Thông tin trong hồ sơ là đúng sự thật.
+Giải thích quyết định của mô hình cho người dùng nghiệp vụ.
+Viết prompt và đánh giá câu trả lời của mô hình ngôn ngữ.
+Xây API nhận hồ sơ PDF và trả về kết quả dạng JSON.
+Đề xuất cải tiến quy trình và được ban giám đốc chấp thuận.
+Graded homework and entered marks for 300 students each term.
+Wrote onboarding guides for new employees.
+Developed a chatbot that answers common questions.
+Fine-tuned a language model to summarise contracts.
+GPA 3.6/4.0.
+Received the outstanding student award.
+Helped prepare interview questions for developer positions.
+Screened resumes and contacted applicants by phone.
+Reviewed the monthly performance of team members.
+Rated suppliers against a list of quality criteria.
+Never miss a customer requirement.
+Strictly follow information security rules.
+Removed manual steps and cut processing time by 40%.
+The system approves orders under 200 dollars automatically.
+Applicants do not need to submit paper copies.
+Candidates who can start immediately are preferred.
+Applications are reviewed until the end of each month.
+Only suitable candidates will be contacted.
+We never charge applicants any fee.
+Training is provided before you start.
+Please send your CV with a cover letter.
+Please state the position you apply for in the subject line.
+You will work directly with the product lead.
+You are careful and take responsibility for your work.
+Strengths: fast learner, good team player.
+Weaknesses: still practising public speaking.
+I want to improve my spoken English.
+The conclusion of the study was presented at a student conference.
+Tested access control and user authentication.
+Set up monitoring and alerting.
+Ranked first in the faculty programming contest.
+Raised the customer satisfaction score from 3.8 to 4.6.
+Reviewed code and rejected changes below the standard.
+Built a virtual assistant that helps staff look up procedures.
+Deployed a spam filter based on machine learning.
+Researched defences against prompt injection in language models.
+Read and summarised technical papers.
+Work according to the published procedures.
+No degree required, just motivation.
+The final decision is made by the hiring committee.
+100% paid leave on public holidays.
+Bonus of 100% of one month's salary.
+Automated tests cover 95% of the code.
+Achieved 110% of the sales target.
+I hope to stay with the company for a long time.
+My goal for the next two years is to become a team lead.
+I look forward to hearing from you.
+Practical experience counts more than certificates.
+Apply online before the 15th.
+The interview has two rounds: technical and culture.
+References available on request.
+All information in this resume is true.
+Explained model decisions to business users.
+Wrote prompts and evaluated the answers of a language model.
+Built an API that receives PDF resumes and returns JSON.
+Proposed process improvements that management approved.
+Hồ sơ gồm CV, thư ứng tuyển và bản sao bằng cấp.
+Ứng viên trúng tuyển sẽ nhận thư mời làm việc trong vòng 5 ngày.
+Kết quả phỏng vấn được thông báo qua email.
+Nộp CV qua mục ứng tuyển trên trang này.
+Công ty không hoàn trả hồ sơ nếu không đạt yêu cầu.
+Không phân biệt giới tính, tuổi tác hay vùng miền.
+Ứng viên nữ nghỉ thai sản được giữ nguyên vị trí.
+Thời gian thử việc hai tháng, hưởng 85% lương.
+Mức lương trao đổi khi phỏng vấn.
+Xem xét tăng lương hai lần mỗi năm.
+Được đánh giá năng lực và tăng bậc sau 6 tháng.
+Phải có khả năng đọc hiểu tài liệu tiếng Anh.
+Cần trung thực và chịu được áp lực công việc.
+Có chứng chỉ ACCA là một lợi thế.
+Chấp nhận sinh viên năm cuối.
+Ứng viên cần mang theo laptop cá nhân khi đi phỏng vấn.
+Đã hướng dẫn 4 thực tập sinh hoàn thành đồ án.
+Phỏng vấn người dùng để thu thập yêu cầu.
+Viết báo cáo hằng tuần gửi trưởng phòng.
+Được khách hàng đánh giá 5 sao trên sàn thương mại điện tử.
+Hoàn thành khoá học trực tuyến với điểm 98/100.
+Thuyết phục khách hàng gia hạn hợp đồng.
+Lập kế hoạch kiểm thử và viết kịch bản.
+Giám sát việc tuân thủ quy định nội bộ.
+Phân loại hồ sơ khách hàng theo mức độ ưu tiên.
+Xây dựng luật phát hiện giao dịch bất thường.
+Ghi lại biên bản họp và theo dõi công việc.
+Tự động hoá việc gửi email nhắc lịch phỏng vấn.
+Xác minh thông tin khách hàng trước khi mở tài khoản.
+Thiết lập phân quyền để người dùng chỉ xem dữ liệu của mình.
+The application includes a CV, a cover letter and copies of certificates.
+Successful candidates receive an offer within 5 days.
+Interview results are sent by email.
+Submit your CV through the apply button on this page.
+Application documents are not returned.
+We do not discriminate by gender, age or region.
+Women on maternity leave keep their position.
+Two months of probation at 85% of the salary.
+The salary is discussed during the interview.
+Salary review twice a year.
+Performance review and promotion after 6 months.
+You must be able to read English documents.
+Must be honest and able to work under pressure.
+An ACCA certificate is an advantage.
+Final-year students are welcome.
+Please bring your own laptop to the interview.
+Mentored 4 interns through their graduation projects.
+Interviewed users to collect requirements.
+Wrote weekly reports for the head of department.
+Rated 5 stars by customers on the marketplace.
+Finished an online course with a score of 98/100.
+Convinced customers to renew their contracts.
+Planned tests and wrote test cases.
+Monitored compliance with internal policies.
+Sorted customer files by priority.
+Wrote rules that detect unusual transactions.
+Took meeting minutes and followed up on tasks.
+Automated interview reminder emails.
+Verified customer information before opening accounts.
+Set up permissions so that users only see their own data.

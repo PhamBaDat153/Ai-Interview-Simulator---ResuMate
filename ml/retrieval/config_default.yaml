@@ -1,0 +1,53 @@
+# Retrieval pipeline:
+#   s_final = (alpha * sigmoid((s_CE - ce_shift) / ce_scale) + (1 - alpha) * s_cov) * level_factor
+# Numbers under "backends" depend on the encoder and are fitted on the synthetic dev split with eval/tune.py.
+# Once people have labelled data, choose level_step, w_dense, w_sparse and alpha again with eval/tune.py --people.
+
+# R1: score = w_dense * dense + w_sparse * sparse
+w_dense: 0.7
+w_sparse: 0.3
+# Postings whose requirements are compared one by one. R1 alone misses many good postings: on dev, nDCG@10 after R2 is
+# 0.64 with 100 postings, 0.69 with 300 and 0.72 with 1000.
+r1_top_k: 1000
+
+# Postings read by the cross-encoder, picked by the mean of the R1 score and the coverage.
+r3_candidates: 20
+r3_question_chars: 600
+
+# Search box: score = max(word match, sigmoid((dense - search_midpoint) / search_scale)); weaker hits are dropped.
+search_threshold: 0.5
+
+# Both models find a CV and a posting less alike when they are written in different languages. The three numbers called
+# *other_language give that back: to the score of R1, to the similarity of two phrases in R2 and to the logit of R3.
+# eval/fairness_eval.py checks the result by translating every CV.
+
+# Switch stages off for ablations A1-A4.
+use_r2: true
+use_r3: true
+
+# Each seniority level beyond the neighbouring one costs this share of the score; 0 ignores seniority.
+level_step: 0.15
+
+# Counterfactuals (XAI L4) for the first jobs of a result list.
+counterfactual_jobs: 3
+counterfactual_gaps: 2
+
+backends:
+  hash:
+    alpha: 0.2
+    ce_shift: 0.6
+    ce_scale: 1.2
+    coverage: {midpoint: 0.36, scale: 0.23, nice_weight: 0.5, covered: 0.6}
+    search_midpoint: 0.75
+    search_scale: 0.05
+  bge:
+    # On rule-made labels every alpha up to 0.2 is equally good and more is worse. Those labels count skills, which is
+    # what the coverage does, so they cannot show what the cross-encoder adds. Human labels have to decide.
+    alpha: 0.2
+    ce_shift: 1.2
+    ce_scale: 2.5
+    ce_other_language: 2.2
+    r1_other_language: 0.08
+    coverage: {midpoint: 0.645, scale: 0.07, other_language: 0.07, nice_weight: 0.5, covered: 0.6}
+    search_midpoint: 0.60
+    search_scale: 0.03

@@ -1,0 +1,2 @@
+# Tập gold và MANIFEST.json có mã băm, nên tệp phải giống nhau từng byte trên mọi máy.
+* text=auto eol=lf

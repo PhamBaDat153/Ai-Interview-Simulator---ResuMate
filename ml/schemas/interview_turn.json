@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://resumate.local/schemas/interview_turn.json",
+  "title": "Một lượt nói của người phỏng vấn (TextTurnResult)",
+  "type": "object",
+  "properties": {
+    "reply": {
+      "type": "string",
+      "minLength": 1
+    },
+    "currentQuestionId": {
+      "type": "string"
+    },
+    "ended": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "reply",
+    "currentQuestionId",
+    "ended"
+  ],
+  "additionalProperties": false
+}

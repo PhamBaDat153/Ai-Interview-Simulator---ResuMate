@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://resumate.local/schemas/cv_jd_eval.json",
+  "title": "Đánh giá CV theo JD (EvaluationResponse)",
+  "type": "object",
+  "properties": {
+    "evaluationScore": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 1
+    },
+    "strengths": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "maxItems": 6
+    },
+    "weaknesses": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "maxItems": 8
+    },
+    "improvements": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "maxItems": 6
+    },
+    "evidence_spans": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "CV",
+              "JD"
+            ]
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1
+          },
+          "supports": {
+            "type": "string",
+            "pattern": "^(strengths|weaknesses)\\[[0-9]\\]$"
+          }
+        },
+        "required": [
+          "source",
+          "text",
+          "supports"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 16
+    }
+  },
+  "required": [
+    "evaluationScore",
+    "summary",
+    "strengths",
+    "weaknesses",
+    "improvements",
+    "evidence_spans"
+  ],
+  "additionalProperties": false
+}

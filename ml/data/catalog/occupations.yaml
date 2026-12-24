@@ -1,0 +1,167 @@
+# 15 nhóm nghề của lưới dữ liệu (D-13). "skills" xếp từ cốt lõi tới bổ sung; "related" là nghề gần, dùng cho nhãn liên quan một phần.
+# salary: triệu đồng/tháng ở cấp middle; các cấp khác nhân theo hệ số trong build_dataset.py.
+
+backend:
+  vi: [Lập trình viên Backend, Kỹ sư Backend Java]
+  en: [Backend Developer, Java Backend Engineer]
+  skills: [java, spring_boot, sql, rest_api, postgresql, kafka, redis, microservices, unit_test, system_design]
+  common: [git, docker, linux, english, agile, problem_solving]
+  related: [frontend, devops_cloud, mobile]
+  salary: [22, 38]
+  sector: tech
+  duties_vi: [Phát triển và bảo trì các dịch vụ phía máy chủ, Phối hợp với đội frontend để thống nhất dữ liệu trao đổi, Rà soát mã nguồn và sửa lỗi phát sinh, Viết tài liệu kỹ thuật cho dịch vụ phụ trách]
+  duties_en: [Develop and maintain server-side services, Agree on data contracts with the frontend team, Review code and fix defects, Document the services you own]
+
+frontend:
+  vi: [Lập trình viên Frontend, Kỹ sư Frontend React]
+  en: [Frontend Developer, React Frontend Engineer]
+  skills: [react, typescript, html_css, javascript, nextjs, state_management, web_performance, graphql, accessibility]
+  common: [git, rest_api, unit_test, english, agile, figma]
+  related: [backend, mobile, design]
+  salary: [20, 35]
+  sector: tech
+  duties_vi: [Xây dựng giao diện web theo bản thiết kế, Kết nối giao diện với dịch vụ phía máy chủ, Cải thiện trải nghiệm trên nhiều trình duyệt, Tham gia rà soát mã nguồn]
+  duties_en: [Build web interfaces from design files, Connect the interface to backend services, Improve the experience across browsers, Take part in code reviews]
+
+mobile:
+  vi: [Lập trình viên Mobile, Kỹ sư ứng dụng di động]
+  en: [Mobile Developer, Mobile App Engineer]
+  skills: [kotlin, swift, flutter, react_native, firebase, app_release, mobile_testing, offline_sync]
+  common: [git, rest_api, cicd, english, agile, unit_test]
+  related: [frontend, backend]
+  salary: [22, 38]
+  sector: tech
+  duties_vi: [Phát triển tính năng mới cho ứng dụng di động, Sửa lỗi theo phản hồi của người dùng, Làm việc với đội thiết kế để hoàn thiện giao diện, Theo dõi tỉ lệ lỗi sau mỗi bản phát hành]
+  duties_en: [Develop new features for the mobile app, Fix issues reported by users, Work with designers to polish the interface, Track crash rates after each release]
+
+data_bi:
+  vi: [Chuyên viên phân tích dữ liệu, Nhân viên phân tích kinh doanh BI]
+  en: [Data Analyst, Business Intelligence Analyst]
+  skills: [sql, excel, power_bi, python, tableau, statistics, ab_testing, etl, data_modeling, business_analysis, dbt]
+  common: [english, presentation, communication, problem_solving]
+  related: [ml_ai, marketing, accounting]
+  salary: [18, 32]
+  sector: tech
+  duties_vi: [Tổng hợp và làm sạch dữ liệu từ nhiều nguồn, Xây dựng báo cáo định kỳ cho các phòng ban, Đề xuất cải tiến dựa trên số liệu, Trả lời các câu hỏi dữ liệu phát sinh]
+  duties_en: [Collect and clean data from several sources, Build regular reports for every department, Recommend improvements based on numbers, Answer ad-hoc data questions]
+
+ml_ai:
+  vi: [Kỹ sư học máy, Kỹ sư trí tuệ nhân tạo]
+  en: [Machine Learning Engineer, AI Engineer]
+  skills: [python, pytorch, machine_learning, nlp, computer_vision, mlops, llm, feature_engineering, model_evaluation]
+  common: [sql, git, docker, english, statistics, linux]
+  related: [data_bi, backend]
+  salary: [25, 45]
+  sector: tech
+  duties_vi: [Nghiên cứu và xây dựng mô hình cho sản phẩm, Chuẩn bị dữ liệu huấn luyện, Đo lường chất lượng mô hình khi chạy thật, Chia sẻ kết quả nghiên cứu trong nhóm]
+  duties_en: [Research and build models for the product, Prepare training data, Measure model quality in production, Share research results with the team]
+
+devops_cloud:
+  vi: [Kỹ sư DevOps, Kỹ sư hạ tầng đám mây]
+  en: [DevOps Engineer, Cloud Infrastructure Engineer]
+  skills: [kubernetes, docker, terraform, aws, cicd, linux, monitoring, networking, ansible, incident_response]
+  common: [git, python, english, problem_solving, agile]
+  related: [backend, security]
+  salary: [25, 42]
+  sector: tech
+  duties_vi: [Vận hành môi trường chạy thật và môi trường thử nghiệm, Tự động hóa quy trình triển khai, Tối ưu chi phí hạ tầng, Phối hợp với đội phát triển khi có sự cố]
+  duties_en: [Operate production and staging environments, Automate the deployment process, Reduce infrastructure cost, Work with developers during incidents]
+
+qa:
+  vi: [Nhân viên kiểm thử phần mềm, Kỹ sư kiểm thử tự động]
+  en: [QA Tester, QA Automation Engineer]
+  skills: [manual_testing, automation_testing, test_case, api_testing, bug_tracking, performance_testing]
+  common: [sql, agile, english, teamwork, git, documentation]
+  related: [backend, frontend, pm_ba]
+  salary: [16, 28]
+  sector: tech
+  duties_vi: [Kiểm tra chất lượng sản phẩm trước mỗi lần phát hành, Làm việc với lập trình viên để tái hiện lỗi, Báo cáo tình trạng chất lượng hằng tuần, Góp ý cải thiện trải nghiệm người dùng]
+  duties_en: [Check product quality before each release, Work with developers to reproduce defects, Report quality status every week, Suggest usability improvements]
+
+security:
+  vi: [Chuyên viên an toàn thông tin, Kỹ sư bảo mật]
+  en: [Information Security Analyst, Security Engineer]
+  skills: [pentest, siem, owasp, iso27001, firewall, forensics, iam, incident_response, networking]
+  common: [linux, python, english, documentation, problem_solving]
+  related: [devops_cloud, backend]
+  salary: [24, 40]
+  sector: tech
+  duties_vi: [Đánh giá mức độ an toàn của hệ thống, Theo dõi và xử lý cảnh báo bảo mật, Hướng dẫn nhân viên nhận biết lừa đảo, Cập nhật quy trình ứng phó sự cố]
+  duties_en: [Assess how secure our systems are, Monitor and handle security alerts, Teach staff to recognise phishing, Keep response procedures up to date]
+
+pm_ba:
+  vi: [Chuyên viên phân tích nghiệp vụ, Quản lý dự án phần mềm]
+  en: [Business Analyst, IT Project Manager]
+  skills: [requirement_analysis, project_management, stakeholder, process_modeling, documentation, product_roadmap, risk_management, wireframe]
+  common: [agile, communication, english, sql, presentation, bug_tracking]
+  related: [qa, data_bi, operations]
+  salary: [20, 35]
+  sector: tech
+  duties_vi: [Làm cầu nối giữa khách hàng và đội phát triển, Theo dõi tiến độ và báo cáo hằng tuần, Tổ chức buổi nghiệm thu với khách hàng, Hỗ trợ người dùng sau khi triển khai]
+  duties_en: [Bridge clients and the development team, Track progress and report weekly, Run acceptance sessions with clients, Support users after go-live]
+
+design:
+  vi: [Nhân viên thiết kế UI/UX, Nhân viên thiết kế đồ họa]
+  en: [UI/UX Designer, Graphic Designer]
+  skills: [figma, ui_design, ux_research, photoshop, illustrator, design_system, branding, motion_graphics]
+  common: [html_css, communication, english, teamwork, presentation, wireframe]
+  related: [frontend, marketing]
+  salary: [15, 27]
+  sector: creative
+  duties_vi: [Thiết kế sản phẩm số và ấn phẩm truyền thông, Trình bày ý tưởng và tiếp nhận góp ý, Bàn giao file cho đội phát triển, Cập nhật xu hướng thiết kế mới]
+  duties_en: [Design digital products and marketing material, Present ideas and work with feedback, Hand files over to developers, Keep up with design trends]
+
+marketing:
+  vi: [Nhân viên Digital Marketing, Chuyên viên nội dung marketing]
+  en: [Digital Marketing Executive, Content Marketing Specialist]
+  skills: [seo, facebook_ads, google_ads, content_writing, social_media, google_analytics, email_marketing, event, market_research]
+  common: [excel, communication, english, photoshop, planning, teamwork]
+  related: [sales, design, data_bi]
+  salary: [13, 22]
+  sector: commerce
+  duties_vi: [Lên kế hoạch và triển khai chiến dịch truyền thông, Theo dõi hiệu quả và đề xuất điều chỉnh ngân sách, Phối hợp với bộ phận bán hàng, Quản lý lịch đăng bài]
+  duties_en: [Plan and run marketing campaigns, Track results and adjust budgets, Work with the sales team, Manage the publishing calendar]
+
+sales:
+  vi: [Nhân viên kinh doanh, Chuyên viên phát triển khách hàng doanh nghiệp]
+  en: [Sales Executive, Business Development Executive]
+  skills: [b2b_sales, negotiation, crm, lead_generation, customer_care, sales_target, product_consulting, retail]
+  common: [communication, english, excel, presentation, teamwork, planning]
+  related: [marketing, operations]
+  salary: [12, 25]
+  sector: commerce
+  duties_vi: [Gặp gỡ và duy trì quan hệ với khách hàng, Soạn báo giá và hợp đồng, Báo cáo kết quả kinh doanh hằng tuần, Phối hợp với bộ phận giao hàng]
+  duties_en: [Meet clients and maintain relationships, Prepare quotes and contracts, Report weekly sales results, Coordinate with the delivery team]
+
+accounting:
+  vi: [Nhân viên kế toán, Kế toán tổng hợp]
+  en: [Accountant, General Accountant]
+  skills: [bookkeeping, tax, misa, financial_report, audit, payable, payroll, budgeting]
+  common: [excel, planning, communication, english, erp, teamwork]
+  related: [data_bi, hr, operations]
+  salary: [12, 20]
+  sector: commerce
+  duties_vi: [Kiểm tra và lưu trữ chứng từ, Đối chiếu số liệu với ngân hàng, Làm việc với cơ quan thuế khi được yêu cầu, Hỗ trợ các phòng ban về thủ tục thanh toán]
+  duties_en: [Check and file supporting documents, Reconcile figures with the bank, Work with the tax office when required, Help other departments with payment procedures]
+
+hr:
+  vi: [Nhân viên nhân sự, Chuyên viên tuyển dụng]
+  en: [HR Executive, Talent Acquisition Specialist]
+  skills: [recruitment, labor_law, social_insurance, payroll, training, performance_review, interviewing, hris, employer_branding]
+  common: [communication, excel, english, planning, teamwork, event]
+  related: [accounting, operations, marketing]
+  salary: [12, 21]
+  sector: commerce
+  duties_vi: [Quản lý hồ sơ nhân viên, Phối hợp với trưởng bộ phận về nhu cầu nhân sự, Tổ chức hoạt động gắn kết nội bộ, Giải đáp chế độ cho nhân viên]
+  duties_en: [Manage employee records, Plan headcount with department heads, Organise internal activities, Answer staff questions about benefits]
+
+operations:
+  vi: [Nhân viên vận hành, Chuyên viên chuỗi cung ứng]
+  en: [Operations Executive, Supply Chain Specialist]
+  skills: [supply_chain, inventory, purchasing, logistics, process_improvement, erp, quality_control, workplace_safety]
+  common: [excel, planning, english, problem_solving, teamwork, communication]
+  related: [accounting, sales, pm_ba]
+  salary: [12, 22]
+  sector: commerce
+  duties_vi: [Theo dõi hoạt động hằng ngày của kho và nhà máy, Lập báo cáo vận hành, Làm việc với nhà cung cấp, Đề xuất giải pháp giảm chi phí]
+  duties_en: [Oversee daily warehouse and factory activity, Prepare operations reports, Work with suppliers, Propose ways to cut cost]

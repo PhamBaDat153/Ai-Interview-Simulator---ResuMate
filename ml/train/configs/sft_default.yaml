@@ -1,0 +1,18 @@
+# B2 on a 16 GB card (RTX 5060 Ti 16 GB): Qwen2.5-7B-Instruct, Apache-2.0.
+# With 8 GB use sft_3b_fallback.yaml. scripts/vram_probe.py tells which one fits.
+model: Qwen/Qwen2.5-7B-Instruct
+output_dir: checkpoints/b2_7b
+
+# Prompts are 900-3,400 tokens and answers up to about 2,000. The planned 1,024 would cut every prompt.
+max_seq_length: 6144
+load_in_4bit: true
+
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.05
+target_modules: [q_proj, k_proj, v_proj, o_proj]
+
+learning_rate: 2.0e-4
+warmup_ratio: 0.03
+gradient_accumulation_steps: 16
+epochs: 2

@@ -1,0 +1,17 @@
+# B2 on an 8 GB card (RTX 5060), and ablation B5 (3B against 7B).
+# Qwen2.5-3B is under the Qwen Research License: research only, not for a commercial website.
+model: Qwen/Qwen2.5-3B-Instruct
+output_dir: checkpoints/b2_3b
+
+max_seq_length: 4096
+load_in_4bit: true
+
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.05
+target_modules: [q_proj, k_proj, v_proj, o_proj]
+
+learning_rate: 2.0e-4
+warmup_ratio: 0.03
+gradient_accumulation_steps: 16
+epochs: 2
