@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Hồ sơ ứng tuyển | ResuMate')}"></head>
+<body>
+
+<header th:replace="~{fragments/navbar :: navbar('account')}"></header>
+
+<main class="shell account admin">
+    <aside th:replace="~{fragments/recruiter :: sidebar('jobs')}"></aside>
+
+    <div class="account-content">
+    <a class="back-link" th:href="@{/recruiter/jobs}">Tin tuyển dụng</a>
+    <div class="page-heading">
+        <h1 th:text="${job.card.title}">Backend Developer</h1>
+        <p>Hồ sơ xếp theo mức khớp với yêu cầu của tin. <strong>Công cụ hỗ trợ, không phải quyết định tuyển dụng</strong>: hãy tự đọc hồ sơ trước khi quyết định.</p>
+    </div>
+
+    <section class="panel">
+        <div class="table-wrap" th:unless="${#lists.isEmpty(applicants)}">
+            <table class="table table-users">
+                <thead><tr><th>Hồ sơ</th><th>Mức khớp</th><th>Yêu cầu thể hiện trong CV</th><th>Trạng thái</th></tr></thead>
+                <tbody>
+                <tr th:each="item : ${applicants}">
+                    <td><a th:href="@{/recruiter/applications/{id}(id=${item.id})}" th:text="${item.label}">Ứng viên 12</a>
+                        <small th:text="${'Nộp lúc ' + item.createdText}">Nộp lúc 10:00</small></td>
+                    <td class="nowrap"><strong th:if="${item.matchScore != null}" th:text="${item.matchScore + '%'}">81%</strong><span class="muted" th:if="${item.matchScore == null}">Chưa đối chiếu</span>
+                        <span class="tag is-warn" th:unless="${#lists.isEmpty(item.warnings)}">Cần xem kỹ</span></td>
+                    <td th:text="${#lists.isEmpty(item.match.requirements) ? '' : item.match.coveredCount() + '/' + item.match.requirements.size()}">4/6</td>
+                    <td><span class="tag" th:text="${item.status.label}" th:classappend="${item.status.name() == 'SHORTLISTED' ? '' : (item.status.name() == 'SUBMITTED' ? 'is-warn' : 'is-muted')}">Chờ xem</span></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <p class="muted" th:if="${#lists.isEmpty(applicants)}">Chưa có hồ sơ nào.</p>
+    </section>
+    <p class="muted count">Tên và email của ứng viên được ẩn cho tới khi bạn đưa hồ sơ vào vòng sau. Hệ thống không tự loại hồ sơ nào.</p>
+    </div>
+</main>
+</body>
+</html>

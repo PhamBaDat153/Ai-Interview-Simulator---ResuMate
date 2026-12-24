@@ -15,10 +15,13 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import resumate.source.DTO.InterviewProgress;
+import resumate.source.DTO.LiveMessageResponse;
 import resumate.source.DTO.LiveTokenResponse;
 import resumate.source.Model.InterviewNotFoundException;
 import resumate.source.Model.InterviewSession;
 import resumate.source.Service.LiveInterviewSessionService;
+import resumate.source.Service.LiveInterviewTextService;
 import resumate.source.Service.LiveTokenService;
 
 import java.time.Instant;
@@ -60,6 +63,9 @@ class LiveInterviewApiControllerTest {
 
     @MockitoBean
     private LiveTokenService tokenService;
+
+    @MockitoBean
+    private LiveInterviewTextService textService;
 
     private final InterviewSession session = InterviewSession.builder().id("abc").build();
 
@@ -139,6 +145,24 @@ class LiveInterviewApiControllerTest {
         mockMvc.perform(post("/api/interview/live/abc/token"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.error").value("Đã vượt quá số lần kết nối cho phép."));
+    }
+
+    @Test
+    void messageReturnsReplyAndProgress() throws Exception {
+        when(sessionService.getOwned(eq("abc"), any())).thenReturn(session);
+        when(textService.reply(session, "Em làm ShopX")).thenReturn(LiveMessageResponse.builder()
+                .reply("Câu tiếp theo...")
+                .progress(new InterviewProgress(2, 5, "q2"))
+                .remainingSeconds(120)
+                .build());
+
+        mockMvc.perform(post("/api/interview/live/abc/messages")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"text\":\"Em làm ShopX\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.reply").value("Câu tiếp theo..."))
+                .andExpect(jsonPath("$.progress.current").value(2))
+                .andExpect(jsonPath("$.ended").value(false));
     }
 
     @Test

@@ -39,6 +39,15 @@
     </div>
 </section>
 
+<!-- Báo trước khi gửi: CV đi tới đâu. -->
+<p th:fragment="aiNotice(interview)" class="form-hint">
+    <th:block th:if="${!localModel and !interview}">CV và mô tả công việc được gửi tới Google Gemini, sau khi ẩn email, số điện thoại, số giấy tờ, ngày sinh và thông tin riêng như giới tính, hôn nhân.</th:block>
+    <th:block th:if="${!localModel and interview}">CV, mô tả công việc và phần trả lời của bạn được gửi tới Google Gemini.</th:block>
+    <th:block th:if="${localModel and !interview}">CV và mô tả công việc được xử lý trên máy chủ của ResuMate.</th:block>
+    <th:block th:if="${localModel and interview}">Nhắn tin: mọi thứ được xử lý trên máy chủ của ResuMate. Giọng nói: CV, mô tả công việc và âm thanh được gửi tới Google Gemini.</th:block>
+    <a th:href="@{/privacy}" target="_blank">Quyền riêng tư</a>
+</p>
+
 <!-- Nhóm lựa chọn một trong nhiều, dùng cho các enum có label. -->
 <fieldset th:fragment="choices(field, legend, options)">
     <legend th:text="${legend}">Cấp độ</legend>

@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Có lỗi | ResuMate')}"></head>
+<body>
+
+<header th:replace="~{fragments/navbar :: navbar('')}"></header>
+
+<main class="shell" th:with="code=${status ?: 500}">
+    <div class="page-heading">
+        <h1 th:text="${code == 404 ? 'Không tìm thấy trang này' : (code == 403 ? 'Bạn không có quyền xem trang này' : (code == 400 ? 'Địa chỉ không hợp lệ' : (code == 429 ? 'Bạn thao tác quá nhanh' : 'Có lỗi xảy ra')))}">Có lỗi xảy ra</h1>
+        <p th:text="${code == 404 ? 'Nội dung có thể đã bị xóa, đã đóng hoặc địa chỉ bị gõ nhầm.'
+                : (code == 403 ? 'Trang này thuộc về tài khoản khác hoặc cần quyền cao hơn.'
+                : (code == 400 ? 'Hãy kiểm tra lại địa chỉ rồi thử lại.'
+                : (code == 429 ? 'Hãy chờ một phút rồi thử lại.' : 'Hãy thử lại sau ít phút. Những gì bạn đã lưu không bị mất.')))}">Hãy thử lại.</p>
+    </div>
+    <a class="button button-primary" th:href="@{/}">Về trang chủ</a>
+</main>
+</body>
+</html>

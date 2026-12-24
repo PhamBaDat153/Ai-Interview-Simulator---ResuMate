@@ -3,6 +3,7 @@ package resumate.source.Service;
 import org.springframework.stereotype.Component;
 import resumate.source.DTO.CreateInterviewSessionRequest;
 import resumate.source.Model.InterviewConfig;
+import resumate.source.Model.InterviewMode;
 
 import java.util.regex.Pattern;
 
@@ -59,7 +60,9 @@ public class InterviewConfigMapper {
                     "Số câu hỏi đào sâu tối đa phải từ 0 đến " + MAX_FOLLOW_UPS);
         }
 
-        String voiceName = trimToNull(form.getVoiceName());
+        InterviewMode mode = form.getMode() == null ? InterviewMode.VOICE : form.getMode();
+        // Giọng đọc chỉ có ý nghĩa ở chế độ giọng nói.
+        String voiceName = mode == InterviewMode.VOICE ? trimToNull(form.getVoiceName()) : null;
 
         if (voiceName != null && !VOICE_NAME.matcher(voiceName).matches()) {
             throw new IllegalArgumentException("Giọng đọc không hợp lệ");
@@ -76,6 +79,7 @@ public class InterviewConfigMapper {
                 .persona(form.getPersona())
                 .maxFollowUps(maxFollowUps)
                 .feedbackTiming(form.getFeedbackTiming())
+                .mode(mode)
                 .voiceName(voiceName)
                 .build();
     }

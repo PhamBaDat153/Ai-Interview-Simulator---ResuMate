@@ -1,5 +1,8 @@
 package resumate.source.Service;
 
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.security.core.session.SessionInformation;
@@ -56,19 +59,22 @@ public class AccountService implements UserDetailsService {
     private final AccountMailService mailService;
     private final PasswordEncoder passwordEncoder;
     private final SessionRegistry sessionRegistry;
+    private final String adminEmail;
 
     public AccountService(UserAccountRepository users,
                           AccountTokenRepository tokens,
                           RoleRepository roles,
                           AccountMailService mailService,
                           PasswordEncoder passwordEncoder,
-                          SessionRegistry sessionRegistry) {
+                          SessionRegistry sessionRegistry,
+                          @Value("${resumate.admin-email:}") String adminEmail) {
         this.users = users;
         this.tokens = tokens;
         this.roles = roles;
         this.mailService = mailService;
         this.passwordEncoder = passwordEncoder;
         this.sessionRegistry = sessionRegistry;
+        this.adminEmail = normalizeEmail(adminEmail);
     }
 
     public Optional<UserAccount> find(Long userId) {
@@ -123,7 +129,23 @@ public class AccountService implements UserDetailsService {
     public UserAccount verifyEmail(String token) {
         UserAccount account = use(token, AccountTokenType.VERIFY_EMAIL).getUser();
         account.setEmailVerified(true);
+        makeAdminIfConfigured(account);
         return account;
+    }
+
+    /**
+     * Quản trị viên đầu tiên: tài khoản dùng email trong ADMIN_EMAIL, và chỉ sau khi email đó đã được xác nhận.
+     */
+    @Transactional
+    @EventListener(ApplicationReadyEvent.class)
+    public void grantConfiguredAdmin() {
+        users.findByEmail(adminEmail).filter(UserAccount::isEmailVerified).ifPresent(this::makeAdminIfConfigured);
+    }
+
+    private void makeAdminIfConfigured(UserAccount account) {
+        if (account.getEmail().equals(adminEmail) && !account.isAdmin()) {
+            account.getRoles().add(roles.findByName(RoleName.ADMIN).orElseThrow());
+        }
     }
 
     // ===================== Mật khẩu =====================

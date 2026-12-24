@@ -17,6 +17,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -55,6 +56,20 @@ class LiveInterviewSetupServiceTest {
         assertThat(session.getTranscript()).isEmpty();
         assertThat(repository.findOwned(session.getId(), new InterviewOwner("http-session-1", null))).isPresent();
         assertThat(repository.findOwned(session.getId(), GUEST)).isEmpty();
+    }
+
+    @Test
+    void contactDetailsReachNeitherTheAiNorTheStoredSession() {
+        when(planService.generate(any(), any(), any())).thenReturn(InterviewPlan.builder().questions(List.of()).build());
+        CreateInterviewSessionRequest form = CreateInterviewSessionRequest.withDefaults();
+        form.setCvText("An, an@mail.com, 0912345678");
+        form.setJdText("Liên hệ hr@congty.vn");
+
+        InterviewSession session = service.create(form, GUEST);
+
+        verify(planService).generate(eq("An, [EMAIL_1], [PHONE_1]"), eq("Liên hệ [EMAIL_1]"), any());
+        assertThat(session.getCvText()).isEqualTo("An, [EMAIL_1], [PHONE_1]");
+        assertThat(form.getCvText()).as("form trả lại cho người dùng khi có lỗi").isEqualTo("An, an@mail.com, 0912345678");
     }
 
     @Test

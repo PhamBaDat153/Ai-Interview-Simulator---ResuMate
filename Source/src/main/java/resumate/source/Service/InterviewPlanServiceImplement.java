@@ -4,6 +4,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import resumate.source.DTO.GeminiMessage;
+import resumate.source.Service.llm.LlmProvider;
 import resumate.source.Model.InterviewConfig;
 import resumate.source.Model.InterviewDifficulty;
 import resumate.source.Model.InterviewLanguage;
@@ -16,9 +17,10 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
- * Tạo kế hoạch phỏng vấn (danh sách câu hỏi) từ CV, JD và cấu hình bằng Gemini.
+ * Tạo kế hoạch phỏng vấn (danh sách câu hỏi) từ CV, JD và cấu hình qua LlmProvider.
  * Mỗi buổi phỏng vấn chỉ gọi hàm này một lần.
  */
 @Service
@@ -26,10 +28,12 @@ public class InterviewPlanServiceImplement implements InterviewPlanService {
 
     private static final Logger log = LoggerFactory.getLogger(InterviewPlanServiceImplement.class);
 
-    private final GeminiClient geminiClient;
+    private final LlmProvider llmProvider;
+    private final RequirementGapFinder gapFinder;
 
-    public InterviewPlanServiceImplement(GeminiClient geminiClient) {
-        this.geminiClient = geminiClient;
+    public InterviewPlanServiceImplement(LlmProvider llmProvider, RequirementGapFinder gapFinder) {
+        this.llmProvider = llmProvider;
+        this.gapFinder = gapFinder;
     }
 
     @Override
@@ -39,9 +43,9 @@ public class InterviewPlanServiceImplement implements InterviewPlanService {
             throw new IllegalArgumentException("Cấu hình phỏng vấn không được để trống");
         }
 
-        InterviewPlan plan = geminiClient.generateJson(
+        InterviewPlan plan = llmProvider.generateJson(
                 buildSystemInstruction(config),
-                List.of(GeminiMessage.user(buildUserContent(cvText, jdText))),
+                List.of(GeminiMessage.user(buildUserContent(cvText, jdText, gapFinder.find(cvText, jdText)))),
                 planSchema(),
                 InterviewPlan.class);
 
@@ -150,6 +154,8 @@ public class InterviewPlanServiceImplement implements InterviewPlanService {
         3. Câu hỏi loại CV_PROJECT phải nhắc tới chi tiết cụ thể có thật trong CV
            (tên dự án, công ty, công nghệ, vai trò, kết quả). Không bịa thông tin không có trong CV.
            Nếu CV thiếu bằng chứng cho một yêu cầu quan trọng của JD, hãy hỏi để ứng viên chứng minh.
+           Mục "YÊU CẦU CV CHƯA THỂ HIỆN RÕ" (nếu có) do hệ thống đối chiếu tự động và có thể sai:
+           đọc lại CV, yêu cầu nào đúng là chưa có bằng chứng thì dành 1-2 câu để hỏi.
         4. Phân bổ loại câu hỏi: %s
         5. Sắp xếp theo thứ tự hỏi: bắt đầu bằng câu dễ tiếp cận, các câu khó hoặc tình huống ở giữa và cuối.
            Không tạo câu "Hãy giới thiệu bản thân" vì người phỏng vấn sẽ tự chào hỏi.
@@ -197,7 +203,13 @@ public class InterviewPlanServiceImplement implements InterviewPlanService {
                 questionLanguage);
     }
 
-    private String buildUserContent(String cvText, String jdText) {
+    private String buildUserContent(String cvText, String jdText, List<String> gaps) {
+        String gapSection = gaps.isEmpty() ? "" : """
+        ==================== YÊU CẦU CV CHƯA THỂ HIỆN RÕ ====================
+        %s
+
+        """.formatted(gaps.stream().map(gap -> "- " + gap).collect(Collectors.joining("\n")));
+
         return """
         ==================== CV ====================
         %s
@@ -205,8 +217,8 @@ public class InterviewPlanServiceImplement implements InterviewPlanService {
         ==================== JOB DESCRIPTION ====================
         %s
 
-        ==================== END INPUT ====================
-        """.formatted(cvText, jdText);
+        %s==================== END INPUT ====================
+        """.formatted(cvText, jdText, gapSection);
     }
 
     private String levelGuidance(InterviewConfig config) {

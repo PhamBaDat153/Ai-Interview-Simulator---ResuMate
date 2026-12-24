@@ -34,12 +34,37 @@ public enum AuditAction {
     VIEW_REPORT("Xem báo cáo phỏng vấn"),
     DELETE_INTERVIEW("Xóa buổi phỏng vấn"),
 
+    RECOMMEND_JOBS("Tìm việc theo CV"),
+    SAVE_CANDIDATE_CV("Lưu CV tìm việc"),
+    DELETE_CANDIDATE_CV("Xóa CV tìm việc"),
+    CHANGE_RESEARCH_CONSENT("Đổi đồng ý dùng dữ liệu nghiên cứu"),
+    APPLY_JOB("Ứng tuyển"),
+    WITHDRAW_APPLICATION("Rút hồ sơ ứng tuyển"),
+    DELETE_MY_DATA("Xóa dữ liệu của mình"),
+    DELETE_ACCOUNT("Tự xóa tài khoản"),
+
+    SAVE_COMPANY("Lưu thông tin công ty"),
+    SAVE_JOB("Lưu tin tuyển dụng"),
+    PUBLISH_JOB("Đăng tin tuyển dụng"),
+    CLOSE_JOB("Đóng tin tuyển dụng"),
+    DELETE_JOB("Xóa tin tuyển dụng"),
+    VIEW_APPLICANTS("Xem danh sách hồ sơ ứng tuyển"),
+    VIEW_APPLICANT("Xem hồ sơ ứng viên"),
+    DECIDE_APPLICATION("Đổi trạng thái hồ sơ ứng viên"),
+
     ADMIN_VIEW_USER("Quản trị: xem người dùng"),
     ADMIN_LOCK_USER("Quản trị: khóa tài khoản"),
     ADMIN_UNLOCK_USER("Quản trị: mở khóa tài khoản"),
     ADMIN_GRANT("Quản trị: cấp quyền admin"),
     ADMIN_REVOKE("Quản trị: gỡ quyền admin"),
-    ADMIN_DELETE_USER("Quản trị: xóa tài khoản");
+    ADMIN_DELETE_USER("Quản trị: xóa tài khoản"),
+    ADMIN_APPROVE_COMPANY("Quản trị: duyệt công ty"),
+    ADMIN_REJECT_COMPANY("Quản trị: từ chối công ty"),
+    ADMIN_APPROVE_JOB("Quản trị: duyệt tin tuyển dụng"),
+    ADMIN_REJECT_JOB("Quản trị: từ chối tin tuyển dụng"),
+    ADMIN_REBUILD_INDEX("Quản trị: dựng lại chỉ mục"),
+    ADMIN_RETRY_INDEX("Quản trị: gửi lại tin lỗi sang chỉ mục"),
+    ADMIN_IMPORT_SEED("Quản trị: nạp dữ liệu mô phỏng");
 
     private final String label;
 

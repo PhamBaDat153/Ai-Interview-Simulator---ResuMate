@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Chỉ mục tìm kiếm | ResuMate')}"></head>
+<body>
+
+<header th:replace="~{fragments/navbar :: navbar('account')}"></header>
+
+<main class="shell account admin">
+    <aside th:replace="~{fragments/admin :: sidebar('index')}"></aside>
+
+    <div class="account-content">
+    <div th:replace="~{fragments/admin :: heading('Chỉ mục tìm kiếm')}"></div>
+
+    <section class="panel">
+        <div class="panel-head">
+            <h2>Đồng bộ với dịch vụ ML</h2>
+            <span class="tag is-bad" th:if="${state.stats == null}">Không phản hồi</span>
+            <span class="tag" th:if="${state.stats != null}" th:text="${state.inSync} ? 'Khớp' : 'Đang lệch'" th:classappend="${state.inSync} ? '' : 'is-warn'">Khớp</span>
+        </div>
+        <p class="panel-text" th:if="${state.stats == null}">Dịch vụ ML không phản hồi. Tìm theo từ khóa, gợi ý việc và lưu CV đang tạm ngừng; các phần khác vẫn chạy bình thường.</p>
+        <dl class="facts">
+            <div><dt>Tin đang tuyển trong cơ sở dữ liệu</dt><dd th:text="${state.activeJobs}">0</dd></div>
+            <div><dt>Tin trong chỉ mục</dt><dd th:text="${state.stats != null ? state.stats.total : 'Không rõ'}">0</dd></div>
+            <div><dt>Thay đổi chờ gửi</dt><dd th:text="${state.pending}">0</dd></div>
+            <div><dt>Gửi lỗi nhiều lần</dt><dd th:text="${state.dead}">0</dd></div>
+            <div th:if="${state.stats != null}"><dt>Phiên bản chỉ mục</dt><dd th:text="${state.stats.indexVersion}">v1</dd></div>
+            <div th:if="${state.stats != null}"><dt>Mô hình tìm kiếm</dt><dd th:text="${state.stats.pipelineVersion}">A4</dd></div>
+        </dl>
+        <div class="job-actions">
+            <form method="post" th:action="@{/admin/index/rebuild}"><button class="button button-primary" type="submit">Dựng lại chỉ mục</button></form>
+            <form method="post" th:if="${state.dead > 0}" th:action="@{/admin/index/retry}"><button class="button" type="submit">Gửi lại các tin lỗi</button></form>
+        </div>
+        <p class="muted count">Hệ thống tự gửi thay đổi sau vài giây và tự đối chiếu toàn bộ mỗi phút.</p>
+    </section>
+
+    <section class="panel" th:unless="${#lists.isEmpty(state.failures)}">
+        <h2>Tin gửi lỗi</h2>
+        <div class="table-wrap"><table class="table">
+            <thead><tr><th>Tin</th><th>Số lần thử</th><th>Lỗi gần nhất</th></tr></thead>
+            <tbody><tr th:each="event : ${state.failures}"><td th:text="${event.jobId}">12</td><td th:text="${event.attempts}">8</td><td class="muted" th:text="${event.lastError}">Lỗi</td></tr></tbody>
+        </table></div>
+    </section>
+
+    <section class="panel">
+        <h2>Dữ liệu mô phỏng</h2>
+        <p class="panel-text" th:text="${'Tin tổng hợp để thử nghiệm, luôn gắn nhãn Dữ liệu mô phỏng và không nhận hồ sơ. Đang có ' + seedCount + ' tin.'}">Tin tổng hợp</p>
+        <form class="fields" method="post" enctype="multipart/form-data" th:action="@{/admin/seed/import}">
+            <div>
+                <label class="label" for="file">File .jsonl <span class="optional">(để trống = dùng dữ liệu có sẵn trong ml/data/jobs/synthetic)</span></label>
+                <input id="file" type="file" name="file" accept=".jsonl">
+            </div>
+            <label class="check"><input type="checkbox" name="moveDates" value="true" checked><span>Dời ngày đăng và hạn nộp để tin mới nhất là hôm nay</span></label>
+            <div><button class="button" type="submit">Nạp dữ liệu</button></div>
+        </form>
+    </section>
+    </div>
+</main>
+</body>
+</html>

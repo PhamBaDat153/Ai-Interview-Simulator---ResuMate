@@ -14,7 +14,8 @@ public class RoleInitializer {
 
     private final RoleRepository roles;
 
-    public RoleInitializer(RoleRepository roles) {
+    // Cần SchemaUpgrade chạy trước để cơ sở dữ liệu cũ nhận được quyền mới.
+    public RoleInitializer(RoleRepository roles, SchemaUpgrade schemaUpgrade) {
         this.roles = roles;
     }
 

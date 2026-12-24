@@ -17,6 +17,7 @@ import resumate.source.Model.QuestionAssessment;
 import resumate.source.Model.TranscriptTurn;
 import resumate.source.Model.TurnRole;
 import resumate.source.Model.Verdict;
+import resumate.source.Service.llm.GeminiLlmProvider;
 
 import java.time.Instant;
 
@@ -67,8 +68,8 @@ class InterviewReportServiceImplementTest {
         server = MockRestServiceServer.bindTo(builder).build();
         GeminiClient geminiClient = new GeminiClient(builder, new ObjectMapper(),
                 "test-key", "test-model", GeminiTestSupport.BASE_URL);
-        service = new InterviewReportServiceImplement(geminiClient, new InterviewMetricsCalculator(),
-                mock(HistoryService.class));
+        service = new InterviewReportServiceImplement(new GeminiLlmProvider(geminiClient),
+                new InterviewMetricsCalculator(), mock(HistoryService.class));
 
         Instant start = Instant.now().minusSeconds(300);
         session = LiveInterviewTestData.sampleSession();

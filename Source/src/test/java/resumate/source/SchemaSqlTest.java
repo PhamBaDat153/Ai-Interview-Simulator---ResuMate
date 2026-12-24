@@ -32,7 +32,9 @@ class SchemaSqlTest {
                 select lower(table_name) from information_schema.tables
                 where lower(table_schema) = 'public'""", String.class))
                 .containsExactlyInAnyOrder("users", "account_tokens", "interview_records", "cv_evaluation_records",
-                        "roles", "user_roles", "audit_logs");
+                        "roles", "user_roles", "audit_logs",
+                        "companies", "job_postings", "job_requirements", "candidate_cvs", "job_applications",
+                        "outbox_events");
     }
 
     static class SchemaFromFile implements ApplicationContextInitializer<ConfigurableApplicationContext> {

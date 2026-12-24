@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Việc đã ứng tuyển | ResuMate')}"></head>
+<body>
+
+<header th:replace="~{fragments/navbar :: navbar('account')}"></header>
+
+<main class="shell account">
+    <aside th:replace="~{fragments/account :: sidebar('applications')}"></aside>
+
+    <div class="account-content">
+    <p class="alert" th:if="${error}" th:text="${error}" role="alert"></p>
+    <p class="notice" th:if="${notice}" th:text="${notice}" role="status"></p>
+
+    <section class="panel">
+        <h2>Việc đã ứng tuyển</h2>
+        <ul class="history" th:unless="${#lists.isEmpty(applications)}">
+            <li th:each="item : ${applications}">
+                <a class="history-main" th:href="@{/jobs/{id}(id=${item.job.id})}" th:if="${item.jobActive}">
+                    <strong th:text="${item.job.title}">Backend Developer</strong>
+                    <small th:text="${item.job.companyName + '. Gửi lúc ' + item.createdText}">Công ty An</small>
+                </a>
+                <span class="history-main" th:unless="${item.jobActive}">
+                    <strong th:text="${item.job.title}">Backend Developer</strong>
+                    <small th:text="${item.job.companyName + '. Tin đã đóng. Gửi lúc ' + item.createdText}">Công ty An</small>
+                </span>
+                <span class="tag" th:text="${item.status.label}"
+                      th:classappend="${item.status.name() == 'SHORTLISTED' ? '' : (item.status.name() == 'SUBMITTED' ? 'is-warn' : 'is-muted')}">Chờ xem</span>
+                <form method="post" th:unless="${item.status.name() == 'WITHDRAWN'}" th:action="@{/candidate/applications/{id}/withdraw(id=${item.id})}" data-confirm="Rút hồ sơ này? Nhà tuyển dụng sẽ không còn xem được CV của bạn.">
+                    <button class="link-button" type="submit" th:aria-label="${'Rút hồ sơ ' + item.job.title}">Rút</button>
+                </form>
+            </li>
+        </ul>
+        <div class="history-empty" th:if="${#lists.isEmpty(applications)}">
+            <p>Bạn chưa ứng tuyển vị trí nào.</p>
+            <a class="button" th:href="@{/jobs}">Xem việc làm</a>
+        </div>
+    </section>
+    </div>
+</main>
+</body>
+</html>

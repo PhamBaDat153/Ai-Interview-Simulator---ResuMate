@@ -1,0 +1,20 @@
+{
+  "content": {
+    "title": "Backend",
+    "level": "JUNIOR",
+    "requirements": [
+      {
+        "kind": "MUST",
+        "text": "Java"
+      }
+    ],
+    "warnings": []
+  },
+  "model": "stub",
+  "attempts": 1,
+  "grounding": null,
+  "injection_flags": [],
+  "timing_ms": {
+    "generate": 0.5
+  }
+}

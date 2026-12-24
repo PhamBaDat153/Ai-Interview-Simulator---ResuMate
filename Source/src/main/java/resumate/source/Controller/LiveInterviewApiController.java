@@ -11,12 +11,15 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import resumate.source.DTO.InterviewProgress;
+import resumate.source.DTO.LiveMessageRequest;
+import resumate.source.DTO.LiveMessageResponse;
 import resumate.source.DTO.LiveRoomState;
 import resumate.source.DTO.LiveTokenResponse;
 import resumate.source.DTO.TranscriptSyncRequest;
 import resumate.source.Model.InterviewOwner;
 import resumate.source.Model.InterviewSession;
 import resumate.source.Service.LiveInterviewSessionService;
+import resumate.source.Service.LiveInterviewTextService;
 import resumate.source.Service.LiveTokenService;
 
 /**
@@ -28,10 +31,13 @@ public class LiveInterviewApiController {
 
     private final LiveInterviewSessionService sessionService;
     private final LiveTokenService tokenService;
+    private final LiveInterviewTextService textService;
 
     public LiveInterviewApiController(LiveInterviewSessionService sessionService,
-                                      LiveTokenService tokenService) {
+                                      LiveTokenService tokenService,
+                                      LiveInterviewTextService textService) {
         this.sessionService = sessionService;
+        this.textService = textService;
         this.tokenService = tokenService;
     }
 
@@ -55,6 +61,17 @@ public class LiveInterviewApiController {
     public LiveRoomState start(@PathVariable String id, HttpSession httpSession) {
         InterviewSession session = sessionService.getOwned(id, InterviewOwner.current(httpSession));
         return sessionService.start(session);
+    }
+
+    /**
+     * Chế độ nhắn tin: ứng viên gửi câu trả lời, nhận lời người phỏng vấn.
+     */
+    @PostMapping("/messages")
+    public LiveMessageResponse sendMessage(@PathVariable String id,
+                                           @RequestBody LiveMessageRequest request,
+                                           HttpSession httpSession) {
+        InterviewSession session = sessionService.getOwned(id, InterviewOwner.current(httpSession));
+        return textService.reply(session, request.getText());
     }
 
     /**

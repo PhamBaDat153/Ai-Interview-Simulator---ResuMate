@@ -32,7 +32,7 @@ CREATE TABLE IF NOT EXISTS users (
     CONSTRAINT uk_users_google_subject UNIQUE (google_subject)
 );
 
--- Quyền hạn: ADMIN, USER. Một tài khoản có thể có nhiều quyền và ngược lại.
+-- Quyền hạn: ADMIN, RECRUITER, USER. Một tài khoản có thể có nhiều quyền và ngược lại.
 CREATE TABLE IF NOT EXISTS roles (
     id   BIGINT      NOT NULL AUTO_INCREMENT,
     name VARCHAR(20) NOT NULL,
@@ -40,7 +40,7 @@ CREATE TABLE IF NOT EXISTS roles (
     CONSTRAINT uk_roles_name UNIQUE (name)
 );
 
-INSERT IGNORE INTO roles (name) VALUES ('USER'), ('ADMIN');
+INSERT IGNORE INTO roles (name) VALUES ('USER'), ('RECRUITER'), ('ADMIN');
 
 CREATE TABLE IF NOT EXISTS user_roles (
     user_id BIGINT NOT NULL,
@@ -105,4 +105,110 @@ CREATE TABLE IF NOT EXISTS audit_logs (
     ip_address VARCHAR(45),
     PRIMARY KEY (id),
     KEY idx_audit_created (created_at)
+);
+
+-- ===================== Nền tảng tuyển dụng =====================
+
+-- Công ty của nhà tuyển dụng: PENDING, APPROVED, REJECTED.
+CREATE TABLE IF NOT EXISTS companies (
+    id          BIGINT        NOT NULL AUTO_INCREMENT,
+    owner_id    BIGINT        NOT NULL,
+    name        VARCHAR(160)  NOT NULL,
+    website     VARCHAR(255),
+    description VARCHAR(4000),
+    status      VARCHAR(20)   NOT NULL,
+    review_note VARCHAR(500),                               -- lý do từ chối
+    created_at  DATETIME(6)   NOT NULL,
+    updated_at  DATETIME(6)   NOT NULL,
+    PRIMARY KEY (id),
+    CONSTRAINT uk_company_owner UNIQUE (owner_id),
+    CONSTRAINT fk_company_owner FOREIGN KEY (owner_id) REFERENCES users (id)
+);
+
+-- Tin tuyển dụng: DRAFT, PENDING_REVIEW, PUBLISHED, REJECTED, CLOSED, EXPIRED.
+CREATE TABLE IF NOT EXISTS job_postings (
+    id                BIGINT       NOT NULL AUTO_INCREMENT,
+    company_id        BIGINT,                               -- NULL với dữ liệu mô phỏng
+    company_name      VARCHAR(160) NOT NULL,
+    title             VARCHAR(200) NOT NULL,
+    job_level         VARCHAR(20)  NOT NULL,
+    employment_type   VARCHAR(20)  NOT NULL,
+    work_mode         VARCHAR(20)  NOT NULL,
+    location          VARCHAR(120) NOT NULL,
+    salary_min        BIGINT,                               -- đồng mỗi tháng, NULL = thỏa thuận
+    salary_max        BIGINT,
+    description       LONGTEXT     NOT NULL,                -- đã ẩn thông tin cá nhân
+    content_language  VARCHAR(10)  NOT NULL,
+    status            VARCHAR(20)  NOT NULL,
+    source            VARCHAR(20)  NOT NULL,                -- PLATFORM, SYNTHETIC_SEED
+    external_seed_id  VARCHAR(80),
+    injection_flagged BIT          NOT NULL DEFAULT 0,
+    review_note       VARCHAR(500),
+    ai_suggestion     LONGTEXT,                             -- gợi ý gốc của AI (JSON)
+    published_at      DATETIME(6),
+    expires_at        DATETIME(6),
+    created_at        DATETIME(6)  NOT NULL,
+    updated_at        DATETIME(6)  NOT NULL,
+    PRIMARY KEY (id),
+    CONSTRAINT uk_job_external_seed UNIQUE (external_seed_id),
+    KEY idx_job_status_expires (status, expires_at),
+    KEY idx_job_company (company_id),
+    CONSTRAINT fk_job_company FOREIGN KEY (company_id) REFERENCES companies (id)
+);
+
+-- Yêu cầu của tin: MUST (bắt buộc), NICE (ưu tiên).
+CREATE TABLE IF NOT EXISTS job_requirements (
+    job_id   BIGINT       NOT NULL,
+    position INT          NOT NULL,
+    kind     VARCHAR(10)  NOT NULL,
+    content  VARCHAR(500) NOT NULL,
+    PRIMARY KEY (job_id, position),
+    CONSTRAINT fk_requirement_job FOREIGN KEY (job_id) REFERENCES job_postings (id)
+);
+
+-- CV dùng để tìm việc: chỉ lưu bản chữ đã ẩn thông tin cá nhân.
+CREATE TABLE IF NOT EXISTS candidate_cvs (
+    id                  BIGINT       NOT NULL AUTO_INCREMENT,
+    user_id             BIGINT       NOT NULL,
+    scrubbed_text       LONGTEXT     NOT NULL,
+    content_language    VARCHAR(10)  NOT NULL,
+    hidden_summary      VARCHAR(255),
+    injection_flagged   BIT          NOT NULL DEFAULT 0,
+    consent_at          DATETIME(6)  NOT NULL,
+    research_consent_at DATETIME(6),                        -- NULL = không đồng ý dùng cho nghiên cứu
+    updated_at          DATETIME(6)  NOT NULL,
+    PRIMARY KEY (id),
+    CONSTRAINT uk_candidate_cv_user UNIQUE (user_id),
+    CONSTRAINT fk_candidate_cv_user FOREIGN KEY (user_id) REFERENCES users (id)
+);
+
+-- Hồ sơ ứng tuyển: SUBMITTED, SHORTLISTED, DECLINED, WITHDRAWN.
+CREATE TABLE IF NOT EXISTS job_applications (
+    id             BIGINT      NOT NULL AUTO_INCREMENT,
+    job_id         BIGINT      NOT NULL,
+    candidate_id   BIGINT      NOT NULL,
+    status         VARCHAR(20) NOT NULL,
+    cv_text        LONGTEXT    NOT NULL,                    -- bản sao CV lúc nộp, đã ẩn thông tin cá nhân
+    match_score    INT,
+    match_snapshot LONGTEXT,                                -- kết quả đối chiếu (JSON)
+    match_model    VARCHAR(120),                            -- phiên bản mô hình đã chấm
+    created_at     DATETIME(6) NOT NULL,
+    updated_at     DATETIME(6) NOT NULL,
+    PRIMARY KEY (id),
+    CONSTRAINT uk_application_job_candidate UNIQUE (job_id, candidate_id),
+    CONSTRAINT fk_application_job FOREIGN KEY (job_id) REFERENCES job_postings (id),
+    CONSTRAINT fk_application_candidate FOREIGN KEY (candidate_id) REFERENCES users (id)
+);
+
+-- Thay đổi của tin đang chờ gửi sang chỉ mục tìm kiếm: PENDING, DONE, DEAD.
+CREATE TABLE IF NOT EXISTS outbox_events (
+    id              BIGINT       NOT NULL AUTO_INCREMENT,
+    job_id          BIGINT       NOT NULL,
+    status          VARCHAR(10)  NOT NULL,
+    attempts        INT          NOT NULL,
+    next_attempt_at DATETIME(6)  NOT NULL,
+    last_error      VARCHAR(255),
+    created_at      DATETIME(6)  NOT NULL,
+    PRIMARY KEY (id),
+    KEY idx_outbox_status_next (status, next_attempt_at)
 );

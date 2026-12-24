@@ -1,9 +1,10 @@
-// Trang thiết lập phỏng vấn: ô CV / JD, bản tóm tắt cập nhật trực tiếp.
+// Trang thiết lập phỏng vấn: ô CV / JD, bản tóm tắt cập nhật trực tiếp, ẩn/hiện giọng đọc.
 import { initDocForm } from './doc-input.js';
 
 const form = document.querySelector('[data-setup-form]');
 const countInput = form.elements.questionCount;
 const countOutput = form.querySelector('[data-count-output]');
+const voiceField = form.querySelector('[data-voice-field]');
 const summary = name => form.querySelector(`[data-summary="${name}"]`);
 
 const chosen = name => form.querySelector(`input[name="${name}"]:checked`);
@@ -14,7 +15,9 @@ function updateConfig() {
     const minutes = count * Number(form.dataset.minutesPerQuestion);
 
     countOutput.textContent = `${count} câu`;
+    voiceField.hidden = chosen('mode')?.value !== 'VOICE';
 
+    summary('mode').textContent = chosenLabel('mode');
     summary('content').textContent = `${chosenLabel('level')}, ${chosenLabel('interviewType')}, mức ${chosenLabel('difficulty').toLowerCase()}`;
     summary('pace').textContent = `${count} câu, tối đa ${minutes} phút`;
     summary('language').textContent = chosenLabel('language');

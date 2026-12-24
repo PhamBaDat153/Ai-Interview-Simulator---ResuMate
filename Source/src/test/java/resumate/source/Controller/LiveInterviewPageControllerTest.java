@@ -2,6 +2,7 @@ package resumate.source.Controller;
 
 import resumate.source.Service.AuditService;
 import resumate.source.Service.ProfileService;
+import resumate.source.Service.UsageLimits;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import resumate.source.Model.InterviewOwner;
@@ -29,6 +30,7 @@ import resumate.source.Model.Verdict;
 import resumate.source.Model.LocalAccountPrincipal;
 import resumate.source.Model.UserAccount;
 import resumate.source.Model.InterviewConfig;
+import resumate.source.Model.InterviewMode;
 import resumate.source.Model.InterviewNotFoundException;
 import resumate.source.Model.InterviewPlan;
 import resumate.source.Model.InterviewSession;
@@ -38,6 +40,7 @@ import resumate.source.Service.InterviewConfigMapper;
 import resumate.source.Service.InterviewMetricsCalculator;
 import resumate.source.Service.InterviewPromptBuilder;
 import resumate.source.Service.InterviewReportService;
+import resumate.source.Service.JobBrowseService;
 import resumate.source.Service.LiveInterviewSessionService;
 import resumate.source.Service.LiveInterviewSetupService;
 
@@ -53,14 +56,16 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
 @WebMvcTest(LiveInterviewPageController.class)
-@Import({SecurityConfiguration.class, LoginSuccessHandler.class})
+@Import({SecurityConfiguration.class, LoginSuccessHandler.class, UsageLimits.class})
 class LiveInterviewPageControllerTest {
 
     @Autowired
@@ -79,6 +84,9 @@ class LiveInterviewPageControllerTest {
 
     @MockitoBean
     private ProfileService profileService;
+
+    @MockitoBean
+    private JobBrowseService jobBrowseService;
 
     @MockitoBean
     private LiveInterviewSetupService setupService;
@@ -204,7 +212,34 @@ class LiveInterviewPageControllerTest {
                 .andExpect(content().string(containsString("data-question-ids=\"q1\"")))
                 .andExpect(content().string(containsString("KICKOFF")))
                 .andExpect(content().string(containsString("/js/live-voice.js")))
+                .andExpect(header().string("Content-Security-Policy", containsString("wss://generativelanguage.googleapis.com")))
                 .andExpect(content().string(not(containsString("SECRET-QUESTION-TEXT"))));
+    }
+
+    @Test
+    void textRoomUsesTheChatScript() throws Exception {
+        InterviewSession session = session("abc", "owner");
+        session.getConfig().setMode(InterviewMode.TEXT);
+        when(sessionService.getOwned(eq("abc"), any())).thenReturn(session);
+
+        mockMvc.perform(get("/interview/live/abc/room"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("data-chat-form")))
+                .andExpect(content().string(containsString("/js/live-text.js")))
+                .andExpect(content().string(not(containsString("/js/live-voice.js"))))
+                .andExpect(header().string("Content-Security-Policy", not(containsString("generativelanguage"))))
+                .andExpect(content().string(not(containsString("SECRET-QUESTION-TEXT"))));
+    }
+
+    @Test
+    void candidateWithoutMicrophoneCanContinueByText() throws Exception {
+        InterviewSession session = session("abc", "owner");
+        when(sessionService.getOwned(eq("abc"), any())).thenReturn(session);
+
+        mockMvc.perform(post("/interview/live/abc/use-text").with(csrf()))
+                .andExpect(redirectedUrl("/interview/live/abc/room"));
+
+        verify(sessionService).switchToText(session);
     }
 
     @Test

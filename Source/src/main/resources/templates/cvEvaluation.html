@@ -14,11 +14,12 @@
     <p class="alert" th:if="${error}" th:text="${error}" role="alert"></p>
 
     <form class="panel" method="post" enctype="multipart/form-data" th:action="@{/cv-evaluation}" data-cv-form>
-        <div class="docs" th:with="cvText=${param.cvText}, jdText=${param.jdText}">
+        <div class="docs" th:with="cvText=${param.cvText}, jdText=${jdText ?: param.jdText}">
             <section th:replace="~{fragments/form :: docInput('cv', 'CV của bạn', 'Kinh nghiệm, dự án, kỹ năng, học vấn...', ${cvText}, null)}"></section>
             <section th:replace="~{fragments/form :: docInput('jd', 'Mô tả công việc', 'Tên vị trí, yêu cầu, trách nhiệm...', ${jdText}, null)}"></section>
         </div>
         <div class="form-footer">
+            <p th:replace="~{fragments/form :: aiNotice(false)}"></p>
             <p class="form-message" data-form-message role="alert" hidden></p>
             <button class="button button-primary" type="submit" data-submit-button>Đánh giá CV</button>
         </div>

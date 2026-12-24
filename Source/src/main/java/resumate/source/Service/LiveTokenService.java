@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import resumate.source.DTO.EphemeralToken;
 import resumate.source.DTO.LiveTokenResponse;
 import resumate.source.DTO.LiveTokenSpec;
+import resumate.source.Model.InterviewMode;
 import resumate.source.Model.InterviewSession;
 import resumate.source.Model.PlannedQuestion;
 
@@ -54,6 +55,10 @@ public class LiveTokenService {
     public LiveTokenResponse mint(InterviewSession session) {
         synchronized (session) {
             Instant now = Instant.now();
+
+            if (session.getConfig().getMode() == InterviewMode.TEXT) {
+                throw new IllegalStateException("Buổi phỏng vấn này không ở chế độ giọng nói");
+            }
 
             if (LiveInterviewRules.isEnded(session)) {
                 throw new IllegalStateException("Buổi phỏng vấn đã kết thúc");

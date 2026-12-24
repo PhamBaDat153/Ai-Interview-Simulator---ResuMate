@@ -43,13 +43,31 @@
             <p class="file-row-text" th:unless="${account.cvFileName}">Lưu một CV để chọn nhanh khi đánh giá CV hoặc phỏng vấn thử. PDF hoặc DOCX, tối đa 5MB.</p>
             <button class="button button-primary" type="button" th:if="${account.cvFileName}" data-cv-open>Xem trước</button>
             <form th:if="${storageEnabled}" method="post" enctype="multipart/form-data" th:action="@{/profile/cv}">
-                <label class="button file-button"><span th:text="${account.cvFileName} ? 'Thay CV' : 'Tải CV lên'">Tải CV lên</span><input type="file" name="file" accept=".pdf,.docx" onchange="this.form.submit()"></label>
+                <label class="button file-button"><span th:text="${account.cvFileName} ? 'Thay CV' : 'Tải CV lên'">Tải CV lên</span><input type="file" name="file" accept=".pdf,.docx" data-auto-submit></label>
             </form>
-            <form th:if="${account.cvFileName}" method="post" th:action="@{/profile/cv/delete}" onsubmit="return confirm('Xóa CV mặc định?')">
+            <form th:if="${account.cvFileName}" method="post" th:action="@{/profile/cv/delete}" data-confirm="Xóa CV mặc định?">
                 <button class="link-button" type="submit">Xóa CV</button>
             </form>
         </div>
         <p class="file-row-note" th:unless="${storageEnabled}">Chưa cấu hình Cloudinary nên chưa tải ảnh và CV lên được.</p>
+    </section>
+
+    <section class="panel">
+        <h2>Dữ liệu của bạn</h2>
+        <p class="panel-text">Xóa CV, hồ sơ ứng tuyển, lịch sử phỏng vấn và đánh giá CV, nhưng giữ lại tài khoản. Dữ liệu cũ cũng tự xóa theo thời hạn ở trang <a th:href="@{/privacy}">Quyền riêng tư</a>.</p>
+        <form method="post" th:action="@{/profile/data/delete}" data-confirm="Xóa toàn bộ CV, hồ sơ ứng tuyển và lịch sử? Không thể khôi phục.">
+            <button class="button button-danger" type="submit">Xóa dữ liệu của tôi</button>
+        </form>
+    </section>
+
+    <section class="panel" th:unless="${account.admin}">
+        <h2>Xóa tài khoản</h2>
+        <p class="panel-text">Xóa hẳn tài khoản cùng mọi dữ liệu của bạn. Nếu bạn là nhà tuyển dụng, công ty, các tin đã đăng và hồ sơ nộp vào các tin đó cũng bị xóa. Không thể khôi phục.</p>
+        <form class="file-row is-form" method="post" th:action="@{/profile/delete}">
+            <div><label class="label" for="confirmEmail">Gõ lại email của bạn để xác nhận</label>
+            <input id="confirmEmail" name="email" type="email" autocomplete="off" required></div>
+            <button class="button button-danger" type="submit">Xóa tài khoản</button>
+        </form>
     </section>
     </div>
 </main>

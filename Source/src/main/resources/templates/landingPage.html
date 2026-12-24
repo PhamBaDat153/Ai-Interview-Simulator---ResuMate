@@ -48,8 +48,8 @@
             <h2 id="journey-title">Từ CV đến báo cáo trong bốn bước</h2>
             <ol class="layers">
                 <li><h3>1. Thiết lập</h3><p>Thêm CV và mô tả công việc, chọn độ khó và số câu hỏi.</p></li>
-                <li><h3>2. Phòng chờ</h3><p>Xem lại cấu hình và thử micro trước khi vào.</p></li>
-                <li><h3>3. Phỏng vấn</h3><p>Trả lời bằng giọng nói qua micro, có đồng hồ đếm ngược.</p></li>
+                <li><h3>2. Phòng chờ</h3><p>Xem lại cấu hình, thử micro rồi vào phòng.</p></li>
+                <li><h3>3. Phỏng vấn</h3><p>Trả lời bằng giọng nói qua micro hoặc nhắn tin, có đồng hồ đếm ngược.</p></li>
                 <li><h3>4. Báo cáo</h3><p>Nhận điểm từng câu, ý còn thiếu và câu trả lời gợi ý.</p></li>
             </ol>
         </div>
@@ -62,36 +62,29 @@
         </div>
         <a class="button" th:href="@{/cv-evaluation}">Đánh giá CV</a>
     </section>
+
+    <section class="cv-callout">
+        <div>
+            <h2>Đang tìm việc?</h2>
+            <p>Đưa CV vào để xem tin nào hợp nhất, mỗi yêu cầu khớp với đoạn nào trong CV và nên học thêm gì.</p>
+        </div>
+        <a class="button" th:href="@{/jobs/recommend}">Tìm việc hợp với CV</a>
+    </section>
+
+    <section class="cv-callout">
+        <div>
+            <h2>Đang tuyển người?</h2>
+            <p>Đăng tin, để AI tách yêu cầu rồi xem từng hồ sơ đáp ứng yêu cầu nào, dựa trên đoạn nào trong CV.</p>
+        </div>
+        <a class="button" th:href="@{/recruiter/jobs}">Đăng tin tuyển dụng</a>
+    </section>
 </main>
 
 <footer class="site-footer">
-    <p>ResuMate dùng AI Gemini để tạo câu hỏi và chấm điểm. Kết quả chỉ mang tính tham khảo.</p>
+    <p>ResuMate dùng AI để tạo câu hỏi, chấm điểm và đối chiếu việc làm. AI có thể sai nên kết quả chỉ mang tính tham khảo.</p>
+    <p><a th:href="@{/privacy}">Quyền riêng tư</a><a th:href="@{/terms}">Điều khoản sử dụng</a></p>
 </footer>
 
-<script type="module">
-    // Xấp câu hỏi: thẻ trước rời đi, các thẻ sau tiến lên một lớp.
-    const cards = [...document.querySelectorAll('.deck-card')];
-    let moving = false;
-
-    document.querySelector('[data-deck-next]').addEventListener('click', () => {
-        if (moving) return;
-        moving = true;
-
-        const front = cards.find(card => card.dataset.depth === '0');
-        front.classList.add('is-leaving');
-        cards.filter(card => card !== front).forEach(card => {
-            card.dataset.depth = Number(card.dataset.depth) - 1;
-            card.toggleAttribute('aria-hidden', false);
-            if (card.dataset.depth !== '0') card.setAttribute('aria-hidden', 'true');
-        });
-
-        setTimeout(() => {
-            front.dataset.depth = cards.length - 1;
-            front.setAttribute('aria-hidden', 'true');
-            front.classList.remove('is-leaving');
-            moving = false;
-        }, 240);
-    });
-</script>
+<script type="module" th:src="@{/js/landing.js}"></script>
 </body>
 </html>

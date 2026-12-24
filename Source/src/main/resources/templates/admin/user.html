@@ -31,7 +31,7 @@
         <div class="filters">
             <div><span class="label">Quyền</span><form th:replace="~{fragments/admin :: roleSelect(${user}, false)}"></form></div>
             <div><span class="label">Trạng thái</span><form th:replace="~{fragments/admin :: statusSelect(${user}, false)}"></form></div>
-            <form th:unless="${self}" method="post" th:action="@{/admin/users/{id}/delete(id=${user.id})}" onsubmit="return confirm('Xóa tài khoản cùng lịch sử, ảnh và CV? Không thể khôi phục.')">
+            <form th:unless="${self}" method="post" th:action="@{/admin/users/{id}/delete(id=${user.id})}" data-confirm="Xóa tài khoản cùng lịch sử, ảnh và CV? Không thể khôi phục.">
                 <button class="button button-danger" type="submit">Xóa tài khoản</button>
             </form>
         </div>

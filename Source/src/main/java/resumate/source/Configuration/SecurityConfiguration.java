@@ -29,15 +29,19 @@ import org.springframework.security.oauth2.client.registration.InMemoryClientReg
 import org.springframework.security.oauth2.client.web.HttpSessionOAuth2AuthorizedClientRepository;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfFilter;
 import org.springframework.security.web.csrf.XorCsrfTokenRequestAttributeHandler;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
 import org.springframework.security.web.session.HttpSessionEventPublisher;
 
 import java.io.IOException;
+import java.time.Clock;
 
 /**
- * Đăng nhập bằng email/mật khẩu và Google. Khách vẫn dùng được mọi tính năng, chỉ lịch sử cần đăng nhập.
+ * Đăng nhập bằng email/mật khẩu và Google. Khách vẫn đánh giá CV, phỏng vấn thử và tìm việc được;
+ * lịch sử, CV tìm việc, ứng tuyển và đăng tin cần đăng nhập.
  */
 @Configuration
 public class SecurityConfiguration {
@@ -56,6 +60,11 @@ public class SecurityConfiguration {
     @Bean
     static HttpSessionEventPublisher httpSessionEventPublisher() {
         return new HttpSessionEventPublisher();
+    }
+
+    @Bean
+    static LoginThrottle loginThrottle() {
+        return new LoginThrottle(Clock.systemUTC());
     }
 
     /**
@@ -86,6 +95,7 @@ public class SecurityConfiguration {
             GoogleAccountService googleAccountService,
             SessionRegistry sessionRegistry,
             AuditService auditService,
+            LoginThrottle throttle,
             @Value("${resumate.google.client-id:}") String googleClientId,
             @Value("${resumate.google.client-secret:}") String googleClientSecret) throws Exception {
 
@@ -95,10 +105,18 @@ public class SecurityConfiguration {
 
         http.authorizeHttpRequests(requests -> requests
                         .requestMatchers("/admin", "/admin/**").hasRole("ADMIN")
-                        .requestMatchers("/profile", "/profile/**").authenticated()
+                        .requestMatchers("/profile", "/profile/**", "/candidate/**", "/jobs/*/apply").authenticated()
+                        // Quyền với từng công ty và tin tuyển dụng được kiểm tra trong service.
+                        .requestMatchers("/recruiter", "/recruiter/**").authenticated()
                         .anyRequest().permitAll())
                 // Trang tài khoản hiện bản xem trước CV trong iframe; trang web khác vẫn không nhúng được.
-                .headers(headers -> headers.frameOptions(frame -> frame.sameOrigin()))
+                .headers(headers -> headers
+                        .frameOptions(frame -> frame.sameOrigin())
+                        .contentSecurityPolicy(policy -> policy.policyDirectives(ContentPolicy.PAGES))
+                        // Liên kết xác nhận email chứa mã bí mật, không để lộ cho trang khác.
+                        .referrerPolicy(referrer -> referrer.policy(ReferrerPolicy.SAME_ORIGIN))
+                        .permissionsPolicyHeader(permissions -> permissions
+                                .policy("microphone=(self), camera=(), geolocation=(), payment=()")))
                 .csrf(csrf -> csrf
                         // Lưu trong cookie để form mở lâu (hết phiên) vẫn gửi được.
                         .csrfTokenRepository(new CookieCsrfTokenRepository())
@@ -107,12 +125,18 @@ public class SecurityConfiguration {
                         // của chính người dùng, và cookie phiên là SameSite=Lax.
                         .ignoringRequestMatchers("/api/interview/live/**"))
                 .addFilterBefore(this::redirectOversizedUpload, CsrfFilter.class)
+                .addFilterBefore((request, response, chain) -> blockPasswordGuessing(
+                                request, response, chain, throttle, auditService),
+                        UsernamePasswordAuthenticationFilter.class)
                 .formLogin(login -> login
                         .loginPage("/login")
                         .usernameParameter("email")
                         .failureHandler((request, response, exception) ->
-                                passwordLoginFailed(request, response, exception, auditService))
-                        .successHandler(successHandler))
+                                passwordLoginFailed(request, response, exception, throttle, auditService))
+                        .successHandler((request, response, authentication) -> {
+                            throttle.succeeded(request.getParameter("email"), request.getRemoteAddr());
+                            successHandler.onAuthenticationSuccess(request, response, authentication);
+                        }))
                 // Theo dõi phiên đăng nhập (không giới hạn số lượng) để kết thúc các phiên cũ khi đổi mật khẩu.
                 .sessionManagement(sessions -> sessions.sessionConcurrency(concurrency -> concurrency
                         .maximumSessions(-1)
@@ -147,12 +171,33 @@ public class SecurityConfiguration {
         return http.build();
     }
 
+    private static void blockPasswordGuessing(ServletRequest servletRequest, ServletResponse servletResponse,
+                                              FilterChain chain, LoginThrottle throttle,
+                                              AuditService auditService) throws IOException, ServletException {
+        HttpServletRequest request = (HttpServletRequest) servletRequest;
+        String path = request.getRequestURI().substring(request.getContextPath().length());
+
+        if ("POST".equals(request.getMethod()) && "/login".equals(path)
+                && throttle.isBlocked(request.getParameter("email"), request.getRemoteAddr())) {
+            auditService.recordFailedLogin(request.getParameter("email"), "Sai mật khẩu quá nhiều lần",
+                    request.getRemoteAddr());
+            ((HttpServletResponse) servletResponse).sendRedirect(request.getContextPath() + "/login?throttled");
+            return;
+        }
+
+        chain.doFilter(servletRequest, servletResponse);
+    }
+
     private static void passwordLoginFailed(HttpServletRequest request, HttpServletResponse response,
-                                            AuthenticationException exception,
+                                            AuthenticationException exception, LoginThrottle throttle,
                                             AuditService auditService) throws IOException {
         String reason = exception instanceof LockedException ? "locked"
                 : exception instanceof DisabledException ? "unverified"
                 : "error";
+
+        if ("error".equals(reason)) {
+            throttle.failed(request.getParameter("email"), request.getRemoteAddr());
+        }
 
         auditService.recordFailedLogin(request.getParameter("email"), switch (reason) {
             case "locked" -> "Tài khoản đang bị khóa";
@@ -193,6 +238,9 @@ public class SecurityConfiguration {
                 String path = request.getRequestURI().substring(request.getContextPath().length());
                 String page = path.startsWith("/interview/live") ? "/interview/live/setup"
                         : path.startsWith("/profile") ? "/profile"
+                        : path.startsWith("/candidate") ? "/candidate/cv"
+                        : path.startsWith("/jobs") ? "/jobs/recommend"
+                        : path.startsWith("/admin") ? "/admin/index"
                         : "/cv-evaluation";
                 ((HttpServletResponse) servletResponse)
                         .sendRedirect(request.getContextPath() + page + "?uploadError");

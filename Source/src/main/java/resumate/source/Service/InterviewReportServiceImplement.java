@@ -5,6 +5,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import resumate.source.DTO.GeminiMessage;
 import resumate.source.DTO.LiveReportView;
+import resumate.source.Service.llm.LlmProvider;
 import resumate.source.Model.CompetencyScore;
 import resumate.source.Model.InterviewConfig;
 import resumate.source.Model.InterviewLanguage;
@@ -30,7 +31,7 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * Tạo báo cáo đánh giá sau buổi phỏng vấn. Mỗi buổi chỉ gọi Gemini một lần,
+ * Tạo báo cáo đánh giá sau buổi phỏng vấn. Mỗi buổi chỉ gọi LlmProvider một lần,
  * kết quả được lưu lại trong session cho các lần xem sau.
  */
 @Service
@@ -54,14 +55,14 @@ public class InterviewReportServiceImplement implements InterviewReportService {
     static final int MAX_TURN_CHARS = 2_000;
     static final int MAX_TRANSCRIPT_CHARS = 60_000;
 
-    private final GeminiClient geminiClient;
+    private final LlmProvider llmProvider;
     private final InterviewMetricsCalculator metricsCalculator;
     private final HistoryService historyService;
 
-    public InterviewReportServiceImplement(GeminiClient geminiClient,
+    public InterviewReportServiceImplement(LlmProvider llmProvider,
                                            InterviewMetricsCalculator metricsCalculator,
                                            HistoryService historyService) {
-        this.geminiClient = geminiClient;
+        this.llmProvider = llmProvider;
         this.metricsCalculator = metricsCalculator;
         this.historyService = historyService;
     }
@@ -85,7 +86,7 @@ public class InterviewReportServiceImplement implements InterviewReportService {
                 return new LiveReportView(null, metrics, true);
             }
 
-            InterviewReport raw = geminiClient.generateJson(
+            InterviewReport raw = llmProvider.generateJson(
                     buildSystemInstruction(session.getConfig(), session.getPlan().getPosition()),
                     List.of(GeminiMessage.user(buildUserContent(session))),
                     reportSchema(),
@@ -247,6 +248,7 @@ public class InterviewReportServiceImplement implements InterviewReportService {
         - Cấp độ kỳ vọng: %s
         - Loại phỏng vấn: %s
         - Độ khó: %s
+        - Hình thức: %s
 
         NGUYÊN TẮC ĐÁNH GIÁ:
         1. Chỉ dựa trên những gì ứng viên thực sự nói trong transcript. CV và JD chỉ dùng để đối chiếu;
@@ -257,7 +259,7 @@ public class InterviewReportServiceImplement implements InterviewReportService {
            thì đưa vào missedPoints.
         4. Câu hỏi chưa được hỏi, hoặc ứng viên không đưa ra câu trả lời nào: score 0, answerSummary nêu rõ
            điều đó, và đưa questionId vào unansweredQuestionIds.
-        5. Phỏng vấn bằng giọng nói: transcript được tạo bằng nhận dạng giọng nói tự động nên có thể
+        5. Nếu phỏng vấn bằng giọng nói, transcript được tạo bằng nhận dạng giọng nói tự động nên có thể
            sai chính tả hoặc nghe nhầm từ; không trừ điểm vì các lỗi này, hãy hiểu theo ý hợp lý nhất.
         6. Không chấm cao chỉ vì câu trả lời dài; ưu tiên tính chính xác, cụ thể, có ví dụ thực tế,
            có số liệu/kết quả và trình bày có cấu trúc.
@@ -318,6 +320,7 @@ public class InterviewReportServiceImplement implements InterviewReportService {
                 config.getLevel().getLabel(),
                 config.getInterviewType().getLabel(),
                 config.getDifficulty().getLabel(),
+                config.getMode().getLabel(),
                 config.getLevel().getLabel(),
                 sampleLanguage);
     }

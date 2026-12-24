@@ -4,6 +4,7 @@ import org.springframework.stereotype.Service;
 import resumate.source.DTO.InterviewProgress;
 import resumate.source.DTO.LiveRoomState;
 import resumate.source.DTO.TranscriptSyncRequest;
+import resumate.source.Model.InterviewMode;
 import resumate.source.Model.InterviewNotFoundException;
 import resumate.source.Model.InterviewOwner;
 import resumate.source.Model.InterviewSession;
@@ -28,11 +29,14 @@ public class LiveInterviewSessionService {
 
     private final InterviewSessionRepository repository;
     private final HistoryService historyService;
+    private final LiveInterviewTextService textService;
 
     public LiveInterviewSessionService(InterviewSessionRepository repository,
-                                       HistoryService historyService) {
+                                       HistoryService historyService,
+                                       LiveInterviewTextService textService) {
         this.repository = repository;
         this.historyService = historyService;
+        this.textService = textService;
     }
 
     /**
@@ -48,11 +52,17 @@ public class LiveInterviewSessionService {
     }
 
     /**
-     * Ứng viên vào phòng: bắt đầu đồng hồ (chỉ lần đầu). Gọi lại khi tải lại trang vẫn an toàn.
+     * Ứng viên vào phòng: bắt đầu đồng hồ (chỉ lần đầu) và, ở chế độ nhắn tin, để người phỏng vấn
+     * chào và hỏi câu đầu tiên. Gọi lại khi tải lại trang vẫn an toàn.
      */
     public LiveRoomState start(InterviewSession session) {
         synchronized (session) {
             completeIfTimeUp(session);
+
+            // AI chưa chào được (lỗi hoặc đang bận) thì đồng hồ chưa chạy, ứng viên thử lại được.
+            if (session.getConfig().getMode() == InterviewMode.TEXT) {
+                textService.greet(session);
+            }
 
             if (!LiveInterviewRules.isEnded(session) && session.getStartedAt() == null) {
                 session.setStartedAt(Instant.now());
@@ -60,6 +70,20 @@ public class LiveInterviewSessionService {
             }
 
             return state(session);
+        }
+    }
+
+    /**
+     * Chuyển sang nhắn tin, ví dụ khi trình duyệt không dùng được micro. Giữ nguyên bộ câu hỏi và transcript.
+     */
+    public void switchToText(InterviewSession session) {
+        synchronized (session) {
+            if (LiveInterviewRules.isEnded(session)) {
+                throw new IllegalStateException("Buổi phỏng vấn đã kết thúc");
+            }
+
+            session.getConfig().setMode(InterviewMode.TEXT);
+            session.getConfig().setVoiceName(null);
         }
     }
 
@@ -131,6 +155,11 @@ public class LiveInterviewSessionService {
         }
 
         synchronized (session) {
+            // Ở chế độ nhắn tin máy chủ tự ghi transcript, trình duyệt không được ghi đè.
+            if (session.getConfig().getMode() == InterviewMode.TEXT) {
+                throw new IllegalStateException("Buổi phỏng vấn này không ở chế độ giọng nói");
+            }
+
             if (session.getStatus() == InterviewStatus.REPORT_READY) {
                 throw new IllegalStateException("Báo cáo đã được tạo, không thể cập nhật transcript");
             }

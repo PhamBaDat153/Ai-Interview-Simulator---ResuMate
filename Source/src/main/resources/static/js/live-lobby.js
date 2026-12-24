@@ -1,4 +1,4 @@
-// Phòng chờ: kiểm tra hỗ trợ trình duyệt, xin quyền micro và hiển thị mức âm lượng.
+// Phòng chờ (chế độ giọng nói): kiểm tra hỗ trợ trình duyệt, xin quyền micro và hiển thị mức âm lượng.
 
 import { micErrorMessage, openMicrophone, supportProblem } from './audio/microphone.js';
 
@@ -9,6 +9,7 @@ if (panel) {
     const meter = panel.querySelector('[data-mic-meter]');
     const testButton = panel.querySelector('[data-mic-test]');
     const startLink = document.querySelector('[data-start-link]');
+    const fallback = panel.querySelector('[data-text-fallback]');
 
     let stream = null;
     let context = null;
@@ -32,6 +33,7 @@ if (panel) {
     const showProblem = message => {
         setStatus(message, 'error');
         testButton.hidden = true;
+        fallback.hidden = false;
     };
 
     const measure = analyser => {
@@ -70,11 +72,13 @@ if (panel) {
         } catch (error) {
             setStatus(micErrorMessage(error), 'error');
             testButton.textContent = 'Thử lại';
+            fallback.hidden = false;
             return;
         } finally {
             testButton.disabled = false;
         }
 
+        fallback.hidden = true;
         context = new AudioContext();
         const analyser = context.createAnalyser();
         analyser.fftSize = 2048;

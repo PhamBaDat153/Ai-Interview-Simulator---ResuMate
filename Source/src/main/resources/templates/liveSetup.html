@@ -22,6 +22,20 @@
                     <section th:replace="~{fragments/form :: docInput('cv', 'CV của bạn', 'Kinh nghiệm, dự án, kỹ năng, học vấn...', *{cvText}, 20000)}"></section>
                     <section th:replace="~{fragments/form :: docInput('jd', 'Mô tả công việc', 'Tên vị trí, yêu cầu, trách nhiệm...', *{jdText}, 20000)}"></section>
                 </div>
+                <p class="form-hint">Email, số điện thoại, số giấy tờ, ngày sinh và thông tin riêng như giới tính, hôn nhân được ẩn trước khi gửi cho AI.</p>
+            </section>
+
+            <section class="panel">
+                <h2 id="mode-title">Bạn muốn trả lời bằng cách nào?</h2>
+                <div class="mode-options" role="radiogroup" aria-labelledby="mode-title">
+                    <label class="mode-option" th:each="m : ${modes}">
+                        <input type="radio" th:field="*{mode}" th:value="${m}">
+                        <strong data-label th:text="${m.label}">Giọng nói</strong>
+                        <small th:text="${m.name() == 'VOICE'
+                                ? 'Nói qua micro như buổi thật, có phụ đề trực tiếp.'
+                                : 'Gõ câu trả lời, hợp khi không tiện dùng micro.'}">Mô tả</small>
+                    </label>
+                </div>
             </section>
 
             <section class="panel">
@@ -68,7 +82,7 @@
                             <option th:each="o : ${feedbackTimings}" th:value="${o}" th:text="${o.label}">Chỉ nhận xét khi kết thúc</option>
                         </select>
                     </div>
-                    <div>
+                    <div data-voice-field>
                         <label class="label" for="voiceName">Giọng đọc</label>
                         <select id="voiceName" th:field="*{voiceName}">
                             <option value="">Mặc định</option>
@@ -84,12 +98,14 @@
             <dl>
                 <div><dt>CV</dt><dd data-summary="cv">Chưa có</dd></div>
                 <div><dt>Mô tả công việc</dt><dd data-summary="jd">Chưa có</dd></div>
+                <div><dt>Trả lời bằng</dt><dd data-summary="mode"></dd></div>
                 <div><dt>Nội dung</dt><dd data-summary="content"></dd></div>
                 <div><dt>Ngôn ngữ</dt><dd data-summary="language"></dd></div>
                 <div><dt>Số câu hỏi</dt><dd data-summary="pace"></dd></div>
             </dl>
             <p class="form-message" data-form-message role="alert" hidden></p>
             <button class="button button-primary button-wide" type="submit" data-submit-button>Tạo buổi phỏng vấn</button>
+            <p th:replace="~{fragments/form :: aiNotice(true)}"></p>
         </aside>
     </form>
 </main>

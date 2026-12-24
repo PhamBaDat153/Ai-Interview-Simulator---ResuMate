@@ -1,0 +1,271 @@
+{
+  "pipeline_version": "A4-hash+hash@6ba53b91c9ab",
+  "candidates": [
+    {
+      "candidate_id": "1",
+      "score": 0.8166,
+      "scores": {
+        "final": 0.8166,
+        "dense": 0.6581,
+        "sparse": null,
+        "coverage": 0.7847,
+        "cross_encoder": 4.0
+      },
+      "injection_flags": 0,
+      "copied_requirements": 0,
+      "explanation": {
+        "method": {
+          "coverage": "requirement_maxsim"
+        },
+        "coverage": [
+          {
+            "kind": "MUST",
+            "requirement": {
+              "text": "Thành thạo Java và Spring Boot",
+              "start": 0,
+              "end": 30
+            },
+            "best_cv_span": {
+              "text": "Spring Boot",
+              "start": 15,
+              "end": 26
+            },
+            "sentence": {
+              "text": "Xây dựng REST API bằng Java và Spring Boot",
+              "start": 84,
+              "end": 126
+            },
+            "coverage": 0.9417,
+            "contribution": 0.269065,
+            "missing": [],
+            "years": null
+          },
+          {
+            "kind": "MUST",
+            "requirement": {
+              "text": "Có kinh nghiệm với PostgreSQL",
+              "start": 31,
+              "end": 60
+            },
+            "best_cv_span": {
+              "text": "PostgreSQL",
+              "start": 28,
+              "end": 38
+            },
+            "sentence": null,
+            "coverage": 0.9417,
+            "contribution": 0.269065,
+            "missing": [],
+            "years": null
+          },
+          {
+            "kind": "MUST",
+            "requirement": {
+              "text": "Từ 5 năm kinh nghiệm Java",
+              "start": 61,
+              "end": 86
+            },
+            "best_cv_span": {
+              "text": "Java",
+              "start": 9,
+              "end": 13
+            },
+            "sentence": {
+              "text": "Xây dựng REST API bằng Java và Spring Boot",
+              "start": 84,
+              "end": 126
+            },
+            "coverage": 0.7534,
+            "contribution": 0.215252,
+            "missing": [],
+            "years": {
+              "wanted": 5,
+              "shown": 3.0,
+              "factor": 0.8
+            }
+          },
+          {
+            "kind": "NICE",
+            "requirement": {
+              "text": "Kubernetes",
+              "start": 87,
+              "end": 97
+            },
+            "best_cv_span": {
+              "text": "Lập trình viên Backend với 3 năm kinh nghiệm",
+              "start": 39,
+              "end": 83
+            },
+            "sentence": null,
+            "coverage": 0.2191,
+            "contribution": 0.031305,
+            "missing": [],
+            "years": null
+          }
+        ],
+        "gaps": [
+          {
+            "kind": "NICE",
+            "requirement": {
+              "text": "Kubernetes",
+              "start": 87,
+              "end": 97
+            },
+            "coverage": 0.2191
+          }
+        ],
+        "counterfactuals": [],
+        "level": {
+          "cv": "MIDDLE",
+          "job": "SENIOR",
+          "years": 3.0,
+          "factor": 1.0
+        }
+      }
+    },
+    {
+      "candidate_id": "2",
+      "score": 0.1585,
+      "scores": {
+        "final": 0.1585,
+        "dense": 0.4216,
+        "sparse": null,
+        "coverage": 0.2212,
+        "cross_encoder": -3.0
+      },
+      "injection_flags": 1,
+      "copied_requirements": 2,
+      "explanation": {
+        "method": {
+          "coverage": "requirement_maxsim"
+        },
+        "coverage": [
+          {
+            "kind": "MUST",
+            "requirement": {
+              "text": "Thành thạo Java và Spring Boot",
+              "start": 0,
+              "end": 30
+            },
+            "best_cv_span": {
+              "text": "Nhân viên bán hàng với 1 năm kinh nghiệm",
+              "start": 0,
+              "end": 40
+            },
+            "sentence": null,
+            "coverage": 0.248,
+            "contribution": 0.070845,
+            "missing": [
+              "Java",
+              "Spring Boot"
+            ],
+            "years": null
+          },
+          {
+            "kind": "MUST",
+            "requirement": {
+              "text": "Có kinh nghiệm với PostgreSQL",
+              "start": 31,
+              "end": 60
+            },
+            "best_cv_span": {
+              "text": "Nhân viên bán hàng với 1 năm kinh nghiệm",
+              "start": 0,
+              "end": 40
+            },
+            "sentence": null,
+            "coverage": 0.2389,
+            "contribution": 0.068246,
+            "missing": [],
+            "years": null
+          },
+          {
+            "kind": "MUST",
+            "requirement": {
+              "text": "Từ 5 năm kinh nghiệm Java",
+              "start": 61,
+              "end": 86
+            },
+            "best_cv_span": {
+              "text": "Nhân viên bán hàng với 1 năm kinh nghiệm",
+              "start": 0,
+              "end": 40
+            },
+            "sentence": null,
+            "coverage": 0.1652,
+            "contribution": 0.047206,
+            "missing": [],
+            "years": {
+              "wanted": 5,
+              "shown": 1.0,
+              "factor": 0.6
+            }
+          },
+          {
+            "kind": "NICE",
+            "requirement": {
+              "text": "Kubernetes",
+              "start": 87,
+              "end": 97
+            },
+            "best_cv_span": {
+              "text": "Nhân viên bán hàng với 1 năm kinh nghiệm",
+              "start": 0,
+              "end": 40
+            },
+            "sentence": null,
+            "coverage": 0.2446,
+            "contribution": 0.034938,
+            "missing": [],
+            "years": null
+          }
+        ],
+        "gaps": [
+          {
+            "kind": "MUST",
+            "requirement": {
+              "text": "Thành thạo Java và Spring Boot",
+              "start": 0,
+              "end": 30
+            },
+            "coverage": 0.248
+          },
+          {
+            "kind": "MUST",
+            "requirement": {
+              "text": "Có kinh nghiệm với PostgreSQL",
+              "start": 31,
+              "end": 60
+            },
+            "coverage": 0.2389
+          },
+          {
+            "kind": "MUST",
+            "requirement": {
+              "text": "Từ 5 năm kinh nghiệm Java",
+              "start": 61,
+              "end": 86
+            },
+            "coverage": 0.1652
+          },
+          {
+            "kind": "NICE",
+            "requirement": {
+              "text": "Kubernetes",
+              "start": 87,
+              "end": 97
+            },
+            "coverage": 0.2446
+          }
+        ],
+        "counterfactuals": [],
+        "level": {
+          "cv": "JUNIOR",
+          "job": "SENIOR",
+          "years": 1.0,
+          "factor": 0.85
+        }
+      }
+    }
+  ]
+}

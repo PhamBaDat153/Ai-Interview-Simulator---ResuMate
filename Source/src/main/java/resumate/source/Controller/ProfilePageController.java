@@ -1,5 +1,7 @@
 package resumate.source.Controller;
 
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
 import resumate.source.Configuration.Audited;
 import resumate.source.Model.AuditAction;
 import org.springframework.http.ContentDisposition;
@@ -21,6 +23,7 @@ import resumate.source.Model.StoredFile;
 import resumate.source.Model.UserAccount;
 import resumate.source.Service.AccountService;
 import resumate.source.Service.AuditTrail;
+import resumate.source.Service.PersonalDataService;
 import resumate.source.Service.ProfileService;
 import resumate.source.Ultilities.VietnamTime;
 
@@ -36,10 +39,13 @@ public class ProfilePageController {
 
     private final ProfileService profileService;
     private final AccountService accountService;
+    private final PersonalDataService personalData;
 
-    public ProfilePageController(ProfileService profileService, AccountService accountService) {
+    public ProfilePageController(ProfileService profileService, AccountService accountService,
+                                 PersonalDataService personalData) {
         this.profileService = profileService;
         this.accountService = accountService;
+        this.personalData = personalData;
     }
 
     @ModelAttribute("storageEnabled")
@@ -62,6 +68,7 @@ public class ProfilePageController {
 
         model.addAttribute("cvUploadedText",
                 account.getCvUploadedAt() == null ? null : VietnamTime.format(account.getCvUploadedAt()));
+        model.addAttribute("keep", personalData.retention());
         return "profile";
     }
 
@@ -142,6 +149,41 @@ public class ProfilePageController {
         }
 
         return "cvPreview";
+    }
+
+    /**
+     * Xóa mọi CV, hồ sơ ứng tuyển và lịch sử. Tài khoản và công ty (nếu có) vẫn còn.
+     */
+    @Audited(AuditAction.DELETE_MY_DATA)
+    @PostMapping("/data/delete")
+    public String deleteData(RedirectAttributes redirect) {
+        return save(redirect, "Đã xóa CV, hồ sơ ứng tuyển và lịch sử của bạn", () -> {
+            personalData.deleteCandidateData(userId());
+            profileService.removeCv(userId());
+        });
+    }
+
+    /**
+     * Xóa hẳn tài khoản. Phải gõ lại email để không bấm nhầm.
+     */
+    @Audited(AuditAction.DELETE_ACCOUNT)
+    @PostMapping("/delete")
+    public String deleteAccount(@RequestParam String email, @ModelAttribute("account") UserAccount account,
+                                HttpServletRequest request, RedirectAttributes redirect) throws ServletException {
+        if (account.isAdmin()) {
+            redirect.addFlashAttribute("error", "Cần một quản trị viên khác gỡ quyền quản trị của bạn trước");
+            return "redirect:/profile";
+        }
+
+        if (!account.getEmail().equalsIgnoreCase(email.trim())) {
+            redirect.addFlashAttribute("error", "Email chưa đúng nên tài khoản chưa bị xóa");
+            return "redirect:/profile";
+        }
+
+        personalData.deleteAccount(account);
+        AuditTrail.actor(account);
+        request.logout();
+        return "redirect:/login?deleted";
     }
 
     @GetMapping("/password")
