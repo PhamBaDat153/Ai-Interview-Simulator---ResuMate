@@ -1,5 +1,7 @@
 package resumate.source.Controller;
 
+import resumate.source.Configuration.Audited;
+import resumate.source.Model.AuditAction;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
@@ -32,6 +34,7 @@ import resumate.source.Service.InterviewReportService;
 import resumate.source.Service.LiveInterviewRules;
 import resumate.source.Service.LiveInterviewSessionService;
 import resumate.source.Service.LiveInterviewSetupService;
+import resumate.source.Service.AuditTrail;
 import resumate.source.Service.ProfileService;
 import resumate.source.Ultilities.VietnamTime;
 
@@ -89,6 +92,7 @@ public class LiveInterviewPageController {
         return "liveSetup";
     }
 
+    @Audited(AuditAction.CREATE_INTERVIEW)
     @PostMapping("/setup")
     public String createSession(
             @ModelAttribute("form") CreateInterviewSessionRequest form,
@@ -111,6 +115,7 @@ public class LiveInterviewPageController {
             }
 
             InterviewSession session = setupService.create(form, InterviewOwner.current(httpSession));
+            AuditTrail.detail(session.getId());
             return "redirect:/interview/live/" + session.getId();
         } catch (IllegalArgumentException | IllegalStateException exception) {
             // Hiển thị lại form với dữ liệu người dùng đã nhập.
@@ -156,6 +161,7 @@ public class LiveInterviewPageController {
     /**
      * Trang báo cáo: tạo báo cáo bằng AI ở lần xem đầu tiên, các lần sau dùng bản đã lưu.
      */
+    @Audited(AuditAction.VIEW_REPORT)
     @GetMapping("/{id}/report")
     public String report(@PathVariable String id, HttpSession httpSession, Model model) {
 

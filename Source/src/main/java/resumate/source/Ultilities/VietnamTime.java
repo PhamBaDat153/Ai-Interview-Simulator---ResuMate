@@ -9,14 +9,16 @@ import java.time.format.DateTimeFormatter;
  */
 public final class VietnamTime {
 
-    private static final DateTimeFormatter FORMAT = DateTimeFormatter
-            .ofPattern("HH:mm 'ngày' dd/MM/yyyy")
-            .withZone(ZoneId.of("Asia/Ho_Chi_Minh"));
+    public static final ZoneId ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
 
     private VietnamTime() {
     }
 
     public static String format(Instant instant) {
-        return FORMAT.format(instant);
+        return format(instant, "HH:mm 'ngày' dd/MM/yyyy");
+    }
+
+    public static String format(Instant instant, String pattern) {
+        return DateTimeFormatter.ofPattern(pattern).withZone(ZONE).format(instant);
     }
 }

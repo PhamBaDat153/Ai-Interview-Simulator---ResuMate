@@ -1,7 +1,9 @@
 package resumate.source.Controller;
 
+import resumate.source.Service.AuditService;
 import resumate.source.Service.ProfileService;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import resumate.source.Model.InterviewOwner;
 import resumate.source.Service.AccountService;
 import resumate.source.Service.GoogleAccountService;
@@ -24,6 +26,8 @@ import resumate.source.Model.InterviewMetrics;
 import resumate.source.Model.InterviewReport;
 import resumate.source.Model.QuestionAssessment;
 import resumate.source.Model.Verdict;
+import resumate.source.Model.LocalAccountPrincipal;
+import resumate.source.Model.UserAccount;
 import resumate.source.Model.InterviewConfig;
 import resumate.source.Model.InterviewNotFoundException;
 import resumate.source.Model.InterviewPlan;
@@ -38,6 +42,7 @@ import resumate.source.Service.LiveInterviewSessionService;
 import resumate.source.Service.LiveInterviewSetupService;
 
 import java.util.List;
+import java.util.Optional;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
@@ -61,6 +66,8 @@ class LiveInterviewPageControllerTest {
     @Autowired
     private MockMvc mockMvc;
 
+    @MockitoBean
+    private AuditService auditService;
     @MockitoBean
     private HistoryService historyService;
 
@@ -198,6 +205,28 @@ class LiveInterviewPageControllerTest {
                 .andExpect(content().string(containsString("KICKOFF")))
                 .andExpect(content().string(containsString("/js/live-voice.js")))
                 .andExpect(content().string(not(containsString("SECRET-QUESTION-TEXT"))));
+    }
+
+    @Test
+    void roomShowsTheAccountPictureOrInitialOfTheCandidate() throws Exception {
+        UserAccount account = new UserAccount();
+        account.setId(1L);
+        account.setEmail("an@example.com");
+        account.setDisplayName("an Nguyễn");
+        account.setPasswordHash("x");
+        account.setEmailVerified(true);
+        when(accountService.find(1L)).thenReturn(Optional.of(account));
+        when(sessionService.getOwned(eq("abc"), any())).thenReturn(session("abc", "owner"));
+
+        mockMvc.perform(get("/interview/live/abc/room").with(user(new LocalAccountPrincipal(account))))
+                .andExpect(content().string(containsString("<span>A</span>")))
+                .andExpect(content().string(not(containsString("<img"))));
+
+        account.setAvatarUrl("https://lh3.googleusercontent.com/a/photo=s96-c");
+
+        mockMvc.perform(get("/interview/live/abc/room").with(user(new LocalAccountPrincipal(account))))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("src=\"https://lh3.googleusercontent.com/a/photo=s384-c\"")));
     }
 
     @Test

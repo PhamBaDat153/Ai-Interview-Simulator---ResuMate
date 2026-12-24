@@ -1,5 +1,7 @@
 package resumate.source.Controller;
 
+import resumate.source.Configuration.Audited;
+import resumate.source.Model.AuditAction;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -18,6 +20,7 @@ import resumate.source.Model.AccountPrincipal;
 import resumate.source.Model.StoredFile;
 import resumate.source.Model.UserAccount;
 import resumate.source.Service.AccountService;
+import resumate.source.Service.AuditTrail;
 import resumate.source.Service.ProfileService;
 import resumate.source.Ultilities.VietnamTime;
 
@@ -62,6 +65,7 @@ public class ProfilePageController {
         return "profile";
     }
 
+    @Audited(AuditAction.UPDATE_PROFILE)
     @PostMapping
     public String update(@ModelAttribute("form") ProfileRequest form, RedirectAttributes redirect) {
         // Có lỗi thì giữ lại những gì người dùng vừa nhập.
@@ -72,26 +76,34 @@ public class ProfilePageController {
         });
     }
 
+    @Audited(AuditAction.UPDATE_AVATAR)
     @PostMapping("/avatar")
     public String updateAvatar(@RequestParam MultipartFile file, RedirectAttributes redirect) {
         return save(redirect, "Đã đổi ảnh đại diện", () -> profileService.updateAvatar(userId(), file));
     }
 
+    @Audited(AuditAction.DELETE_AVATAR)
     @PostMapping("/avatar/delete")
     public String removeAvatar(RedirectAttributes redirect) {
         return save(redirect, "Đã xóa ảnh đại diện", () -> profileService.removeAvatar(userId()));
     }
 
+    @Audited(AuditAction.UPDATE_CV)
     @PostMapping("/cv")
     public String updateCv(@RequestParam MultipartFile file, RedirectAttributes redirect) {
-        return save(redirect, "Đã lưu CV mặc định", () -> profileService.updateCv(userId(), file));
+        return save(redirect, "Đã lưu CV mặc định", () -> {
+            AuditTrail.detail(file.getOriginalFilename());
+            profileService.updateCv(userId(), file);
+        });
     }
 
+    @Audited(AuditAction.DELETE_CV)
     @PostMapping("/cv/delete")
     public String removeCv(RedirectAttributes redirect) {
         return save(redirect, "Đã xóa CV mặc định", () -> profileService.removeCv(userId()));
     }
 
+    @Audited(AuditAction.DOWNLOAD_CV)
     @GetMapping("/cv")
     public Object downloadCv(RedirectAttributes redirect) {
         try {
@@ -110,6 +122,7 @@ public class ProfilePageController {
     /**
      * PDF do trình duyệt tự hiển thị; trình duyệt không mở được Word nên chỉ hiện phần chữ.
      */
+    @Audited(AuditAction.PREVIEW_CV)
     @GetMapping("/cv/preview")
     public Object previewCv(Model model) {
         try {
@@ -136,6 +149,7 @@ public class ProfilePageController {
         return "password";
     }
 
+    @Audited(AuditAction.REQUEST_PASSWORD_CHANGE)
     @PostMapping("/password")
     public String changePassword(@RequestParam String currentPassword,
                                  @RequestParam String password,

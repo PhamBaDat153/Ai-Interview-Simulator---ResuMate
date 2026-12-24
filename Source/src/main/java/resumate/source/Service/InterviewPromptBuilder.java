@@ -86,7 +86,7 @@ public class InterviewPromptBuilder {
         String protocol = """
                 Bạn đang phỏng vấn bằng giọng nói theo thời gian thực. Nói tự nhiên; không đọc ký hiệu,
                 Markdown, ID câu hỏi hay tên công cụ.
-                - Ngay khi bắt đầu hỏi một câu hỏi chính, gọi công cụ mark_question với questionId của câu đó
+                - Ngay khi bắt đầu hỏi mỗi câu hỏi chính (kể cả câu đầu tiên), luôn gọi công cụ mark_question với questionId của câu đó
                   và status "ASKED".
                 - Khi ứng viên đã trả lời xong một câu hỏi chính (kể cả phần đào sâu), gọi mark_question
                   với status "COMPLETED" trước khi chuyển sang câu tiếp theo.
@@ -180,7 +180,7 @@ public class InterviewPromptBuilder {
         String protocol = """
                 You are interviewing by real-time voice. Speak naturally; never read out symbols,
                 Markdown, question IDs or tool names.
-                - As soon as you start asking a main question, call the mark_question tool with its questionId
+                - As soon as you start asking each main question (including the first), always call the mark_question tool with its questionId
                   and status "ASKED".
                 - When the candidate has finished a main question (including follow-ups), call mark_question
                   with status "COMPLETED" before moving on.

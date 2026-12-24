@@ -7,6 +7,7 @@ import static org.mockito.Mockito.mock;
 import resumate.source.Model.InterviewOwner;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import resumate.source.DTO.InterviewProgress;
 import resumate.source.DTO.LiveRoomState;
 import resumate.source.DTO.TranscriptSyncRequest;
 import resumate.source.Model.InterviewNotFoundException;
@@ -80,6 +81,20 @@ class LiveInterviewSessionServiceTest {
 
         assertThat(session.getTranscript()).hasSize(2);
         assertThat(session.getTranscript().get(0).getTimestamp()).isNotNull();
+        assertThat(session.getCurrentQuestionId()).isEqualTo("q2");
+    }
+
+    @Test
+    void progressFollowsTheConversationWhenTheAiForgetsToReportIt() {
+        InterviewProgress progress = service.syncTranscript(session, TranscriptSyncRequest.builder()
+                .turns(List.of(
+                        new TranscriptTurn(TurnRole.INTERVIEWER, "Chào bạn, hãy kể về dự án Spring Boot gần nhất?", null),
+                        new TranscriptTurn(TurnRole.CANDIDATE, "Em làm ShopX.", null),
+                        new TranscriptTurn(TurnRole.INTERVIEWER, "Bạn tối ưu truy vấn SQL như thế nào?", null)))
+                .build());
+
+        assertThat(progress.getCurrent()).isEqualTo(2);
+        assertThat(progress.getTotal()).isEqualTo(3);
         assertThat(session.getCurrentQuestionId()).isEqualTo("q2");
     }
 

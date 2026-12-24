@@ -1,5 +1,6 @@
 package resumate.source.Controller;
 
+import resumate.source.Service.AuditService;
 import resumate.source.Service.ProfileService;
 import resumate.source.Service.AccountService;
 import resumate.source.Service.GoogleAccountService;
@@ -40,6 +41,8 @@ class LiveInterviewApiControllerTest {
     @Autowired
     private MockMvc mockMvc;
 
+    @MockitoBean
+    private AuditService auditService;
     @MockitoBean
     private HistoryService historyService;
 

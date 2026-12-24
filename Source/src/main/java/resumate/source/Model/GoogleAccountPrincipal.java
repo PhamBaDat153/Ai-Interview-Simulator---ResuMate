@@ -1,7 +1,6 @@
 package resumate.source.Model;
 
 import lombok.Getter;
-import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.security.oauth2.core.oidc.user.DefaultOidcUser;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 
@@ -14,7 +13,7 @@ public class GoogleAccountPrincipal extends DefaultOidcUser implements AccountPr
     private final Long userId;
 
     public GoogleAccountPrincipal(UserAccount account, OidcUser googleUser) {
-        super(AuthorityUtils.createAuthorityList("ROLE_USER"), googleUser.getIdToken(), googleUser.getUserInfo());
+        super(AccountPrincipal.authorities(account), googleUser.getIdToken(), googleUser.getUserInfo());
         this.userId = account.getId();
     }
 }

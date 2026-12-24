@@ -1,5 +1,7 @@
 package resumate.source.Controller;
 
+import resumate.source.Configuration.Audited;
+import resumate.source.Model.AuditAction;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -11,6 +13,7 @@ import resumate.source.DTO.RegisterRequest;
 import resumate.source.Model.AccountPrincipal;
 import resumate.source.Model.AccountTokenType;
 import resumate.source.Service.AccountService;
+import resumate.source.Service.AuditTrail;
 import resumate.source.Service.GoogleAccountService;
 
 /**
@@ -18,6 +21,8 @@ import resumate.source.Service.GoogleAccountService;
  */
 @Controller
 public class AccountPageController {
+
+    private static final String LOCKED = "Tài khoản đã bị khóa. Hãy liên hệ quản trị viên.";
 
     private final AccountService accountService;
     private final boolean googleEnabled;
@@ -35,6 +40,7 @@ public class AccountPageController {
 
     @GetMapping("/login")
     public String loginPage(@RequestParam(required = false) String error,
+                            @RequestParam(required = false) String locked,
                             @RequestParam(required = false) String google,
                             Model model) {
 
@@ -44,11 +50,14 @@ public class AccountPageController {
 
         if (error != null) {
             model.addAttribute("error", "Email hoặc mật khẩu không đúng");
+        } else if (locked != null) {
+            model.addAttribute("error", LOCKED);
         } else if (google != null) {
             model.addAttribute("error", switch (google) {
                 case GoogleAccountService.EMAIL_TAKEN ->
                         "Email này đã liên kết với một tài khoản Google khác.";
                 case GoogleAccountService.EMAIL_UNVERIFIED -> "Tài khoản Google này chưa xác minh email.";
+                case GoogleAccountService.ACCOUNT_LOCKED -> LOCKED;
                 default -> "Đăng nhập bằng Google không thành công. Vui lòng thử lại.";
             });
         }
@@ -67,10 +76,11 @@ public class AccountPageController {
         return "register";
     }
 
+    @Audited(AuditAction.REGISTER)
     @PostMapping("/register")
     public String register(@ModelAttribute("form") RegisterRequest form, Model model) {
         try {
-            accountService.register(form);
+            AuditTrail.actor(accountService.register(form));
             return "redirect:/check-email";
         } catch (IllegalArgumentException exception) {
             model.addAttribute("error", exception.getMessage());
@@ -94,8 +104,10 @@ public class AccountPageController {
                 "Nhập email bạn đã đăng ký để nhận liên kết xác nhận mới.", "/resend-verification");
     }
 
+    @Audited(AuditAction.RESEND_VERIFICATION)
     @PostMapping("/resend-verification")
     public String resendVerification(@RequestParam String email) {
+        AuditTrail.detail(email);
         accountService.resendVerification(email);
         return "redirect:/check-email";
     }
@@ -106,8 +118,10 @@ public class AccountPageController {
                 "Nhập email của tài khoản để nhận liên kết đặt lại mật khẩu.", "/forgot-password");
     }
 
+    @Audited(AuditAction.FORGOT_PASSWORD)
     @PostMapping("/forgot-password")
     public String forgotPassword(@RequestParam String email) {
+        AuditTrail.detail(email);
         accountService.requestPasswordReset(email);
         return "redirect:/check-email";
     }
@@ -128,10 +142,11 @@ public class AccountPageController {
                 "Bấm nút bên dưới để hoàn tất đăng ký.");
     }
 
+    @Audited(AuditAction.VERIFY_EMAIL)
     @PostMapping("/verify-email")
     public String verifyEmail(@RequestParam String token) {
         try {
-            accountService.verifyEmail(token);
+            AuditTrail.actor(accountService.verifyEmail(token));
             return "redirect:/login?verified";
         } catch (IllegalArgumentException exception) {
             return "invalidLink";
@@ -144,10 +159,11 @@ public class AccountPageController {
                 "Sau khi xác nhận, bạn cần đăng nhập lại bằng mật khẩu mới trên mọi thiết bị.");
     }
 
+    @Audited(AuditAction.CONFIRM_PASSWORD_CHANGE)
     @PostMapping("/confirm-password")
     public String confirmPassword(@RequestParam String token) {
         try {
-            accountService.confirmPasswordChange(token);
+            AuditTrail.actor(accountService.confirmPasswordChange(token));
             return "redirect:/login?passwordChanged";
         } catch (IllegalArgumentException exception) {
             return "invalidLink";
@@ -176,13 +192,14 @@ public class AccountPageController {
         return "resetPassword";
     }
 
+    @Audited(AuditAction.RESET_PASSWORD)
     @PostMapping("/reset-password")
     public String resetPassword(@RequestParam String token,
                                 @RequestParam String password,
                                 @RequestParam String confirmPassword,
                                 Model model) {
         try {
-            accountService.resetPassword(token, password, confirmPassword);
+            AuditTrail.actor(accountService.resetPassword(token, password, confirmPassword));
             return "redirect:/login?passwordChanged";
         } catch (IllegalArgumentException exception) {
             model.addAttribute("error", exception.getMessage());

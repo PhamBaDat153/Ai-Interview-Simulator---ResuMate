@@ -1,5 +1,7 @@
 package resumate.source.Controller;
 
+import resumate.source.Configuration.Audited;
+import resumate.source.Model.AuditAction;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -36,6 +38,7 @@ public class CvEvaluationPageController {
         return "cvEvaluation";
     }
 
+    @Audited(AuditAction.EVALUATE_CV)
     @PostMapping("/cv-evaluation")
     public String evaluate(EvaluationRequest request, Model model) {
         try {

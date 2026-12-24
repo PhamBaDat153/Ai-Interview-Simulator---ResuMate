@@ -1,5 +1,7 @@
 package resumate.source.Controller;
 
+import resumate.source.Configuration.Audited;
+import resumate.source.Model.AuditAction;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
@@ -8,6 +10,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import resumate.source.DTO.InterviewProgress;
 import resumate.source.DTO.LiveRoomState;
 import resumate.source.DTO.LiveTokenResponse;
 import resumate.source.DTO.TranscriptSyncRequest;
@@ -47,6 +50,7 @@ public class LiveInterviewApiController {
     /**
      * Vào phòng (hoặc tải lại trang): trả về transcript, tiến độ và thời gian còn lại.
      */
+    @Audited(AuditAction.ENTER_INTERVIEW)
     @PostMapping("/start")
     public LiveRoomState start(@PathVariable String id, HttpSession httpSession) {
         InterviewSession session = sessionService.getOwned(id, InterviewOwner.current(httpSession));
@@ -54,17 +58,17 @@ public class LiveInterviewApiController {
     }
 
     /**
-     * Trình duyệt gửi transcript định kỳ và khi kết thúc.
+     * Trình duyệt gửi transcript sau mỗi lượt nói, định kỳ và khi kết thúc; nhận lại tiến độ câu hỏi.
      */
     @PostMapping("/transcript")
-    public ResponseEntity<Void> syncTranscript(@PathVariable String id,
-                                               @RequestBody TranscriptSyncRequest request,
-                                               HttpSession httpSession) {
+    public InterviewProgress syncTranscript(@PathVariable String id,
+                                            @RequestBody TranscriptSyncRequest request,
+                                            HttpSession httpSession) {
         InterviewSession session = sessionService.getOwned(id, InterviewOwner.current(httpSession));
-        sessionService.syncTranscript(session, request);
-        return ResponseEntity.noContent().build();
+        return sessionService.syncTranscript(session, request);
     }
 
+    @Audited(AuditAction.FINISH_INTERVIEW)
     @PostMapping("/finish")
     public ResponseEntity<Void> finish(@PathVariable String id, HttpSession httpSession) {
         InterviewSession session = sessionService.getOwned(id, InterviewOwner.current(httpSession));

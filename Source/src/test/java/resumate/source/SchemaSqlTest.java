@@ -31,7 +31,8 @@ class SchemaSqlTest {
         assertThat(jdbc.queryForList("""
                 select lower(table_name) from information_schema.tables
                 where lower(table_schema) = 'public'""", String.class))
-                .containsExactlyInAnyOrder("users", "account_tokens", "interview_records", "cv_evaluation_records");
+                .containsExactlyInAnyOrder("users", "account_tokens", "interview_records", "cv_evaluation_records",
+                        "roles", "user_roles", "audit_logs");
     }
 
     static class SchemaFromFile implements ApplicationContextInitializer<ConfigurableApplicationContext> {

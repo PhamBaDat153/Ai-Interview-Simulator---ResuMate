@@ -1,5 +1,7 @@
 package resumate.source.Controller;
 
+import resumate.source.Configuration.Audited;
+import resumate.source.Model.AuditAction;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -35,6 +37,7 @@ public class HistoryPageController {
         return "history";
     }
 
+    @Audited(AuditAction.VIEW_EVALUATION)
     @GetMapping("/cv/{id}")
     public String evaluation(@PathVariable String id, Model model) {
         CvEvaluationRecord record = historyService.findEvaluation(id, userId()).orElse(null);
@@ -49,12 +52,14 @@ public class HistoryPageController {
         return "evaluationResult";
     }
 
+    @Audited(AuditAction.DELETE_INTERVIEW)
     @PostMapping("/interviews/{id}/delete")
     public String deleteInterview(@PathVariable String id) {
         historyService.deleteInterview(id, userId());
         return "redirect:/profile/history";
     }
 
+    @Audited(AuditAction.DELETE_EVALUATION)
     @PostMapping("/cv/{id}/delete")
     public String deleteEvaluation(@PathVariable String id) {
         historyService.deleteEvaluation(id, userId());

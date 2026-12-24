@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Người dùng | ResuMate')}"></head>
+<body>
+
+<header th:replace="~{fragments/navbar :: navbar('account')}"></header>
+
+<main class="shell account admin">
+    <aside th:replace="~{fragments/admin :: sidebar('users')}"></aside>
+
+    <div class="account-content">
+    <a class="back-link" th:href="@{/admin/users}">Danh sách người dùng</a>
+    <div th:replace="~{fragments/admin :: heading(${user.displayName})}"></div>
+
+    <section class="panel">
+        <h2>Thông tin</h2>
+        <dl class="facts">
+            <div><dt>Email</dt><dd th:text="${user.email}">an@example.com</dd></div>
+            <div><dt>Xác nhận email</dt><dd th:text="${user.emailVerified} ? 'Đã xác nhận' : 'Chưa xác nhận'">Đã xác nhận</dd></div>
+            <div><dt>Cách đăng nhập</dt><dd th:text="${user.hasPassword and user.hasGoogle} ? 'Mật khẩu, Google' : (${user.hasGoogle} ? 'Google' : 'Mật khẩu')">Mật khẩu</dd></div>
+            <div><dt>Số điện thoại</dt><dd th:text="${user.phone ?: 'Chưa có'}">Chưa có</dd></div>
+            <div><dt>Vị trí mong muốn</dt><dd th:text="${user.desiredPosition ?: 'Chưa có'}">Chưa có</dd></div>
+            <div><dt>CV mặc định</dt><dd th:text="${user.hasCv} ? 'Đã lưu' : 'Chưa có'">Chưa có</dd></div>
+            <div><dt>Lịch sử</dt><dd th:text="${interviewCount + ' buổi phỏng vấn, ' + evaluationCount + ' lần đánh giá CV'}">0</dd></div>
+            <div><dt>Ngày tạo</dt><dd th:text="${user.createdText}">01/01/2027</dd></div>
+        </dl>
+    </section>
+
+    <section class="panel">
+        <h2>Quyền và trạng thái</h2>
+        <div class="filters">
+            <div><span class="label">Quyền</span><form th:replace="~{fragments/admin :: roleSelect(${user}, false)}"></form></div>
+            <div><span class="label">Trạng thái</span><form th:replace="~{fragments/admin :: statusSelect(${user}, false)}"></form></div>
+            <form th:unless="${self}" method="post" th:action="@{/admin/users/{id}/delete(id=${user.id})}" onsubmit="return confirm('Xóa tài khoản cùng lịch sử, ảnh và CV? Không thể khôi phục.')">
+                <button class="button button-danger" type="submit">Xóa tài khoản</button>
+            </form>
+        </div>
+        <p class="muted count" th:if="${self}">Đây là tài khoản của bạn, nên không thể tự khóa, gỡ quyền hoặc xóa.</p>
+        <p class="muted count" th:unless="${self}">Đổi quyền hoặc khóa tài khoản sẽ đăng xuất người này khỏi mọi thiết bị.</p>
+    </section>
+
+    <section class="panel">
+        <div class="panel-head"><h2>Thao tác gần đây</h2><a th:href="@{${auditUrl}}">Xem trong nhật ký</a></div>
+        <div th:replace="~{fragments/admin :: latest(${latest}, false)}"></div>
+    </section>
+    </div>
+</main>
+<script type="module" th:src="@{/js/admin-users.js}"></script>
+</body>
+</html>

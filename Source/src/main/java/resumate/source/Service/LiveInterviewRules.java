@@ -54,11 +54,6 @@ public final class LiveInterviewRules {
         }
     }
 
-    public static boolean isPlannedQuestion(InterviewSession session, String questionId) {
-        return questionId != null && session.getPlan().getQuestions().stream()
-                .anyMatch(question -> question.getId().equals(questionId));
-    }
-
     public static InterviewProgress progress(InterviewSession session) {
         List<PlannedQuestion> questions = session.getPlan().getQuestions();
         int current = 0;

@@ -2,17 +2,24 @@ package resumate.source.Model;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToMany;
 import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import org.hibernate.annotations.BatchSize;
 import org.hibernate.annotations.ColumnDefault;
 
 import java.time.Instant;
+import java.util.HashSet;
+import java.util.Set;
 
 /**
  * Tài khoản người dùng: đăng ký bằng email + mật khẩu, hoặc đăng nhập bằng Google.
@@ -47,6 +54,19 @@ public class UserAccount {
     @ColumnDefault("false")
     private boolean emailVerified;
 
+    // Quản trị viên khóa tài khoản thì không đăng nhập được bằng cách nào.
+    @Column(nullable = false)
+    @ColumnDefault("false")
+    private boolean locked;
+
+    // Cần ở mọi trang (menu, phân quyền) nên tải cùng tài khoản.
+    @ManyToMany(fetch = FetchType.EAGER)
+    @JoinTable(name = "user_roles",
+            joinColumns = @JoinColumn(name = "user_id"),
+            inverseJoinColumns = @JoinColumn(name = "role_id"))
+    @BatchSize(size = 50)
+    private Set<Role> roles = new HashSet<>();
+
     @Column(length = 20)
     private String phone;
 
@@ -68,4 +88,8 @@ public class UserAccount {
 
     @Column(nullable = false)
     private Instant createdAt;
+
+    public boolean isAdmin() {
+        return roles.stream().anyMatch(role -> role.getName() == RoleName.ADMIN);
+    }
 }

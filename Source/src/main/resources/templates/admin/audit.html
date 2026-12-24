@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Nhật ký thao tác | ResuMate')}"></head>
+<body>
+
+<header th:replace="~{fragments/navbar :: navbar('account')}"></header>
+
+<main class="shell account admin">
+    <aside th:replace="~{fragments/admin :: sidebar('audit')}"></aside>
+
+    <div class="account-content">
+    <div th:replace="~{fragments/admin :: heading('Nhật ký thao tác')}"></div>
+
+    <section class="panel">
+        <form class="filters" method="get" th:action="@{/admin/audit}">
+            <div class="filter-wide"><label class="label" for="user">Email</label><input id="user" name="user" type="text" th:value="${filter.user}"></div>
+            <div class="filter-wide"><label class="label" for="action">Thao tác</label>
+                <select id="action" name="action"><option value="">Tất cả</option><option th:each="a : ${actions}" th:value="${a}" th:text="${a.label}" th:selected="${a == filter.action}">Đăng nhập</option></select></div>
+            <div class="filters">
+            <div><label class="label" for="day">Ngày</label><input id="day" name="day" type="date" th:value="${filter.day}"></div>
+            <div><label class="label" for="hour">Giờ</label>
+                <select id="hour" name="hour"><option value="">Cả ngày</option><option th:each="h : ${#numbers.sequence(0, 23)}" th:value="${h}" th:text="${h}" th:selected="${h == filter.hour}">0</option></select></div>
+            <div><label class="label" for="minute">Phút</label>
+                <select id="minute" name="minute"><option value="">Cả giờ</option><option th:each="m : ${#numbers.sequence(0, 59)}" th:value="${m}" th:text="${m}" th:selected="${m == filter.minute}">0</option></select></div>
+            <button class="button button-primary" type="submit">Lọc</button>
+            </div>
+        </form>
+    </section>
+
+    <section class="panel">
+        <div class="panel-head">
+            <h2 th:text="${audit.chartTitle}">Số thao tác theo ngày</h2>
+            <a th:if="${filter.minute != null}" th:href="@{${filter.at(filter.day, filter.hour, null).url()}}">Xem cả giờ</a>
+            <a th:if="${filter.hour != null and filter.minute == null}" th:href="@{${filter.at(filter.day, null, null).url()}}">Xem cả ngày</a>
+            <a th:if="${filter.day != null and filter.hour == null}" th:href="@{${filter.at(null, null, null).url()}}">Xem 14 ngày</a>
+        </div>
+        <div th:replace="~{fragments/admin :: chart(${audit.buckets})}"></div>
+        <p class="muted count" th:if="${filter.minute == null}">Bấm vào một cột để xem chi tiết hơn.</p>
+    </section>
+
+    <section class="panel">
+        <h2 th:text="${audit.total + ' thao tác'}">0 thao tác</h2>
+        <div class="table-wrap" th:unless="${#lists.isEmpty(audit.items)}">
+            <table class="table">
+                <thead><tr><th>Giờ:phút:giây</th><th>Người dùng</th><th>Thao tác</th><th>Chi tiết</th><th>Địa chỉ IP</th><th>Kết quả</th></tr></thead>
+                <tbody>
+                <th:block th:each="item, row : ${audit.items}">
+                    <tr class="table-group" th:if="${row.first or audit.items[row.index - 1].hourText != item.hourText}">
+                        <th colspan="6" scope="rowgroup" th:text="${item.hourText}">01/01/2027, 10 giờ</th>
+                    </tr>
+                    <tr>
+                        <td class="nowrap" th:text="${item.timeText}">10:00:00</td>
+                        <td><a th:if="${item.userId}" th:href="@{/admin/users/{id}(id=${item.userId})}" th:text="${item.userEmail ?: 'Đã xóa'}">an@example.com</a><span class="muted" th:unless="${item.userId}">Khách</span></td>
+                        <td th:text="${item.action}">Đăng nhập</td>
+                        <td class="muted" th:text="${item.detail}"></td>
+                        <td class="nowrap" th:text="${item.ipAddress}">127.0.0.1</td>
+                        <td><span th:replace="~{fragments/admin :: result(${item.success})}"></span></td>
+                    </tr>
+                </th:block>
+                </tbody>
+            </table>
+        </div>
+        <p class="muted" th:if="${#lists.isEmpty(audit.items)}">Không có thao tác nào trong khoảng này.</p>
+        <nav class="pager" th:if="${audit.totalPages > 1}" aria-label="Phân trang">
+            <a class="button" th:if="${audit.page > 0}" th:href="@{${filter.url(audit.page - 1)}}">Trước</a>
+            <span th:text="${'Trang ' + (audit.page + 1) + '/' + audit.totalPages}">Trang 1/2</span>
+            <a class="button" th:if="${audit.page + 1 < audit.totalPages}" th:href="@{${filter.url(audit.page + 1)}}">Sau</a>
+        </nav>
+    </section>
+    </div>
+</main>
+</body>
+</html>

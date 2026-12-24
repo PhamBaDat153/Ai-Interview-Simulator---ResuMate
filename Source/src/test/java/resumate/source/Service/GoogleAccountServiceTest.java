@@ -1,10 +1,14 @@
 package resumate.source.Service;
 
 import resumate.source.Repository.AccountTokenRepository;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
+import resumate.source.Model.Role;
+import resumate.source.Model.RoleName;
 import resumate.source.Model.UserAccount;
+import resumate.source.Repository.RoleRepository;
 import resumate.source.Repository.UserAccountRepository;
 
 import java.util.Optional;
@@ -21,7 +25,13 @@ class GoogleAccountServiceTest {
 
     private final UserAccountRepository users = mock(UserAccountRepository.class);
     private final AccountTokenRepository tokens = mock(AccountTokenRepository.class);
-    private final GoogleAccountService service = new GoogleAccountService(users, tokens);
+    private final RoleRepository roles = mock(RoleRepository.class);
+    private final GoogleAccountService service = new GoogleAccountService(users, tokens, roles);
+
+    @BeforeEach
+    void userRoleExists() {
+        when(roles.findByName(RoleName.USER)).thenReturn(Optional.of(new Role(RoleName.USER)));
+    }
 
     private OidcUser googleUser(Boolean emailVerified) {
         OidcUser user = mock(OidcUser.class);
@@ -42,6 +52,18 @@ class GoogleAccountServiceTest {
         assertThat(account.getDisplayName()).isEqualTo("Nguyễn An");
         assertThat(account.getGoogleSubject()).isEqualTo("sub-1");
         assertThat(account.getPasswordHash()).isNull();
+        assertThat(account.getRoles()).extracting(Role::getName).containsExactly(RoleName.USER);
+    }
+
+    @Test
+    void lockedAccountCannotLogInWithGoogle() {
+        UserAccount locked = new UserAccount();
+        locked.setLocked(true);
+        when(users.findByGoogleSubject("sub-1")).thenReturn(Optional.of(locked));
+
+        assertThatThrownBy(() -> service.findOrCreate(googleUser(true)))
+                .isInstanceOfSatisfying(OAuth2AuthenticationException.class, exception ->
+                        assertThat(exception.getError().getErrorCode()).isEqualTo(GoogleAccountService.ACCOUNT_LOCKED));
     }
 
     @Test

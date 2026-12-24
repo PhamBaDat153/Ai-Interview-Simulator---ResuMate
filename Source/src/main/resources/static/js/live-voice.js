@@ -157,6 +157,14 @@ function setButtonLabel(button, text) {
     button.querySelector('[data-label]').textContent = text;
 }
 
+// Tiến độ chỉ tiến, không lùi: AI có thể báo muộn hơn máy chủ.
+function advanceTo(index) {
+    const next = Math.min(index, questionIds.length - 1);
+    if (next <= questionIds.indexOf(state.currentQuestionId)) return;
+    state.currentQuestionId = questionIds[next];
+    updateProgress();
+}
+
 function updateProgress() {
     const index = questionIds.indexOf(state.currentQuestionId);
     ui.progress.textContent = `Câu ${index + 1}/${questionIds.length}`;
@@ -223,12 +231,22 @@ function transcriptPayload() {
     };
 }
 
-async function flushTranscript(force = false) {
+// Gửi lần lượt để bản transcript cũ không tới sau và ghi đè bản mới.
+let flushQueue = Promise.resolve();
+
+function flushTranscript(force = false) {
+    flushQueue = flushQueue.then(() => sendTranscript(force));
+    return flushQueue;
+}
+
+async function sendTranscript(force) {
     if (!state.dirty && !force) return;
     state.dirty = false;
 
     try {
-        await post('/transcript', transcriptPayload());
+        // Máy chủ nhận ra câu đang hỏi từ lời thoại, phòng khi AI quên gọi mark_question.
+        const progress = await post('/transcript', transcriptPayload());
+        advanceTo(questionIds.indexOf(progress?.currentQuestionId));
     } catch {
         // Lần gửi sau sẽ thử lại.
         state.dirty = true;
@@ -514,6 +532,11 @@ function handleMessage(message) {
     if (content.turnComplete) {
         state.startNewInterviewerTurn = true;
     }
+
+    // Người phỏng vấn vừa nói xong: đồng bộ ngay để cập nhật số câu.
+    if (content.generationComplete || content.turnComplete || content.interrupted) {
+        flushTranscript();
+    }
 }
 
 function handleToolCall(toolCall) {
@@ -526,10 +549,8 @@ function handleToolCall(toolCall) {
 
         if (call.name === 'mark_question') {
             if (questionIds.includes(args.questionId)) {
-                if (args.status === 'ASKED') {
-                    state.currentQuestionId = args.questionId;
-                    updateProgress();
-                }
+                // COMPLETED nghĩa là sắp sang câu tiếp theo.
+                advanceTo(questionIds.indexOf(args.questionId) + (args.status === 'COMPLETED' ? 1 : 0));
                 state.dirty = true;
             } else {
                 response = { ok: false, error: 'unknown questionId' };

@@ -1,12 +1,14 @@
 package resumate.source.Service;
 
 import org.springframework.stereotype.Service;
+import resumate.source.DTO.InterviewProgress;
 import resumate.source.DTO.LiveRoomState;
 import resumate.source.DTO.TranscriptSyncRequest;
 import resumate.source.Model.InterviewNotFoundException;
 import resumate.source.Model.InterviewOwner;
 import resumate.source.Model.InterviewSession;
 import resumate.source.Model.InterviewStatus;
+import resumate.source.Model.PlannedQuestion;
 import resumate.source.Model.TranscriptTurn;
 import resumate.source.Repository.InterviewSessionRepository;
 
@@ -98,9 +100,9 @@ public class LiveInterviewSessionService {
     }
 
     /**
-     * Thay transcript đã lưu bằng bản trình duyệt gửi lên.
+     * Thay transcript đã lưu bằng bản trình duyệt gửi lên, rồi trả về tiến độ mới nhất.
      */
-    public void syncTranscript(InterviewSession session, TranscriptSyncRequest request) {
+    public InterviewProgress syncTranscript(InterviewSession session, TranscriptSyncRequest request) {
 
         if (request == null || request.getTurns() == null) {
             throw new IllegalArgumentException("Transcript không được để trống");
@@ -135,12 +137,25 @@ public class LiveInterviewSessionService {
 
             session.setTranscript(turns);
 
-            if (LiveInterviewRules.isPlannedQuestion(session, request.getCurrentQuestionId())) {
-                session.setCurrentQuestionId(request.getCurrentQuestionId());
-            }
+            updateCurrentQuestion(session, request.getCurrentQuestionId());
 
             // Transcript cuối có thể tới sau khi buổi phỏng vấn đã hết giờ (buổi chưa kết thúc thì bỏ qua).
             historyService.saveInterview(session);
+            return LiveInterviewRules.progress(session);
+        }
+    }
+
+    /**
+     * Lấy câu xa nhất giữa câu đã lưu, câu AI báo qua mark_question và câu nhận ra từ lời thoại.
+     */
+    private void updateCurrentQuestion(InterviewSession session, String reportedQuestionId) {
+        List<String> ids = session.getPlan().getQuestions().stream().map(PlannedQuestion::getId).toList();
+        int known = Math.max(ids.indexOf(session.getCurrentQuestionId()), ids.indexOf(reportedQuestionId));
+        int current = QuestionTracker.currentIndex(
+                session.getPlan().getQuestions(), session.getTranscript(), known);
+
+        if (current >= 0) {
+            session.setCurrentQuestionId(ids.get(current));
         }
     }
 }

@@ -21,6 +21,7 @@
                 </summary>
                 <div class="account-menu-list">
                     <p><strong th:text="${account.displayName}">Nguyễn An</strong><small th:text="${account.email}">an@example.com</small></p>
+                    <a th:if="${account.admin}" th:href="@{/admin}">Trang quản trị</a>
                     <a th:href="@{/profile}">Thông tin tài khoản</a>
                     <a th:href="@{/profile/history}">Lịch sử</a>
                     <a th:href="@{/profile/password}">Mật khẩu</a>

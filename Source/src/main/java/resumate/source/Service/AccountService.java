@@ -15,8 +15,10 @@ import resumate.source.Model.AccountPrincipal;
 import resumate.source.Model.AccountToken;
 import resumate.source.Model.AccountTokenType;
 import resumate.source.Model.LocalAccountPrincipal;
+import resumate.source.Model.RoleName;
 import resumate.source.Model.UserAccount;
 import resumate.source.Repository.AccountTokenRepository;
+import resumate.source.Repository.RoleRepository;
 import resumate.source.Repository.UserAccountRepository;
 
 import java.nio.charset.StandardCharsets;
@@ -50,17 +52,20 @@ public class AccountService implements UserDetailsService {
 
     private final UserAccountRepository users;
     private final AccountTokenRepository tokens;
+    private final RoleRepository roles;
     private final AccountMailService mailService;
     private final PasswordEncoder passwordEncoder;
     private final SessionRegistry sessionRegistry;
 
     public AccountService(UserAccountRepository users,
                           AccountTokenRepository tokens,
+                          RoleRepository roles,
                           AccountMailService mailService,
                           PasswordEncoder passwordEncoder,
                           SessionRegistry sessionRegistry) {
         this.users = users;
         this.tokens = tokens;
+        this.roles = roles;
         this.mailService = mailService;
         this.passwordEncoder = passwordEncoder;
         this.sessionRegistry = sessionRegistry;
@@ -91,6 +96,7 @@ public class AccountService implements UserDetailsService {
         account.setDisplayName(name);
         account.setEmail(email);
         account.setPasswordHash(passwordEncoder.encode(password));
+        account.getRoles().add(roles.findByName(RoleName.USER).orElseThrow());
         account.setCreatedAt(Instant.now());
 
         try {
@@ -114,8 +120,10 @@ public class AccountService implements UserDetailsService {
     }
 
     @Transactional
-    public void verifyEmail(String token) {
-        use(token, AccountTokenType.VERIFY_EMAIL).getUser().setEmailVerified(true);
+    public UserAccount verifyEmail(String token) {
+        UserAccount account = use(token, AccountTokenType.VERIFY_EMAIL).getUser();
+        account.setEmailVerified(true);
+        return account;
     }
 
     // ===================== Mật khẩu =====================
@@ -130,13 +138,14 @@ public class AccountService implements UserDetailsService {
     }
 
     @Transactional
-    public void resetPassword(String token, String password, String confirmPassword) {
+    public UserAccount resetPassword(String token, String password, String confirmPassword) {
         requireValidPassword(password, confirmPassword);
 
         UserAccount account = use(token, AccountTokenType.RESET_PASSWORD).getUser();
         // Bấm được liên kết trong email tức là người dùng sở hữu email này.
         account.setEmailVerified(true);
         replacePassword(account, passwordEncoder.encode(password));
+        return account;
     }
 
     /**
@@ -153,19 +162,27 @@ public class AccountService implements UserDetailsService {
     }
 
     @Transactional
-    public void confirmPasswordChange(String token) {
+    public UserAccount confirmPasswordChange(String token) {
         AccountToken used = use(token, AccountTokenType.CHANGE_PASSWORD);
         replacePassword(used.getUser(), used.getNewPasswordHash());
+        return used.getUser();
     }
 
     private void replacePassword(UserAccount account, String passwordHash) {
         account.setPasswordHash(passwordHash);
         // Các liên kết còn lại và mọi phiên đăng nhập cũ đều hết hiệu lực.
         tokens.removeAllOf(account.getId());
+        endSessions(account.getId());
+    }
+
+    /**
+     * Đăng xuất người dùng khỏi mọi thiết bị.
+     */
+    public void endSessions(Long userId) {
         sessionRegistry.getAllPrincipals().stream()
                 .flatMap(principal -> sessionRegistry.getAllSessions(principal, false).stream())
                 .filter(session -> session.getPrincipal() instanceof AccountPrincipal user
-                        && user.getUserId().equals(account.getId()))
+                        && user.getUserId().equals(userId))
                 .forEach(SessionInformation::expireNow);
     }
 

@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- Thanh bên của trang quản trị; trên điện thoại chuyển thành hàng ngang phía trên. -->
+<aside th:fragment="sidebar(active)" class="panel admin-side">
+    <p>Quản trị</p>
+    <nav class="account-tabs" aria-label="Quản trị">
+        <a th:href="@{/admin}" th:attr="aria-current=${active == 'overview'} ? 'page' : null"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M12 20V4M20 20v-7"/></svg>Tổng quan</a>
+        <a th:href="@{/admin/users}" th:attr="aria-current=${active == 'users'} ? 'page' : null"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20.500c1-4 4-6 8-6s7 2 8 6"/></svg>Người dùng</a>
+        <a th:href="@{/admin/audit}" th:attr="aria-current=${active == 'audit'} ? 'page' : null"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3.500 2"/></svg>Nhật ký</a>
+    </nav>
+</aside>
+
+<!-- Tiêu đề và thông báo của trang quản trị. -->
+<div th:fragment="heading(title)" class="admin-heading">
+    <h1 th:text="${title}">Quản trị</h1>
+    <p class="alert" th:if="${error}" th:text="${error}" role="alert"></p>
+    <p class="notice" th:if="${notice}" th:text="${notice}" role="status"></p>
+</div>
+
+<!-- Đổi quyền và trạng thái: chọn xong thì hỏi lại rồi gửi (xem js/admin-users.js).
+     inList: sau khi đổi thì quay lại danh sách với đúng bộ lọc đang xem. -->
+<form th:fragment="roleSelect(user, inList)" method="post" th:action="@{/admin/users/{id}/grant-admin(id=${user.id})}">
+    <th:block th:if="${inList}"><th:block th:replace="~{:: listState}"></th:block></th:block>
+    <select data-confirm-select th:aria-label="${'Quyền của ' + user.email}" th:disabled="${user.id == account.id}">
+        <option th:value="@{/admin/users/{id}/revoke-admin(id=${user.id})}" th:selected="${!user.admin}"
+                th:data-confirm="${'Gỡ quyền admin của ' + user.email + '?'}">User</option>
+        <option th:value="@{/admin/users/{id}/grant-admin(id=${user.id})}" th:selected="${user.admin}"
+                th:data-confirm="${'Cấp quyền admin cho ' + user.email + '? Người này sẽ quản lý được mọi tài khoản.'}">Admin</option>
+    </select>
+</form>
+
+<form th:fragment="statusSelect(user, inList)" method="post" th:action="@{/admin/users/{id}/lock(id=${user.id})}">
+    <th:block th:if="${inList}"><th:block th:replace="~{:: listState}"></th:block></th:block>
+    <select data-confirm-select th:aria-label="${'Trạng thái của ' + user.email}" th:disabled="${user.id == account.id}">
+        <option th:value="@{/admin/users/{id}/unlock(id=${user.id})}" th:selected="${!user.locked}"
+                th:data-confirm="${'Mở khóa ' + user.email + '?'}">Hoạt động</option>
+        <option th:value="@{/admin/users/{id}/lock(id=${user.id})}" th:selected="${user.locked}"
+                th:data-confirm="${'Khóa ' + user.email + '? Người này sẽ bị đăng xuất ngay.'}">Đã khóa</option>
+    </select>
+</form>
+
+<th:block th:fragment="listState">
+    <input type="hidden" name="text" th:value="${text}">
+    <input type="hidden" name="filter" th:value="${filter}">
+    <input type="hidden" name="page" th:value="${users.number}">
+</th:block>
+
+<!-- Biểu đồ cột số thao tác. Mỗi cột là một liên kết tới khoảng thời gian đó. -->
+<div th:fragment="chart(buckets)" class="chart" th:classappend="${buckets.size() > 24} ? 'is-dense'">
+    <a th:each="b : ${buckets}" class="chart-bar" th:href="@{${b.url}}"
+       th:classappend="${b.selected} ? 'is-selected'"
+       th:attr="aria-label=${b.title + ': ' + b.count + ' thao tác'},data-tip=${b.title + ': ' + b.count},aria-current=${b.selected} ? 'true' : null">
+        <span class="chart-plot"><i th:style="${'height:' + b.percent + '%'}"></i></span>
+        <small th:text="${b.label}">0</small>
+    </a>
+</div>
+
+<!-- Danh sách thao tác ngắn, dùng ở trang tổng quan và trang chi tiết người dùng. -->
+<div th:fragment="latest(items, showUser)" class="table-wrap">
+    <table class="table" th:unless="${#lists.isEmpty(items)}">
+        <thead><tr><th>Thời gian</th><th th:if="${showUser}">Người dùng</th><th>Thao tác</th><th>Chi tiết</th><th>Kết quả</th></tr></thead>
+        <tbody>
+        <tr th:each="item : ${items}">
+            <td class="nowrap" th:text="${item.dateTimeText}">10:00 ngày 01/01/2027</td>
+            <td th:if="${showUser}" th:text="${item.userEmail ?: 'Khách'}">an@example.com</td>
+            <td th:text="${item.action}">Đăng nhập</td>
+            <td class="muted" th:text="${item.detail}"></td>
+            <td><span th:replace="~{:: result(${item.success})}"></span></td>
+        </tr>
+        </tbody>
+    </table>
+    <p class="muted" th:if="${#lists.isEmpty(items)}">Chưa có thao tác nào.</p>
+</div>
+
+<span th:fragment="result(success)" class="tag" th:classappend="${success} ? '' : 'is-bad'" th:text="${success} ? 'Thành công' : 'Thất bại'">Thành công</span>
+
+</body>
+</html>

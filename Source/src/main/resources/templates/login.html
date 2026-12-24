@@ -15,7 +15,7 @@
     <p class="alert" th:if="${param.unverified}" role="alert">Email chưa được xác nhận. Hãy bấm liên kết trong email, hoặc <a th:href="@{/resend-verification}">gửi lại email xác nhận</a>.</p>
     <p class="notice" th:if="${param.verified}" role="status">Đã xác nhận email. Hãy đăng nhập để tiếp tục.</p>
     <p class="notice" th:if="${param.passwordChanged}" role="status">Đã đổi mật khẩu. Hãy đăng nhập bằng mật khẩu mới.</p>
-    <p class="notice" th:if="${param.expired}" role="status">Phiên đăng nhập đã kết thúc vì mật khẩu vừa được đổi. Hãy đăng nhập lại.</p>
+    <p class="notice" th:if="${param.expired}" role="status">Phiên đăng nhập đã kết thúc vì mật khẩu, quyền hoặc trạng thái của tài khoản vừa thay đổi. Hãy đăng nhập lại.</p>
 
     <section class="panel">
         <form class="fields" method="post" th:action="@{/login}">

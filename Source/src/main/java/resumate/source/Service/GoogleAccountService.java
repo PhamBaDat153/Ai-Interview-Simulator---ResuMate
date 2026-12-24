@@ -7,8 +7,10 @@ import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import org.springframework.stereotype.Service;
 import resumate.source.Model.GoogleAccountPrincipal;
+import resumate.source.Model.RoleName;
 import resumate.source.Model.UserAccount;
 import resumate.source.Repository.AccountTokenRepository;
+import resumate.source.Repository.RoleRepository;
 import resumate.source.Repository.UserAccountRepository;
 
 import java.time.Instant;
@@ -22,14 +24,17 @@ public class GoogleAccountService implements OAuth2UserService<OidcUserRequest, 
 
     public static final String EMAIL_TAKEN = "email_taken";
     public static final String EMAIL_UNVERIFIED = "email_unverified";
+    public static final String ACCOUNT_LOCKED = "account_locked";
 
     private final OidcUserService googleUsers = new OidcUserService();
     private final UserAccountRepository users;
     private final AccountTokenRepository tokens;
+    private final RoleRepository roles;
 
-    public GoogleAccountService(UserAccountRepository users, AccountTokenRepository tokens) {
+    public GoogleAccountService(UserAccountRepository users, AccountTokenRepository tokens, RoleRepository roles) {
         this.users = users;
         this.tokens = tokens;
+        this.roles = roles;
     }
 
     @Override
@@ -39,8 +44,14 @@ public class GoogleAccountService implements OAuth2UserService<OidcUserRequest, 
     }
 
     UserAccount findOrCreate(OidcUser googleUser) {
-        return users.findByGoogleSubject(googleUser.getSubject())
+        UserAccount account = users.findByGoogleSubject(googleUser.getSubject())
                 .orElseGet(() -> linkOrCreate(googleUser));
+
+        if (account.isLocked()) {
+            throw new OAuth2AuthenticationException(ACCOUNT_LOCKED);
+        }
+
+        return account;
     }
 
     private UserAccount linkOrCreate(OidcUser googleUser) {
@@ -64,6 +75,7 @@ public class GoogleAccountService implements OAuth2UserService<OidcUserRequest, 
                 tokens.removeAllOf(account.getId());
             } else {
                 account.setCreatedAt(Instant.now());
+                account.getRoles().add(roles.findByName(RoleName.USER).orElseThrow());
             }
 
             account.setEmail(email);

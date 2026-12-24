@@ -1,6 +1,8 @@
 package resumate.source.Repository;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.transaction.annotation.Transactional;
 import resumate.source.DTO.InterviewHistoryItem;
 import resumate.source.Model.InterviewRecord;
@@ -13,6 +15,13 @@ public interface InterviewRecordRepository extends JpaRepository<InterviewRecord
     List<InterviewHistoryItem> findByUserIdOrderByCreatedAtDesc(Long userId);
 
     Optional<InterviewRecord> findByIdAndUserId(String id, Long userId);
+
+    long countByUserId(Long userId);
+
+    @Transactional
+    @Modifying
+    @Query("delete from InterviewRecord r where r.user.id = :userId")
+    int removeAllOf(Long userId);
 
     @Transactional
     long deleteByIdAndUserId(String id, Long userId);

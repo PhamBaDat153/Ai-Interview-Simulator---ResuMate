@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Người dùng | ResuMate')}"></head>
+<body>
+
+<header th:replace="~{fragments/navbar :: navbar('account')}"></header>
+
+<main class="shell account admin">
+    <aside th:replace="~{fragments/admin :: sidebar('users')}"></aside>
+
+    <div class="account-content">
+    <div th:replace="~{fragments/admin :: heading('Người dùng')}"></div>
+
+    <section class="panel">
+        <form class="filters" method="get" th:action="@{/admin/users}">
+            <div class="filter-wide"><label class="label" for="text">Tên hoặc email</label><input id="text" name="text" type="text" th:value="${text}"></div>
+            <div><label class="label" for="filter">Trạng thái</label>
+                <select id="filter" name="filter"><option th:each="f : ${filters}" th:value="${f}" th:text="${f.label}" th:selected="${f == filter}">Tất cả</option></select></div>
+            <button class="button button-primary" type="submit">Tìm</button>
+        </form>
+
+        <p class="muted count" th:text="${users.totalElements + ' tài khoản'}">0 tài khoản</p>
+        <div class="table-wrap" th:unless="${users.empty}">
+            <table class="table table-users">
+                <thead><tr><th>Người dùng</th><th>Quyền</th><th>Trạng thái</th><th><span class="visually-hidden">Chi tiết</span></th></tr></thead>
+                <tbody>
+                <tr th:each="user : ${users}">
+                    <td><strong th:text="${user.displayName}">An</strong>
+                        <small th:text="${user.email}">an@example.com</small>
+                        <span class="tag is-warn" th:unless="${user.emailVerified}">Chưa xác nhận email</span></td>
+                    <td><form th:replace="~{fragments/admin :: roleSelect(${user}, true)}"></form></td>
+                    <td><form th:replace="~{fragments/admin :: statusSelect(${user}, true)}"></form></td>
+                    <td class="nowrap"><a th:href="@{/admin/users/{id}(id=${user.id})}" th:aria-label="${'Xem chi tiết ' + user.email}">Xem chi tiết</a></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <nav class="pager" th:if="${users.totalPages > 1}" aria-label="Phân trang">
+            <a class="button" th:if="${users.number > 0}" th:href="@{/admin/users(text=${text},filter=${filter},page=${users.number - 1})}">Trước</a>
+            <span th:text="${'Trang ' + (users.number + 1) + '/' + users.totalPages}">Trang 1/2</span>
+            <a class="button" th:if="${users.number + 1 < users.totalPages}" th:href="@{/admin/users(text=${text},filter=${filter},page=${users.number + 1})}">Sau</a>
+        </nav>
+    </section>
+    </div>
+</main>
+<script type="module" th:src="@{/js/admin-users.js}"></script>
+</body>
+</html>

@@ -44,7 +44,13 @@
                 <p class="tile-name"><strong>Người phỏng vấn</strong><span data-interviewer-state role="status">Đang chờ bạn</span></p>
             </article>
             <article class="tile" data-self aria-label="Bạn">
-                <div class="face face-me" aria-hidden="true"><svg viewBox="0 0 100 100"><circle cx="50" cy="39" r="17"/><path d="M14 100c0-22 16-36 36-36s36 14 36 36Z"/></svg></div>
+                <!-- Ảnh tài khoản; chưa có ảnh thì chữ cái đầu tên, khách thì hình người. Ảnh Google mặc định chỉ 96px nên xin bản lớn hơn. -->
+                <div class="face face-me" aria-hidden="true">
+                    <svg th:if="${account == null}" viewBox="0 0 100 100"><circle cx="50" cy="39" r="17"/><path d="M14 100c0-22 16-36 36-36s36 14 36 36Z"/></svg>
+                    <span th:if="${account != null}" th:text="${#strings.toUpperCase(#strings.substring(account.displayName, 0, 1))}">A</span>
+                    <img th:if="${account != null and account.avatarUrl != null}" th:src="${#strings.replace(account.avatarUrl, '=s96-c', '=s384-c')}"
+                         alt="" referrerpolicy="no-referrer" onerror="this.remove()">
+                </div>
                 <p class="tile-name"><span class="bars" aria-hidden="true"><i></i><i></i><i></i></span><strong>Bạn</strong><span data-self-state>Chưa vào phòng</span></p>
             </article>
         </div>

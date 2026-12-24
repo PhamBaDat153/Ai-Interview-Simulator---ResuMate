@@ -4,6 +4,7 @@
 -- khi bạn muốn tạo bảng bằng tay. Cách chạy:
 --   mysql -u root -p --default-character-set=utf8mb4 -e "source database/schema.sql"
 --
+-- Tạo tài khoản quản trị: xem database/admin.sql.
 -- SchemaSqlTest kiểm tra file này khớp với các entity trong resumate.source.Model.
 
 CREATE DATABASE IF NOT EXISTS resumate CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
@@ -17,6 +18,7 @@ CREATE TABLE IF NOT EXISTS users (
     password_hash    VARCHAR(255),                          -- NULL nếu chỉ đăng nhập bằng Google
     google_subject   VARCHAR(255),                          -- NULL nếu chưa liên kết Google
     email_verified   BIT           NOT NULL DEFAULT 0,
+    locked           BIT           NOT NULL DEFAULT 0,      -- bị quản trị viên khóa
     phone            VARCHAR(20),
     desired_position VARCHAR(120),
     avatar_url       VARCHAR(1000),                         -- ảnh trên Cloudinary hoặc của Google
@@ -28,6 +30,24 @@ CREATE TABLE IF NOT EXISTS users (
     PRIMARY KEY (id),
     CONSTRAINT uk_users_email UNIQUE (email),
     CONSTRAINT uk_users_google_subject UNIQUE (google_subject)
+);
+
+-- Quyền hạn: ADMIN, USER. Một tài khoản có thể có nhiều quyền và ngược lại.
+CREATE TABLE IF NOT EXISTS roles (
+    id   BIGINT      NOT NULL AUTO_INCREMENT,
+    name VARCHAR(20) NOT NULL,
+    PRIMARY KEY (id),
+    CONSTRAINT uk_roles_name UNIQUE (name)
+);
+
+INSERT IGNORE INTO roles (name) VALUES ('USER'), ('ADMIN');
+
+CREATE TABLE IF NOT EXISTS user_roles (
+    user_id BIGINT NOT NULL,
+    role_id BIGINT NOT NULL,
+    PRIMARY KEY (user_id, role_id),
+    CONSTRAINT fk_user_role_user FOREIGN KEY (user_id) REFERENCES users (id),
+    CONSTRAINT fk_user_role_role FOREIGN KEY (role_id) REFERENCES roles (id)
 );
 
 -- Liên kết xác nhận gửi qua email: VERIFY_EMAIL, RESET_PASSWORD, CHANGE_PASSWORD.
@@ -71,4 +91,18 @@ CREATE TABLE IF NOT EXISTS cv_evaluation_records (
     PRIMARY KEY (id),
     KEY idx_cv_evaluation_user_created (user_id, created_at),
     CONSTRAINT fk_cv_evaluation_record_user FOREIGN KEY (user_id) REFERENCES users (id)
+);
+
+-- Nhật ký thao tác. Không có khóa ngoại tới users để còn nguyên sau khi tài khoản bị xóa.
+CREATE TABLE IF NOT EXISTS audit_logs (
+    id         BIGINT       NOT NULL AUTO_INCREMENT,
+    created_at DATETIME(6)  NOT NULL,                       -- giờ UTC
+    user_id    BIGINT,                                      -- NULL nếu là khách
+    user_email VARCHAR(254),
+    action     VARCHAR(40)  NOT NULL,                       -- xem resumate.source.Model.AuditAction
+    detail     VARCHAR(255),
+    success    BIT          NOT NULL,
+    ip_address VARCHAR(45),
+    PRIMARY KEY (id),
+    KEY idx_audit_created (created_at)
 );
