@@ -116,8 +116,10 @@ function initDoc(root, onChange) {
     };
 }
 
+const NAMES = { cv: 'CV', jd: 'mô tả công việc' };
+
 /**
- * Gắn toàn bộ hành vi cho một form có ô CV và JD: kiểm tra trước khi gửi, màn hình chờ, khôi phục khi bấm Back.
+ * Gắn toàn bộ hành vi cho một form có ô CV và/hoặc JD: kiểm tra trước khi gửi, màn hình chờ, khôi phục khi bấm Back.
  */
 export function initDocForm(form, { onChange = () => {} } = {}) {
     const overlay = document.querySelector('[data-loading-overlay]');
@@ -139,13 +141,13 @@ export function initDocForm(form, { onChange = () => {} } = {}) {
     changed();
 
     form.addEventListener('submit', event => {
-        const missing = [['cv', 'CV'], ['jd', 'mô tả công việc']].filter(([id]) => !docs[id].isReady());
+        const missing = Object.keys(docs).filter(id => !docs[id].isReady());
 
         if (missing.length) {
             event.preventDefault();
-            message.textContent = `Hãy thêm ${missing.map(([, name]) => name).join(' và ')} trước.`;
+            message.textContent = `Hãy thêm ${missing.map(id => NAMES[id]).join(' và ')} trước.`;
             message.hidden = false;
-            docs[missing[0][0]].focus();
+            docs[missing[0]].focus();
             return;
         }
 

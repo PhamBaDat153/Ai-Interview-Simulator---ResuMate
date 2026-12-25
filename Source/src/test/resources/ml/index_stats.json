@@ -1,0 +1,11 @@
+{
+  "count_total": 8,
+  "count_active": 6,
+  "by_language": {
+    "vi": 5,
+    "en": 3
+  },
+  "checksum": "b5011ef80c3de0a5",
+  "index_version": "1",
+  "pipeline_version": "A4-hash+hash@6ba53b91c9ab"
+}

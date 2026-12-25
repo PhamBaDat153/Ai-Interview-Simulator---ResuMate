@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://resumate.local/schemas/interview_simulation.json",
+  "title": "Buổi phỏng vấn đóng vai, chỉ dùng để tạo dữ liệu huấn luyện",
+  "type": "object",
+  "properties": {
+    "turns": {
+      "type": "array",
+      "minItems": 5,
+      "maxItems": 40,
+      "items": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "INTERVIEWER",
+              "CANDIDATE"
+            ]
+          },
+          "questionId": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "role",
+          "questionId",
+          "text"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "turns"
+  ],
+  "additionalProperties": false
+}

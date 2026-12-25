@@ -1,9 +1,11 @@
 package resumate.source.Service;
 
 import resumate.source.DTO.InterviewProgress;
+import resumate.source.Model.InterviewConfig;
 import resumate.source.Model.InterviewSession;
 import resumate.source.Model.InterviewStatus;
 import resumate.source.Model.PlannedQuestion;
+import resumate.source.Model.TurnRole;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -30,6 +32,24 @@ public final class LiveInterviewRules {
 
         long elapsed = Duration.between(session.getStartedAt(), now).getSeconds();
         return Math.max(0, total - elapsed);
+    }
+
+    /**
+     * Số lượt trả lời tối đa của ứng viên ở chế độ nhắn tin.
+     */
+    public static int candidateTurnCap(InterviewConfig config) {
+        return config.getQuestionCount() * (config.getMaxFollowUps() + 2) + 4;
+    }
+
+    public static long candidateTurns(InterviewSession session) {
+        return session.getTranscript().stream()
+                .filter(turn -> turn.getRole() == TurnRole.CANDIDATE)
+                .count();
+    }
+
+    public static boolean isPlannedQuestion(InterviewSession session, String questionId) {
+        return questionId != null && session.getPlan().getQuestions().stream()
+                .anyMatch(question -> question.getId().equals(questionId));
     }
 
     public static boolean isEnded(InterviewSession session) {

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Quyền riêng tư | ResuMate')}"></head>
+<body>
+
+<header th:replace="~{fragments/navbar :: navbar('')}"></header>
+
+<main class="shell shell-text">
+    <div class="page-heading">
+        <h1>Quyền riêng tư</h1>
+        <p>ResuMate lưu gì về bạn, ai xem được, gửi cho AI những gì và xóa khi nào.</p>
+    </div>
+
+    <section class="panel">
+        <h2>Dữ liệu được lưu</h2>
+        <div class="table-wrap"><table class="table">
+            <thead><tr><th>Dữ liệu</th><th>Ai xem được</th><th>Tự xóa</th></tr></thead>
+            <tbody>
+                <tr><td>Tài khoản: email, tên, số điện thoại và ảnh nếu bạn thêm</td><td>Bạn và quản trị viên</td><td>Khi bạn xóa tài khoản</td></tr>
+                <tr th:if="${storageEnabled}"><td>CV mặc định, đúng tệp bạn tải lên</td><td>Chỉ bạn. Tệp nằm trên dịch vụ lưu trữ Cloudinary</td><td>Khi bạn xóa</td></tr>
+                <tr><td>CV tìm việc, đã ẩn thông tin cá nhân</td><td>Chỉ bạn, cho tới khi bạn ứng tuyển</td><td th:text="${keep.cvs > 0} ? 'Sau ' + ${keep.cvs} + ' ngày không cập nhật' : 'Khi bạn xóa'">Sau 365 ngày không cập nhật</td></tr>
+                <tr><td>Hồ sơ ứng tuyển: bản sao CV đã ẩn thông tin và kết quả so với tin</td><td>Nhà tuyển dụng của tin đó. Tên và email của bạn chỉ hiện khi họ đưa bạn vào vòng sau</td>
+                    <td>Ngay khi bạn rút hồ sơ<th:block th:if="${keep.declined > 0}" th:text="${', ' + keep.declined + ' ngày sau khi nhà tuyển dụng báo không phù hợp'}">, 30 ngày sau khi nhà tuyển dụng báo không phù hợp</th:block><th:block th:if="${keep.cvs > 0}" th:text="${', hoặc sau ' + keep.cvs + ' ngày'}">, hoặc sau 365 ngày</th:block></td></tr>
+                <tr><td>Lịch sử phỏng vấn thử và đánh giá CV</td><td>Chỉ bạn</td><td th:text="${keep.history > 0} ? 'Sau ' + ${keep.history} + ' ngày' : 'Khi bạn xóa'">Sau 180 ngày</td></tr>
+                <tr><td>Nhật ký thao tác: email, địa chỉ IP, thời điểm và việc đã làm</td><td>Quản trị viên, để phát hiện lạm dụng</td><td th:text="${keep.auditLog > 0} ? 'Sau ' + ${keep.auditLog} + ' ngày' : 'Không tự xóa'">Sau 365 ngày</td></tr>
+            </tbody>
+        </table></div>
+        <p class="panel-text">ResuMate chỉ dùng cookie để giữ bạn đăng nhập và chống giả mạo yêu cầu. Trang web không có quảng cáo hay công cụ theo dõi.</p>
+    </section>
+
+    <section class="panel">
+        <h2>Nội dung gửi cho AI</h2>
+        <ul>
+            <li>Gợi ý việc và so hồ sơ với tin tuyển dụng chạy trên máy chủ của nhóm ResuMate.</li>
+            <li th:if="${localModel}">Đánh giá CV, câu hỏi, phỏng vấn bằng tin nhắn và báo cáo cũng được xử lý trên máy chủ của nhóm ResuMate.</li>
+            <li th:if="${localModel}">Phỏng vấn bằng giọng nói dùng Google Gemini: CV, mô tả công việc và âm thanh từ micro được gửi tới Google và có thể được xử lý ở nước ngoài.</li>
+            <li th:unless="${localModel}">Khi bạn đánh giá CV hoặc phỏng vấn thử, CV, mô tả công việc, câu trả lời và âm thanh từ micro được gửi tới Google Gemini và có thể được xử lý ở nước ngoài.</li>
+            <li>Email, số điện thoại, số giấy tờ, ngày sinh và thông tin riêng như giới tính, hôn nhân, tôn giáo trong CV được ẩn trước khi gửi cho Google. Họ tên và địa chỉ thì không. Google xử lý theo <a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noopener">điều khoản Gemini API</a>.</li>
+            <li>ResuMate không lưu âm thanh, chỉ lưu bản chép lời.</li>
+        </ul>
+    </section>
+
+    <section class="panel">
+        <h2>Nghiên cứu</h2>
+        <p>Nhóm ResuMate chỉ dùng CV của bạn để đánh giá mô hình khi bạn bật lựa chọn đó ở trang <a th:href="@{/candidate/cv}">CV tìm việc</a>, và chỉ dùng bản đã ẩn thông tin cá nhân. Bạn rút lại lúc nào cũng được.</p>
+    </section>
+
+    <section class="panel">
+        <h2>Xem, sửa và xóa dữ liệu của bạn</h2>
+        <ul>
+            <li><a th:href="@{/profile}">Tài khoản</a>: sửa thông tin, xóa toàn bộ dữ liệu hoặc xóa hẳn tài khoản.</li>
+            <li><a th:href="@{/profile/history}">Lịch sử</a>: xem và xóa từng lần phỏng vấn hoặc đánh giá CV.</li>
+            <li><a th:href="@{/candidate/cv}">CV tìm việc</a>: xem đúng bản nhà tuyển dụng sẽ thấy, sửa hoặc xóa.</li>
+            <li><a th:href="@{/candidate/applications}">Việc đã ứng tuyển</a>: rút hồ sơ.</li>
+        </ul>
+        <p th:unless="${#strings.isEmpty(contactEmail)}">Có câu hỏi về dữ liệu của bạn, hãy viết cho <a th:href="${'mailto:' + contactEmail}" th:text="${contactEmail}">lienhe@example.com</a>.</p>
+    </section>
+</main>
+</body>
+</html>

@@ -1,0 +1,22 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+checkpoints/
+*.pt
+*.bin
+.reports_tmp/
+indexes/
+.env
+reports/cache/
+
+# Kết quả đo: mỗi máy tự sinh ra
+reports/*.json
+reports/*.md
+
+# Sinh ra khi làm dữ liệu huấn luyện: nặng và làm lại được
+data/sft/work/
+data/sft/work_stub/
+data/sft/silver_*.jsonl
+data/study/ketqua/

@@ -24,7 +24,15 @@ public class InterviewConfig {
     private InterviewPersona persona;
     private int maxFollowUps;
     private FeedbackTiming feedbackTiming;
+    private InterviewMode mode;
 
     // Giọng đọc của Live API, null = giọng mặc định.
     private String voiceName;
+
+    /**
+     * Các buổi phỏng vấn lưu trước khi có chế độ nhắn tin không ghi hình thức: đều là giọng nói.
+     */
+    public InterviewMode getMode() {
+        return mode == null ? InterviewMode.VOICE : mode;
+    }
 }

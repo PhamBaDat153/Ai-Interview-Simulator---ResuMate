@@ -20,6 +20,9 @@
                 <a class="button button-primary" th:href="@{/interview/live/setup}">Phỏng vấn thử</a>
                 <a class="button" th:href="@{/cv-evaluation}">Đánh giá CV khác</a>
             </div>
+            <p class="score-note" th:if="${result.grounding != null and result.grounding.total > 0}">
+                <span th:text="${result.grounding.verified + '/' + result.grounding.total}">4/5</span>
+                trích dẫn của AI tìm thấy nguyên văn trong tài liệu của bạn. Trích dẫn không tìm thấy đã được ẩn.</p>
             <p class="score-note" th:if="${account == null}"><a th:href="@{/login}">Đăng nhập</a> trước khi đánh giá để lưu kết quả vào lịch sử.</p>
         </aside>
 
@@ -28,21 +31,37 @@
 
             <section class="panel" th:unless="${#lists.isEmpty(result.improvements)}">
                 <h2>Nên sửa trong CV</h2>
-                <ul class="priority"><li th:each="item : ${result.improvements}" th:text="${item}">Đề xuất</li></ul>
+                <ul class="priority">
+                    <li th:each="item, i : ${result.improvements}"><span th:text="${item}">Đề xuất</span>
+                        <th:block th:replace="~{:: evidence('improvements', ${i.index})}"></th:block></li>
+                </ul>
             </section>
 
             <div class="pair">
                 <section th:unless="${#lists.isEmpty(result.weaknesses)}">
                     <h2>Còn thiếu so với yêu cầu</h2>
-                    <ul class="plain-list"><li th:each="item : ${result.weaknesses}" th:text="${item}">Còn thiếu</li></ul>
+                    <ul class="plain-list">
+                        <li th:each="item, i : ${result.weaknesses}"><span th:text="${item}">Còn thiếu</span>
+                            <th:block th:replace="~{:: evidence('weaknesses', ${i.index})}"></th:block></li>
+                    </ul>
                 </section>
                 <section th:unless="${#lists.isEmpty(result.strengths)}">
                     <h2>Điểm mạnh</h2>
-                    <ul class="plain-list"><li th:each="item : ${result.strengths}" th:text="${item}">Điểm mạnh</li></ul>
+                    <ul class="plain-list">
+                        <li th:each="item, i : ${result.strengths}"><span th:text="${item}">Điểm mạnh</span>
+                            <th:block th:replace="~{:: evidence('strengths', ${i.index})}"></th:block></li>
+                    </ul>
                 </section>
             </div>
         </div>
     </div>
 </main>
+
+<!-- Câu trích nguyên văn làm bằng chứng cho một ý; chỉ hiện trích dẫn đã đối chiếu được. -->
+<th:block th:remove="all">
+    <th:block th:fragment="evidence(field, index)">
+        <p class="evidence" th:each="span : ${result.evidenceFor(field, index)}"><b th:text="${span.source}">CV</b><q th:text="${span.text}">Trích dẫn</q></p>
+    </th:block>
+</th:block>
 </body>
 </html>

@@ -20,7 +20,7 @@
                 <span class="history-score" th:if="${item.score != null}" th:text="${item.score + '/100'}"
                       th:classappend="${item.score >= 70 ? 'score-high' : (item.score >= 55 ? '' : 'score-low')}">78/100</span>
                 <span class="history-score is-pending" th:if="${item.score == null}">Chưa có điểm</span>
-                <form method="post" th:action="@{/profile/history/interviews/{id}/delete(id=${item.id})}" onsubmit="return confirm('Xóa buổi phỏng vấn này? Không thể khôi phục.')">
+                <form method="post" th:action="@{/profile/history/interviews/{id}/delete(id=${item.id})}" data-confirm="Xóa buổi phỏng vấn này? Không thể khôi phục.">
                     <button class="link-button" type="submit" th:aria-label="${'Xóa ' + item.position}">Xóa</button>
                 </form>
             </li>
@@ -41,7 +41,7 @@
                 </a>
                 <span class="history-score" th:if="${item.score != null}" th:text="${item.score + '/100'}"
                       th:classappend="${item.score >= 70 ? 'score-high' : (item.score >= 55 ? '' : 'score-low')}">78/100</span>
-                <form method="post" th:action="@{/profile/history/cv/{id}/delete(id=${item.id})}" onsubmit="return confirm('Xóa kết quả đánh giá này? Không thể khôi phục.')">
+                <form method="post" th:action="@{/profile/history/cv/{id}/delete(id=${item.id})}" data-confirm="Xóa kết quả đánh giá này? Không thể khôi phục.">
                     <button class="link-button" type="submit" th:aria-label="${'Xóa ' + item.title}">Xóa</button>
                 </form>
             </li>

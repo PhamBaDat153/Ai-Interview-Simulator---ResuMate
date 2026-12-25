@@ -19,6 +19,10 @@
         <div><dt>Thao tác hôm nay</dt><dd th:text="${audit.total}">0</dd></div>
     </dl>
 
+    <p class="notice" th:if="${pendingCompanies + pendingJobs > 0}">Đang chờ duyệt:
+        <a th:href="@{/admin/companies}" th:text="${pendingCompanies + ' công ty'}">1 công ty</a>,
+        <a th:href="@{/admin/jobs}" th:text="${pendingJobs + ' tin tuyển dụng'}">2 tin tuyển dụng</a></p>
+
     <section class="panel">
         <h2 th:text="${audit.chartTitle}">Số thao tác theo giờ</h2>
         <div th:replace="~{fragments/admin :: chart(${audit.buckets})}"></div>

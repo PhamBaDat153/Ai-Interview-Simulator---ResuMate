@@ -17,7 +17,8 @@ class InterviewCleanupServiceTest {
     private final InterviewSessionRepository repository = new InterviewSessionRepository();
     private final HistoryService historyService = mock(HistoryService.class);
     private final InterviewCleanupService cleanup = new InterviewCleanupService(repository,
-            new LiveInterviewSessionService(repository, historyService), Duration.ofHours(24));
+            new LiveInterviewSessionService(repository, historyService, mock(LiveInterviewTextService.class)),
+            Duration.ofHours(24));
 
     private InterviewSession session(String id, Duration age) {
         InterviewSession session = LiveInterviewTestData.sampleSession();

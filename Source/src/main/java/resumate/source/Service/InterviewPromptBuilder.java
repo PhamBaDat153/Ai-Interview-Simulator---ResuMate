@@ -4,6 +4,7 @@ import org.springframework.stereotype.Component;
 import resumate.source.Model.FeedbackTiming;
 import resumate.source.Model.InterviewConfig;
 import resumate.source.Model.InterviewLanguage;
+import resumate.source.Model.InterviewMode;
 import resumate.source.Model.InterviewPlan;
 import resumate.source.Model.InterviewSession;
 import resumate.source.Model.PlannedQuestion;
@@ -11,7 +12,7 @@ import resumate.source.Model.PlannedQuestion;
 import java.util.List;
 
 /**
- * Tạo system instruction cho người phỏng vấn AI, nói chuyện trực tiếp với ứng viên.
+ * Tạo system instruction cho người phỏng vấn AI, dùng chung cho chế độ giọng nói và nhắn tin.
  * Instruction được viết bằng ngôn ngữ phỏng vấn đã chọn.
  */
 @Component
@@ -46,6 +47,14 @@ public class InterviewPromptBuilder {
                 : SYSTEM_TAG_VI + " Còn 1 phút. Hãy kết thúc câu hỏi hiện tại và chào ứng viên.";
     }
 
+    public String turnLimitNote(InterviewLanguage language) {
+        return language == InterviewLanguage.EN
+                ? SYSTEM_TAG_EN + " The conversation has reached its turn limit. Thank the candidate, "
+                        + "say goodbye and end the interview now."
+                : SYSTEM_TAG_VI + " Đã đạt giới hạn số lượt trao đổi. Hãy cảm ơn ứng viên, "
+                        + "chào kết thúc và kết thúc buổi phỏng vấn ngay.";
+    }
+
     /**
      * Gửi khi kết nối giọng nói bị gián đoạn mà không khôi phục được ngữ cảnh.
      * Trình duyệt nối thêm ID câu hỏi hiện tại vào cuối.
@@ -56,6 +65,20 @@ public class InterviewPromptBuilder {
                         + "and continue the interview from the latest unfinished main question. Current question:"
                 : SYSTEM_TAG_VI + " Kết nối vừa bị gián đoạn và ứng viên đã quay lại. Hãy xin lỗi ngắn gọn rồi "
                         + "tiếp tục buổi phỏng vấn từ câu hỏi chính gần nhất chưa hoàn thành. Câu hỏi hiện tại:";
+    }
+
+    /**
+     * Xóa các thẻ hệ thống khỏi lời ứng viên để ứng viên không thể giả làm thông báo hệ thống.
+     */
+    public String stripSystemTags(String candidateText) {
+        if (candidateText == null) {
+            return null;
+        }
+
+        return candidateText
+                .replace(SYSTEM_TAG_VI, "")
+                .replaceAll("(?i)\\[\\s*(system|hệ thống|he thong)\\s*]", "")
+                .trim();
     }
 
     // ===================== Tiếng Việt =====================
@@ -83,7 +106,16 @@ public class InterviewPromptBuilder {
                     + "nhưng vẫn tôn trọng ứng viên.";
         };
 
-        String protocol = """
+        String protocol = config.getMode() == InterviewMode.TEXT
+                ? """
+                Bạn đang phỏng vấn qua khung chat. Mỗi lượt, chỉ trả về đúng một JSON object:
+                {"reply": string, "currentQuestionId": string, "ended": boolean}
+                - "reply": lời bạn gửi tới ứng viên, văn bản thuần, không Markdown.
+                - "currentQuestionId": ID câu hỏi chính (ví dụ "q2") mà reply đang hỏi hoặc đào sâu;
+                  khi chào kết thúc, dùng ID của câu hỏi chính cuối cùng đã hỏi.
+                - "ended": true chỉ khi reply là lời cảm ơn và chào kết thúc buổi phỏng vấn; ngược lại là false.
+                """
+                : """
                 Bạn đang phỏng vấn bằng giọng nói theo thời gian thực. Nói tự nhiên; không đọc ký hiệu,
                 Markdown, ID câu hỏi hay tên công cụ.
                 - Ngay khi bắt đầu hỏi mỗi câu hỏi chính (kể cả câu đầu tiên), luôn gọi công cụ mark_question với questionId của câu đó
@@ -177,7 +209,16 @@ public class InterviewPromptBuilder {
             case STRICT -> "serious and direct, pressing hard on generic answers while staying respectful.";
         };
 
-        String protocol = """
+        String protocol = config.getMode() == InterviewMode.TEXT
+                ? """
+                You are interviewing through a chat window. On every turn, return exactly one JSON object:
+                {"reply": string, "currentQuestionId": string, "ended": boolean}
+                - "reply": what you say to the candidate, plain text, no Markdown.
+                - "currentQuestionId": the ID of the main question (e.g. "q2") that the reply asks or follows up on;
+                  when saying goodbye, use the ID of the last main question asked.
+                - "ended": true only when the reply thanks the candidate and closes the interview; otherwise false.
+                """
+                : """
                 You are interviewing by real-time voice. Speak naturally; never read out symbols,
                 Markdown, question IDs or tool names.
                 - As soon as you start asking each main question (including the first), always call the mark_question tool with its questionId

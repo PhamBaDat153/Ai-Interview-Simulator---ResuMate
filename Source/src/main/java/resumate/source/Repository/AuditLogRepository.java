@@ -3,7 +3,9 @@ package resumate.source.Repository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.transaction.annotation.Transactional;
 import resumate.source.Model.AuditAction;
 import resumate.source.Model.AuditLog;
 
@@ -28,7 +30,14 @@ public interface AuditLogRepository extends JpaRepository<AuditLog, Long> {
     @Query("select l.createdAt" + MATCHES)
     List<Instant> times(Instant from, Instant to, String email, AuditAction action);
 
+    long countByUserIdAndActionAndSuccessTrueAndCreatedAtAfter(Long userId, AuditAction action, Instant after);
+
     List<AuditLog> findTop10ByUserIdOrderByCreatedAtDescIdDesc(Long userId);
 
     List<AuditLog> findTop10ByOrderByCreatedAtDescIdDesc();
+
+    @Transactional
+    @Modifying
+    @Query("delete from AuditLog l where l.createdAt < :time")
+    int removeCreatedBefore(Instant time);
 }

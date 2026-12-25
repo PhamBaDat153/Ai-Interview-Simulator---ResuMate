@@ -18,6 +18,7 @@ import resumate.source.Model.AuditAction;
 import resumate.source.Service.AdminService;
 import resumate.source.Service.AuditService;
 import resumate.source.Service.AuditTrail;
+import resumate.source.Service.ModerationService;
 import resumate.source.Ultilities.VietnamTime;
 
 import java.time.LocalDate;
@@ -32,10 +33,13 @@ public class AdminPageController {
 
     private final AdminService adminService;
     private final AuditService auditService;
+    private final ModerationService moderationService;
 
-    public AdminPageController(AdminService adminService, AuditService auditService) {
+    public AdminPageController(AdminService adminService, AuditService auditService,
+                               ModerationService moderationService) {
         this.adminService = adminService;
         this.auditService = auditService;
+        this.moderationService = moderationService;
     }
 
     @GetMapping
@@ -44,6 +48,8 @@ public class AdminPageController {
         model.addAttribute("overview", adminService.overview());
         model.addAttribute("audit", auditService.view(today, 0));
         model.addAttribute("latest", auditService.latest());
+        model.addAttribute("pendingCompanies", moderationService.pendingCompanies());
+        model.addAttribute("pendingJobs", moderationService.pendingJobs());
         return "admin/overview";
     }
 

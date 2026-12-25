@@ -7,6 +7,7 @@ import org.springframework.transaction.annotation.Transactional;
 import resumate.source.DTO.CvEvaluationHistoryItem;
 import resumate.source.Model.CvEvaluationRecord;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -22,6 +23,11 @@ public interface CvEvaluationRecordRepository extends JpaRepository<CvEvaluation
     @Modifying
     @Query("delete from CvEvaluationRecord r where r.user.id = :userId")
     int removeAllOf(Long userId);
+
+    @Transactional
+    @Modifying
+    @Query("delete from CvEvaluationRecord r where r.createdAt < :time")
+    int removeCreatedBefore(Instant time);
 
     @Transactional
     long deleteByIdAndUserId(String id, Long userId);

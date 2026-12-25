@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Công ty | ResuMate')}"></head>
+<body>
+
+<header th:replace="~{fragments/navbar :: navbar('account')}"></header>
+
+<main class="shell account admin">
+    <aside th:replace="~{fragments/recruiter :: sidebar('company')}"></aside>
+
+    <div class="account-content">
+    <div class="panel-head"><h1>Công ty</h1><span class="tag" th:if="${company}" th:text="${company.status.label}" th:classappend="${company.status.name() == 'APPROVED' ? '' : (company.status.name() == 'PENDING' ? 'is-warn' : 'is-bad')}">Chờ duyệt</span></div>
+    <p class="alert" th:if="${error}" th:text="${error}" role="alert"></p>
+    <p class="notice" th:if="${notice}" th:text="${notice}" role="status"></p>
+    <p class="alert" th:if="${company != null and company.reviewNote != null}">Quản trị viên từ chối: <strong th:text="${company.reviewNote}">lý do</strong>. Sửa rồi lưu lại để được duyệt lần nữa.</p>
+
+    <section class="panel">
+        <p class="panel-text">Quản trị viên duyệt công ty một lần trước khi bạn đăng tin. Đổi tên hoặc website thì cần duyệt lại, trong lúc chờ các tin vẫn hiện tên cũ. Khi lưu, bạn đồng ý với <a th:href="@{/terms#employers}" target="_blank">điều khoản dành cho nhà tuyển dụng</a>.</p>
+        <form class="fields" method="post" th:action="@{/recruiter/company}">
+            <div class="fields-2">
+                <div>
+                    <label class="label" for="name">Tên công ty</label>
+                    <input id="name" name="name" type="text" maxlength="160" autocomplete="organization" required th:value="${form.name}">
+                </div>
+                <div>
+                    <label class="label" for="website">Website <span class="optional">(không bắt buộc)</span></label>
+                    <input id="website" name="website" type="url" maxlength="255" placeholder="https://" th:value="${form.website}">
+                </div>
+                <div class="field-full">
+                    <label class="label" for="description">Giới thiệu <span class="optional">(không bắt buộc)</span></label>
+                    <textarea id="description" name="description" rows="5" maxlength="4000" th:text="${form.description}"></textarea>
+                </div>
+            </div>
+            <div class="job-actions">
+                <button class="button button-primary" type="submit">Lưu</button>
+                <a class="button" th:if="${company != null and company.approved()}" th:href="@{/recruiter/jobs/new}">Tạo tin tuyển dụng</a>
+            </div>
+        </form>
+    </section>
+    </div>
+</main>
+</body>
+</html>

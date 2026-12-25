@@ -2,6 +2,7 @@ package resumate.source.Controller;
 
 import resumate.source.Configuration.Audited;
 import resumate.source.Model.AuditAction;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -12,9 +13,11 @@ import org.springframework.web.bind.annotation.RequestParam;
 import resumate.source.DTO.RegisterRequest;
 import resumate.source.Model.AccountPrincipal;
 import resumate.source.Model.AccountTokenType;
+import resumate.source.Model.TooManyRequestsException;
 import resumate.source.Service.AccountService;
 import resumate.source.Service.AuditTrail;
 import resumate.source.Service.GoogleAccountService;
+import resumate.source.Service.UsageLimits;
 
 /**
  * Đăng nhập, đăng ký và các trang mở từ liên kết trong email. Việc kiểm tra mật khẩu và đăng nhập Google do Spring Security xử lý.
@@ -25,11 +28,14 @@ public class AccountPageController {
     private static final String LOCKED = "Tài khoản đã bị khóa. Hãy liên hệ quản trị viên.";
 
     private final AccountService accountService;
+    private final UsageLimits limits;
     private final boolean googleEnabled;
 
     public AccountPageController(AccountService accountService,
+                                 UsageLimits limits,
                                  @Value("${resumate.google.client-id:}") String googleClientId) {
         this.accountService = accountService;
+        this.limits = limits;
         this.googleEnabled = !googleClientId.isBlank();
     }
 
@@ -78,11 +84,12 @@ public class AccountPageController {
 
     @Audited(AuditAction.REGISTER)
     @PostMapping("/register")
-    public String register(@ModelAttribute("form") RegisterRequest form, Model model) {
+    public String register(@ModelAttribute("form") RegisterRequest form, HttpServletRequest request, Model model) {
         try {
+            limits.register(request.getRemoteAddr());
             AuditTrail.actor(accountService.register(form));
             return "redirect:/check-email";
-        } catch (IllegalArgumentException exception) {
+        } catch (IllegalArgumentException | TooManyRequestsException exception) {
             model.addAttribute("error", exception.getMessage());
             return "register";
         }

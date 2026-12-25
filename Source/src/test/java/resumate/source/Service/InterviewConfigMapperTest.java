@@ -3,6 +3,7 @@ package resumate.source.Service;
 import org.junit.jupiter.api.Test;
 import resumate.source.DTO.CreateInterviewSessionRequest;
 import resumate.source.Model.InterviewConfig;
+import resumate.source.Model.InterviewMode;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -10,6 +11,18 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class InterviewConfigMapperTest {
 
     private final InterviewConfigMapper mapper = new InterviewConfigMapper();
+
+    @Test
+    void voiceIsTheDefaultAndTextIgnoresTheVoiceName() {
+        CreateInterviewSessionRequest form = CreateInterviewSessionRequest.withDefaults();
+        form.setMode(null);
+        form.setVoiceName("Kore");
+        assertThat(mapper.toConfig(form).getMode()).isEqualTo(InterviewMode.VOICE);
+        assertThat(mapper.toConfig(form).getVoiceName()).isEqualTo("Kore");
+
+        form.setMode(InterviewMode.TEXT);
+        assertThat(mapper.toConfig(form).getVoiceName()).isNull();
+    }
 
     @Test
     void defaultsAreValid() {

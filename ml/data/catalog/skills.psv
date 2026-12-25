@@ -1,0 +1,169 @@
+# id | tiếng Việt | English | tên gọi khác (cách nhau bằng ;) | câu minh chứng tiếng Việt | evidence sentence in English
+# Tên gọi khác phải thay thế được cho nhau: nhà tuyển dụng chấp nhận cái này thì chấp nhận cái kia.
+# Với công cụ, câu minh chứng gọi đúng tên công cụ. Với kỹ năng khái niệm, câu diễn đạt khác tên để thử khả năng hiểu nghĩa.
+
+# ===== Dùng chung =====
+english | Tiếng Anh | English | Tiếng Anh giao tiếp | Làm việc hằng ngày với khách hàng Singapore, IELTS 6.5 | Ran weekly calls with overseas clients, IELTS 7.0
+excel | Excel | Excel | Microsoft Excel | Lập bảng tính có hàm VLOOKUP và bảng tổng hợp Pivot | Built spreadsheets with lookup formulas and pivot tables
+teamwork | Làm việc nhóm | Teamwork | Phối hợp nhóm | Phối hợp cùng 5 thành viên hoàn thành dự án đúng hạn | Worked closely with five colleagues to ship on time
+communication | Kỹ năng giao tiếp | Communication skills | Giao tiếp | Trình bày rõ ràng, lắng nghe và trao đổi với nhiều bộ phận | Listened well and explained topics clearly to many departments
+presentation | Kỹ năng thuyết trình | Presentation skills | Thuyết trình | Báo cáo kết quả trước ban giám đốc mỗi quý | Presented quarterly results to senior management
+problem_solving | Giải quyết vấn đề | Problem solving | Tư duy giải quyết vấn đề;Problem-solving | Tìm ra nguyên nhân gốc của sự cố lặp lại và xử lý dứt điểm | Traced a recurring failure to its root cause and fixed it for good
+leadership | Quản lý đội nhóm | Team leadership | Lãnh đạo nhóm;People management | Dẫn dắt 8 nhân sự, giao việc và đánh giá hằng tháng | Led eight people, assigned work and ran monthly reviews
+planning | Lập kế hoạch công việc | Work planning | Sắp xếp công việc | Sắp xếp thứ tự ưu tiên và theo dõi tiến độ từng tuần | Prioritised tasks and tracked progress week by week
+agile | Agile/Scrum | Agile/Scrum | Scrum;Agile | Họp đứng mỗi sáng, chia việc theo sprint hai tuần | Took part in daily stand-ups and two-week sprints
+git | Git | Git | Quản lý mã nguồn Git | Quản lý mã nguồn theo nhánh, tạo merge request trên GitLab | Managed branches and reviewed pull requests on GitHub
+sql | SQL | SQL | Truy vấn SQL | Viết truy vấn JOIN nhiều bảng và tối ưu chỉ mục trong SQL Server | Wrote multi-table joins and tuned slow queries in SQL Server
+linux | Linux | Linux | Hệ điều hành Linux | Quản trị máy chủ Ubuntu, viết script bash tự động | Administered Ubuntu servers and wrote bash scripts
+docker | Docker | Docker | Docker container | Đóng gói dịch vụ bằng Dockerfile và Docker Compose | Packaged services with Dockerfiles and Docker Compose
+python | Python | Python | Lập trình Python | Viết script Python với pandas để xử lý dữ liệu hằng ngày | Automated daily processing with pandas scripts in Python
+rest_api | REST API | REST API | RESTful API;API REST | Thiết kế các endpoint HTTP trả JSON cho ứng dụng di động | Designed HTTP endpoints returning JSON to the mobile app
+
+# ===== Backend =====
+java | Java | Java | Core Java;Lập trình Java | Lập trình dịch vụ bằng Java 17, dùng Stream và đa luồng | Developed services in Java 17 using streams and concurrency
+spring_boot | Spring Boot | Spring Boot | Spring Framework | Dựng dịch vụ web với Spring MVC, Spring Data và Security | Built web services with Spring MVC, Spring Data and Security
+postgresql | PostgreSQL | PostgreSQL | Postgres | Thiết kế lược đồ và phân vùng bảng trên Postgres | Designed schemas and partitioned tables on Postgres
+kafka | Kafka | Kafka | Apache Kafka | Truyền sự kiện đơn hàng giữa các dịch vụ qua topic Kafka | Streamed order events between services through Kafka topics
+redis | Redis | Redis | Redis cache | Thêm lớp bộ nhớ đệm Redis giúp giảm 60% thời gian phản hồi | Added a Redis cache that cut response time by 60%
+microservices | Kiến trúc microservices | Microservices architecture | Microservices | Tách ứng dụng nguyên khối thành 12 dịch vụ độc lập | Split a monolith into twelve independent services
+unit_test | Viết unit test | Unit testing | Unit test;Kiểm thử đơn vị | Viết ca kiểm thử JUnit và Mockito, độ phủ đạt 80% | Wrote JUnit and Mockito tests reaching 80% coverage
+system_design | Thiết kế hệ thống | System design | Kiến trúc phần mềm;Software architecture | Vẽ sơ đồ kiến trúc chịu tải 10.000 người dùng đồng thời | Drew up an architecture serving 10,000 concurrent users
+
+# ===== Frontend =====
+react | React | React | ReactJS;React.js | Xây giao diện quản trị bằng ReactJS và hooks | Built an admin dashboard in ReactJS with hooks
+typescript | TypeScript | TypeScript |  | Chuyển toàn bộ mã JS sang TypeScript với kiểu dữ liệu chặt chẽ | Migrated a JS codebase to TypeScript with strict types
+html_css | HTML/CSS | HTML/CSS | HTML5 và CSS3;HTML, CSS | Cắt giao diện co giãn trên điện thoại bằng HTML5, CSS3 | Turned mock-ups into responsive HTML5 and CSS3 pages
+javascript | JavaScript | JavaScript | JavaScript ES6 | Viết mã JS xử lý tương tác trên trang | Wrote modern JS for interactive pages
+nextjs | Next.js | Next.js | NextJS | Dựng trang render phía máy chủ bằng NextJS để cải thiện SEO | Rendered pages on the server with NextJS
+state_management | Quản lý trạng thái ứng dụng | State management | Quản lý state | Tổ chức store Redux cho giỏ hàng và đăng nhập | Organised Redux stores for the cart and sessions
+web_performance | Tối ưu hiệu năng web | Web performance optimization | Tối ưu tốc độ trang web | Giảm thời gian tải trang từ 5 giây xuống 1,8 giây | Cut page load time from 5 to 1.8 seconds
+graphql | GraphQL | GraphQL | GraphQL API | Truy vấn dữ liệu GraphQL qua Apollo Client | Fetched GraphQL data through Apollo Client
+accessibility | Khả năng tiếp cận web | Web accessibility | WCAG | Đảm bảo trang dùng được bằng bàn phím và trình đọc màn hình | Made pages usable with keyboards and screen readers
+
+# ===== Mobile =====
+kotlin | Kotlin | Kotlin | Android Kotlin | Phát triển ứng dụng Android bằng Kotlin và Jetpack Compose | Developed an Android app in Kotlin with Jetpack Compose
+swift | Swift | Swift | Swift iOS | Lập trình ứng dụng iPhone bằng SwiftUI | Programmed an iPhone app with SwiftUI
+flutter | Flutter | Flutter | Flutter framework | Viết một mã nguồn Flutter chạy trên cả hai hệ điều hành | Shipped one Flutter codebase to both platforms
+react_native | React Native | React Native | React-Native | Làm ứng dụng đa nền tảng bằng React Native và Expo | Made a cross-platform app with React Native and Expo
+firebase | Firebase | Firebase | Google Firebase | Gửi thông báo đẩy và lưu dữ liệu với Firebase Firestore | Sent push notifications and stored data with Firebase Firestore
+app_release | Phát hành ứng dụng lên store | App store release | Đưa ứng dụng lên store | Đưa 3 ứng dụng lên Google Play và App Store | Published three apps on Google Play and the App Store
+mobile_testing | Kiểm thử ứng dụng di động | Mobile app testing |  | Chạy thử trên 12 dòng máy và sửa lỗi văng ứng dụng | Tested on twelve devices and fixed crashes
+offline_sync | Lưu trữ và đồng bộ ngoại tuyến | Offline storage and sync |  | Cho phép dùng khi mất mạng rồi tự cập nhật lại dữ liệu | Let users work without a connection and update later
+
+# ===== Data / BI =====
+power_bi | Power BI | Power BI | Microsoft Power BI | Dựng báo cáo doanh thu trên Power BI với công thức DAX | Built revenue reports in Power BI with DAX measures
+tableau | Tableau | Tableau | Tableau Desktop | Trực quan hóa dữ liệu bán hàng thành dashboard Tableau | Turned sales data into interactive Tableau dashboards
+statistics | Thống kê | Statistics | Phân tích thống kê | Kiểm định giả thuyết và tính khoảng tin cậy | Ran significance tests and computed confidence intervals
+ab_testing | A/B testing | A/B testing | Thử nghiệm A/B | So sánh hai phiên bản trang thanh toán trên 20.000 người dùng | Compared two checkout versions across 20,000 users
+etl | Xây dựng luồng ETL | ETL pipelines | ETL;Data pipeline | Lập lịch Airflow kéo dữ liệu từ 6 nguồn vào kho | Scheduled Airflow jobs pulling six sources into the warehouse
+data_modeling | Mô hình hóa dữ liệu | Data modeling | Data modelling;Thiết kế kho dữ liệu | Thiết kế kho dữ liệu theo lược đồ hình sao | Designed a warehouse with fact and dimension tables
+business_analysis | Phân tích số liệu kinh doanh | Business data analysis | Phân tích dữ liệu kinh doanh | Tìm ra nhóm khách hàng mang lại 70% lợi nhuận | Found the customer group behind 70% of profit
+dbt | dbt | dbt | Data build tool (dbt) | Chuẩn hóa bảng trong BigQuery bằng mô hình dbt có kiểm thử | Transformed BigQuery tables with tested dbt models
+
+# ===== ML / AI =====
+pytorch | PyTorch | PyTorch |  | Huấn luyện mạng học sâu bằng PyTorch trên GPU | Trained deep neural networks in PyTorch on GPUs
+machine_learning | Học máy | Machine learning | Machine Learning;ML | Xây mô hình XGBoost dự đoán khách hàng rời bỏ | Built an XGBoost model predicting customer churn
+nlp | Xử lý ngôn ngữ tự nhiên | Natural language processing | NLP | Phân loại bình luận tiếng Việt bằng mô hình ngôn ngữ PhoBERT | Classified customer comments with a BERT language model
+computer_vision | Thị giác máy tính | Computer vision | Xử lý ảnh | Nhận diện biển số xe từ camera bằng YOLO | Detected licence plates in camera footage with YOLO
+mlops | MLOps | MLOps | ML Ops | Theo dõi thí nghiệm và đưa mô hình lên chạy thật, cảnh báo khi lệch dữ liệu | Tracked experiments, deployed models and monitored drift
+llm | Mô hình ngôn ngữ lớn | Large language models | LLM | Làm trợ lý hỏi đáp tài liệu nội bộ dùng RAG | Built a question-answering assistant over internal documents using RAG
+feature_engineering | Xây dựng đặc trưng | Feature engineering | Feature engineering | Tạo 40 biến đầu vào từ lịch sử giao dịch | Derived forty input variables from transaction history
+model_evaluation | Đánh giá mô hình | Model evaluation |  | Kiểm chứng chéo và phân tích các trường hợp dự đoán sai | Cross-validated models and analysed wrong predictions
+
+# ===== DevOps / Cloud =====
+kubernetes | Kubernetes | Kubernetes | K8s | Vận hành cụm K8s 20 node, triển khai bằng Helm | Operated a 20-node K8s cluster with Helm charts
+terraform | Terraform | Terraform |  | Khai báo hạ tầng bằng mã Terraform, lưu trong kho mã nguồn | Described infrastructure as Terraform code under version control
+aws | AWS | AWS | Amazon Web Services | Triển khai hệ thống trên AWS với EC2, S3 và RDS | Ran workloads on AWS with EC2, S3 and RDS
+cicd | CI/CD | CI/CD | CI/CD pipeline | Tự động build và triển khai mỗi lần đẩy mã với Jenkins | Automated builds and deployments with GitHub Actions
+monitoring | Giám sát hệ thống | System monitoring | Monitoring | Dựng bảng theo dõi Grafana và cảnh báo qua Telegram | Set up Grafana dashboards and on-call alerts
+networking | Mạng máy tính | Computer networking | Networking | Cấu hình VPN, định tuyến và tường lửa cho 3 chi nhánh | Configured VPN, routing and firewalls for three branches
+ansible | Ansible | Ansible |  | Viết playbook Ansible cài đặt đồng loạt 50 máy chủ | Wrote Ansible playbooks configuring fifty servers at once
+incident_response | Xử lý sự cố hệ thống | Incident response | Ứng cứu sự cố | Trực ca, khôi phục dịch vụ trong vòng 30 phút | Took on-call shifts and restored service within 30 minutes
+
+# ===== QA =====
+manual_testing | Kiểm thử thủ công | Manual testing | Manual test | Kiểm tra từng màn hình theo kịch bản và ghi lại lỗi | Went through every screen by script and logged defects
+automation_testing | Kiểm thử tự động | Test automation | Automation test | Viết 200 kịch bản Selenium chạy mỗi đêm | Wrote 200 Selenium scripts running every night
+test_case | Viết test case | Test case design | Thiết kế test case | Soạn kịch bản kiểm thử từ tài liệu yêu cầu, bao phủ trường hợp biên | Derived test scenarios with boundary values from requirements
+api_testing | Kiểm thử API | API testing | API test | Dùng Postman kiểm tra mã trả về và dữ liệu của dịch vụ | Checked service responses and status codes with Postman
+bug_tracking | Quản lý lỗi | Bug tracking | Quản lý bug | Ghi nhận và theo dõi lỗi trên Jira tới khi đóng | Logged issues in Jira and followed them until closed
+performance_testing | Kiểm thử hiệu năng | Performance testing | Load testing | Giả lập 5.000 người dùng cùng lúc bằng JMeter | Simulated 5,000 simultaneous users with JMeter
+
+# ===== An toàn thông tin =====
+pentest | Kiểm thử xâm nhập | Penetration testing | Pentest | Tìm ra 15 lỗ hổng trên web khách hàng bằng Burp Suite | Found fifteen vulnerabilities in client web apps with Burp Suite
+siem | Vận hành SIEM | SIEM operations | SIEM | Theo dõi nhật ký trên Splunk, phân tích cảnh báo trong ca trực SOC | Watched logs in Splunk and triaged alerts on SOC shifts
+owasp | OWASP Top 10 | OWASP Top 10 | OWASP | Rà soát mã nguồn theo OWASP để phòng SQL injection và XSS | Reviewed code against OWASP guidance for injection and cross-site scripting
+iso27001 | ISO 27001 | ISO 27001 | ISO/IEC 27001 | Xây dựng bộ chính sách theo ISO 27001 và đánh giá nội bộ | Wrote policies for ISO 27001 certification and ran internal reviews
+firewall | Quản trị tường lửa | Firewall administration | Firewall | Đặt luật lọc truy cập trên thiết bị Fortinet | Maintained access rules on Fortinet appliances
+forensics | Điều tra số | Digital forensics |  | Thu thập chứng cứ trên máy nhiễm mã độc | Collected evidence from machines infected with malware
+iam | Quản lý định danh và truy cập | Identity and access management | IAM | Phân quyền theo vai trò và bật xác thực hai lớp cho 500 người | Rolled out role-based permissions and two-factor login to 500 staff
+
+# ===== PM / BA =====
+requirement_analysis | Phân tích yêu cầu | Requirements analysis | Thu thập yêu cầu | Phỏng vấn người dùng rồi viết thành user story | Interviewed users and wrote their needs up as user stories
+project_management | Quản lý dự án | Project management | Quản trị dự án | Điều phối 3 dự án song song, kiểm soát ngân sách và tiến độ | Coordinated three projects at once, on budget and schedule
+stakeholder | Làm việc với các bên liên quan | Stakeholder management | Quản lý các bên liên quan | Thống nhất phạm vi giữa khách hàng, đội kỹ thuật và ban giám đốc | Aligned clients, engineers and executives on scope
+process_modeling | Mô hình hóa quy trình | Process modeling | BPMN | Vẽ lưu đồ quy trình phê duyệt hiện tại và đề xuất | Drew current and future approval flows in BPMN
+documentation | Viết tài liệu đặc tả | Specification writing | Viết tài liệu SRS | Soạn tài liệu đặc tả SRS làm cơ sở nghiệm thu | Wrote the SRS document used for final acceptance
+product_roadmap | Xây dựng lộ trình sản phẩm | Product roadmap | Product roadmap | Xác định tính năng ưu tiên cho 4 quý tiếp theo | Decided which features to build over the next four quarters
+risk_management | Quản lý rủi ro | Risk management | Quản trị rủi ro | Lập danh sách nguy cơ và phương án dự phòng cho dự án | Kept a register of threats with fallback plans
+wireframe | Vẽ wireframe | Wireframing | Wireframe | Phác thảo màn hình để khách hàng duyệt trước khi lập trình | Sketched screens for client approval before development
+
+# ===== Thiết kế =====
+figma | Figma | Figma |  | Làm bản mẫu tương tác và chia sẻ thư viện thành phần trên Figma | Made clickable prototypes and shared component libraries in Figma
+ui_design | Thiết kế giao diện (UI) | UI design | Thiết kế UI | Vẽ 60 màn hình cho ứng dụng đặt xe | Drew sixty screens for a ride-hailing app
+ux_research | Nghiên cứu người dùng | User research | User research;UX research | Phỏng vấn 20 người và quan sát họ thao tác thử | Interviewed twenty people and watched them try the product
+photoshop | Photoshop | Photoshop | Adobe Photoshop | Chỉnh sửa ảnh sản phẩm và ghép banner bằng Photoshop | Retouched product photos and composed banners in Photoshop
+illustrator | Illustrator | Illustrator | Adobe Illustrator | Vẽ logo và bộ biểu tượng vector bằng Illustrator | Drew logos and vector icon sets in Illustrator
+design_system | Design system | Design system | Hệ thống thiết kế | Chuẩn hóa màu, chữ và thành phần dùng chung cho 4 sản phẩm | Standardised colours, type and components across four products
+branding | Nhận diện thương hiệu | Brand identity | Thiết kế bộ nhận diện | Xây dựng bộ nhận diện gồm logo, màu sắc và ấn phẩm cho chuỗi cà phê | Created logo, palette and print items for a coffee chain
+motion_graphics | Đồ họa chuyển động | Motion graphics | Motion graphic | Làm video hoạt hình ngắn giới thiệu sản phẩm bằng After Effects | Animated short product videos in After Effects
+
+# ===== Marketing =====
+seo | SEO | SEO | Tối ưu công cụ tìm kiếm;Search engine optimization | Đưa 40 từ khóa lên trang đầu Google | Moved forty keywords onto the first page of Google
+facebook_ads | Quảng cáo Facebook | Facebook Ads | Facebook Ads;Meta Ads | Chạy chiến dịch Meta Ads ngân sách 200 triệu/tháng | Managed Meta Ads campaigns worth $8,000 a month
+google_ads | Google Ads | Google Ads | Quảng cáo Google | Tối ưu Google Ads, giảm 30% chi phí mỗi chuyển đổi | Optimised Google Ads and cut cost per conversion by 30%
+content_writing | Viết nội dung | Content writing | Viết content;Content marketing | Viết 15 bài blog và kịch bản video mỗi tháng | Wrote fifteen blog posts and video scripts a month
+social_media | Quản trị mạng xã hội | Social media management | Quản lý fanpage | Phát triển kênh TikTok từ 0 lên 50.000 người theo dõi | Grew a TikTok channel from zero to 50,000 followers
+google_analytics | Google Analytics | Google Analytics | GA4 | Đo lường hành vi người truy cập và nguồn chuyển đổi trên GA4 | Measured visitor behaviour and conversion sources in GA4
+email_marketing | Email marketing | Email marketing | Email Marketing | Gửi bản tin tự động theo nhóm khách hàng, tỉ lệ mở 35% | Sent segmented newsletters with a 35% open rate
+event | Tổ chức sự kiện | Event organization | Tổ chức event | Lên kế hoạch và điều phối hội thảo 300 khách | Planned and ran a seminar for 300 guests
+market_research | Nghiên cứu thị trường | Market research | Khảo sát thị trường | Khảo sát 500 người tiêu dùng và so sánh với đối thủ | Surveyed 500 consumers and benchmarked competitors
+
+# ===== Kinh doanh =====
+b2b_sales | Bán hàng B2B | B2B sales | Kinh doanh B2B | Ký hợp đồng với 25 doanh nghiệp trong năm | Closed contracts with twenty-five companies in a year
+negotiation | Đàm phán hợp đồng | Contract negotiation | Đàm phán;Negotiation | Thương lượng điều khoản thanh toán và chiết khấu với đối tác | Settled payment terms and discounts with partners
+crm | Sử dụng CRM | CRM software | CRM | Cập nhật lịch sử khách hàng và phễu bán hàng trên HubSpot | Kept customer history and pipeline up to date in HubSpot
+lead_generation | Tìm kiếm khách hàng | Lead generation | Tìm khách hàng mới | Gọi 60 cuộc mỗi ngày để mở rộng tệp khách mới | Made sixty calls a day to find new prospects
+customer_care | Chăm sóc khách hàng | Customer care | Customer service;CSKH | Giải đáp thắc mắc và xử lý khiếu nại sau bán | Answered questions and resolved after-sales complaints
+sales_target | Đạt chỉ tiêu doanh số | Meeting sales targets | Hoàn thành doanh số | Vượt 120% doanh số được giao trong 3 quý liên tiếp | Exceeded quota by 20% three quarters in a row
+product_consulting | Tư vấn sản phẩm | Product consulting | Tư vấn giải pháp | Giới thiệu và demo giải pháp phù hợp nhu cầu từng khách | Demonstrated solutions tailored to each client
+retail | Quản lý bán lẻ | Retail management | Quản lý cửa hàng | Phụ trách cửa hàng 10 nhân viên, sắp ca và trưng bày hàng | Ran a ten-person shop, its shifts and displays
+
+# ===== Kế toán / Tài chính =====
+bookkeeping | Kế toán tổng hợp | General accounting | Hạch toán kế toán | Hạch toán chứng từ và lập bút toán cuối kỳ | Posted entries and closed the books each month
+tax | Khai báo thuế | Tax declaration | Kế toán thuế | Lập tờ khai GTGT, TNCN và quyết toán năm | Prepared VAT and income tax returns
+misa | Phần mềm MISA | MISA accounting software | MISA | Nhập hóa đơn và kết xuất sổ sách trên MISA SME | Entered invoices and exported ledgers in MISA SME
+financial_report | Lập báo cáo tài chính | Financial reporting | Báo cáo tài chính | Lập bảng cân đối kế toán và báo cáo lưu chuyển tiền tệ | Prepared balance sheets and cash flow statements
+audit | Kiểm toán | Auditing | Kiểm toán nội bộ;Internal audit | Đối chiếu sổ sách với chứng từ gốc và nêu sai lệch trong kiểm toán nội bộ | Checked ledgers against source documents during internal audits
+payable | Kế toán công nợ | Accounts receivable and payable | Quản lý công nợ | Theo dõi khoản phải thu, phải trả và nhắc thanh toán | Tracked money owed by and to 200 partners
+payroll | Tính lương | Payroll | C&B;Làm bảng lương | Tính thu nhập và bảo hiểm cho 150 nhân viên mỗi tháng | Calculated pay and insurance for 150 employees each month
+budgeting | Lập ngân sách | Budgeting | Dự toán ngân sách | Dự toán chi phí năm và theo dõi chênh lệch từng phòng ban | Forecast yearly costs and tracked variance per department
+
+# ===== Nhân sự =====
+recruitment | Tuyển dụng | Recruitment | Tuyển dụng nhân sự;Talent acquisition | Tuyển 50 vị trí kỹ thuật trong 6 tháng | Filled fifty technical positions in six months
+labor_law | Luật lao động | Labor law | Bộ luật Lao động | Soạn hợp đồng và xử lý chấm dứt hợp đồng đúng quy định | Drafted employment contracts and lawful terminations
+social_insurance | Bảo hiểm xã hội | Social insurance | BHXH | Làm thủ tục thai sản, ốm đau cho người lao động | Handled maternity and sick-leave claims for staff
+training | Đào tạo nhân viên | Employee training | Đào tạo nội bộ | Tổ chức khóa hội nhập cho người mới | Ran onboarding courses for new hires
+performance_review | Đánh giá hiệu suất | Performance management | Đánh giá KPI | Triển khai đánh giá KPI cho 6 phòng ban | Introduced KPI reviews in six departments
+interviewing | Phỏng vấn ứng viên | Candidate interviewing | Phỏng vấn tuyển dụng | Sàng lọc 300 hồ sơ và trao đổi vòng đầu mỗi tháng | Screened 300 applications and held first-round talks
+hris | Phần mềm nhân sự | HR software | HRM | Đưa hồ sơ 400 nhân viên lên hệ thống HRM | Moved records of 400 employees into an HRM system
+employer_branding | Thương hiệu tuyển dụng | Employer branding | Employer brand | Viết bài về văn hóa công ty và tham gia ngày hội việc làm | Told company stories online and at job fairs
+
+# ===== Vận hành =====
+supply_chain | Quản lý chuỗi cung ứng | Supply chain management | Supply chain;Chuỗi cung ứng | Phối hợp nhà cung cấp, nhà máy và đơn vị vận chuyển | Coordinated suppliers, the factory and carriers
+inventory | Quản lý kho | Inventory management | Quản lý tồn kho | Kiểm kê định kỳ, giữ sai lệch hàng hóa dưới 0,5% | Ran cycle counts and kept stock errors under 0.5%
+purchasing | Mua hàng | Procurement | Thu mua;Purchasing | So sánh báo giá và đặt nguyên vật liệu từ 30 nhà cung cấp | Compared quotes and ordered materials from thirty vendors
+logistics | Logistics | Logistics | Giao nhận vận tải | Sắp xếp 80 chuyến giao mỗi ngày và làm chứng từ hải quan | Scheduled eighty deliveries a day and prepared customs papers
+process_improvement | Cải tiến quy trình | Process improvement | Tối ưu quy trình | Rút ngắn thời gian xử lý đơn từ 3 ngày còn 1 ngày | Shortened order handling from three days to one
+erp | Phần mềm ERP | ERP systems | ERP | Vận hành phân hệ kho và mua hàng trên SAP | Worked daily in SAP warehouse and purchasing modules
+quality_control | Kiểm soát chất lượng | Quality control | QC;Kiểm tra chất lượng | Lấy mẫu kiểm tra thành phẩm và loại hàng lỗi | Sampled finished goods and rejected defects
+workplace_safety | An toàn lao động | Workplace safety | HSE | Huấn luyện công nhân dùng bảo hộ và phòng cháy | Trained workers in protective gear and fire drills

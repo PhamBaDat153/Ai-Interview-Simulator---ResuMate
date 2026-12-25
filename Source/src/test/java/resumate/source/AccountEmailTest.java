@@ -12,10 +12,13 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import resumate.source.Model.AccountToken;
 import resumate.source.Model.AccountTokenType;
+import resumate.source.Model.RoleName;
+import resumate.source.Model.UserAccount;
 import resumate.source.Repository.AccountTokenRepository;
 import resumate.source.Repository.CvEvaluationRecordRepository;
 import resumate.source.Repository.InterviewRecordRepository;
 import resumate.source.Repository.UserAccountRepository;
+import resumate.source.Service.AccountService;
 import resumate.source.Service.AccountMailService;
 
 import java.time.Instant;
@@ -41,7 +44,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * Xác nhận email, quên mật khẩu và đổi mật khẩu.
  */
-@SpringBootTest
+@SpringBootTest(properties = "resumate.admin-email= An@Example.com")
 @AutoConfigureMockMvc
 class AccountEmailTest {
 
@@ -59,6 +62,8 @@ class AccountEmailTest {
     private InterviewRecordRepository interviewRecords;
     @Autowired
     private CvEvaluationRecordRepository evaluationRecords;
+    @Autowired
+    private AccountService accountService;
     @MockitoBean
     private AccountMailService mailService;
 
@@ -115,6 +120,22 @@ class AccountEmailTest {
 
         // Dùng lại lần hai thì bị từ chối.
         submit("/verify-email", "token", token).andExpect(view().name("invalidLink"));
+    }
+
+    @Test
+    void theConfiguredAdminIsAppointedOnlyAfterVerifyingTheEmail() throws Exception {
+        accountService.grantConfiguredAdmin();
+        assertThat(users.findByEmail(EMAIL).orElseThrow().isAdmin()).isFalse();
+
+        verifyEmail();
+        UserAccount account = users.findByEmail(EMAIL).orElseThrow();
+        assertThat(account.isAdmin()).isTrue();
+
+        // Tài khoản đã xác nhận từ trước được cấp quyền khi khởi động.
+        account.getRoles().removeIf(role -> role.getName() == RoleName.ADMIN);
+        users.save(account);
+        accountService.grantConfiguredAdmin();
+        assertThat(users.findByEmail(EMAIL).orElseThrow().isAdmin()).isTrue();
     }
 
     @Test

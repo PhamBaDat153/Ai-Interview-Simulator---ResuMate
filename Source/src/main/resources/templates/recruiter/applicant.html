@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Hồ sơ ứng viên | ResuMate')}"></head>
+<body>
+
+<header th:replace="~{fragments/navbar :: navbar('account')}"></header>
+
+<main class="shell account admin" th:with="status=${applicant.status.name()}">
+    <aside th:replace="~{fragments/recruiter :: sidebar('jobs')}"></aside>
+
+    <div class="account-content">
+    <a class="back-link" th:href="@{/recruiter/jobs/{id}/applicants(id=${applicant.jobId})}" th:text="${applicant.jobTitle}">Backend Developer</a>
+    <div class="panel-head"><h1 th:text="${applicant.label}">Ứng viên 12</h1><span class="tag" th:text="${applicant.status.label}" th:classappend="${status == 'SHORTLISTED' ? '' : (status == 'SUBMITTED' ? 'is-warn' : 'is-muted')}">Chờ xem</span></div>
+    <p class="alert" th:if="${error}" th:text="${error}" role="alert"></p>
+    <p class="notice" th:if="${notice}" th:text="${notice}" role="status"></p>
+
+    <section class="panel">
+        <dl class="facts">
+            <div><dt>Liên hệ</dt><dd th:text="${applicant.email ?: 'Hiện khi hồ sơ vào vòng sau'}">Ẩn</dd></div>
+            <div><dt>Nộp lúc</dt><dd th:text="${applicant.createdText}">10:00</dd></div>
+            <div><dt>Mức khớp</dt><dd th:text="${applicant.matchScore != null ? applicant.matchScore + '%' : 'Chưa đối chiếu'}">81%</dd></div>
+        </dl>
+        <p class="alert" th:each="warning : ${applicant.warnings}" th:text="${warning}">CV có 2 câu nhắm vào hệ thống chấm điểm.</p>
+        <form class="job-actions" method="post" th:action="@{/recruiter/applications/{id}/status(id=${applicant.id})}">
+            <button class="button button-primary" type="submit" name="status" value="SHORTLISTED" th:unless="${status == 'SHORTLISTED'}">Đưa vào vòng sau</button>
+            <button class="button" type="submit" name="status" value="DECLINED" th:unless="${status == 'DECLINED'}">Không phù hợp</button>
+            <button class="button" type="submit" name="status" value="SUBMITTED" th:unless="${status == 'SUBMITTED'}">Trả về chờ xem</button>
+        </form>
+        <p class="muted count"><span th:unless="${status == 'SHORTLISTED'}">Đưa vào vòng sau sẽ hiện tên và email để bạn liên hệ. </span><span th:if="${status == 'DECLINED' and keep.declined > 0}" th:text="${'Hồ sơ không phù hợp tự xóa sau ' + keep.declined + ' ngày. '}">Hồ sơ không phù hợp tự xóa sau 30 ngày. </span>Công cụ hỗ trợ, không phải quyết định tuyển dụng.</p>
+    </section>
+
+    <section class="panel" th:unless="${#lists.isEmpty(applicant.match.requirements)}">
+        <h2 th:text="${'CV thể hiện ' + applicant.match.coveredCount() + '/' + applicant.match.requirements.size() + ' yêu cầu'}">CV thể hiện 4/6 yêu cầu</h2>
+        <ul th:replace="~{fragments/job :: requirements(${applicant.match})}"></ul>
+    </section>
+
+    <section class="panel">
+        <h2>CV đã ẩn thông tin cá nhân</h2>
+        <div class="prose" th:text="${applicant.cvText}">Nội dung CV</div>
+    </section>
+    </div>
+</main>
+</body>
+</html>

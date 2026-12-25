@@ -1,0 +1,67 @@
+{
+  "provider": "hash+hash",
+  "pipeline_version": "A4-hash+hash@6ba53b91c9ab",
+  "count": 3,
+  "jobs": [
+    {
+      "job_id": "seed-vi-be-001",
+      "title": "Backend Java Developer",
+      "company": "Cong ty A (anonymized)",
+      "location": "Ha Noi",
+      "language": "vi",
+      "is_active": true,
+      "score": 0.8507,
+      "scores": {
+        "final": 0.8507,
+        "dense": 0.4813,
+        "sparse": 0.3811,
+        "coverage": 0.0,
+        "cross_encoder": null
+      },
+      "explanation": null,
+      "source": "seed_synthetic",
+      "url": null
+    },
+    {
+      "job_id": "seed-en-fullstack-007",
+      "title": "Full-Stack Developer (Java + React)",
+      "company": "NovaTech",
+      "location": "Ho Chi Minh",
+      "language": "en",
+      "is_active": true,
+      "score": 0.85,
+      "scores": {
+        "final": 0.85,
+        "dense": 0.2684,
+        "sparse": 0.3634,
+        "coverage": 0.0,
+        "cross_encoder": null
+      },
+      "explanation": null,
+      "source": "seed_synthetic",
+      "url": null
+    },
+    {
+      "job_id": "seed-en-be-004",
+      "title": "Senior Spring Boot Engineer",
+      "company": "Acme Soft",
+      "location": "Remote",
+      "language": "en",
+      "is_active": true,
+      "score": 0.765,
+      "scores": {
+        "final": 0.765,
+        "dense": 0.0634,
+        "sparse": 0.2156,
+        "coverage": 0.0,
+        "cross_encoder": null
+      },
+      "explanation": null,
+      "source": "seed_synthetic",
+      "url": null
+    }
+  ],
+  "timing_ms": {
+    "retrieve": 0.6
+  }
+}

@@ -11,9 +11,11 @@ import resumate.source.Model.InterviewConfig;
 import resumate.source.Model.InterviewDifficulty;
 import resumate.source.Model.InterviewLanguage;
 import resumate.source.Model.InterviewLevel;
+import resumate.source.Model.InterviewMode;
 import resumate.source.Model.InterviewPersona;
 import resumate.source.Model.InterviewSession;
 import resumate.source.Model.InterviewType;
+import resumate.source.Service.InterviewConfigMapper;
 
 /**
  * Dữ liệu người dùng gửi lên từ form thiết lập phỏng vấn trực tiếp.
@@ -47,6 +49,7 @@ public class CreateInterviewSessionRequest {
     private InterviewPersona persona;
     private Integer maxFollowUps;
     private FeedbackTiming feedbackTiming;
+    private InterviewMode mode;
     private String voiceName;
 
     /**
@@ -62,7 +65,21 @@ public class CreateInterviewSessionRequest {
                 .persona(InterviewPersona.FRIENDLY)
                 .maxFollowUps(1)
                 .feedbackTiming(FeedbackTiming.END_ONLY)
+                .mode(InterviewMode.VOICE)
                 .build();
+    }
+
+    /**
+     * Form điền sẵn theo một tin tuyển dụng trên trang.
+     */
+    public static CreateInterviewSessionRequest forJob(JobDetail job) {
+        String title = job.card().title();
+        CreateInterviewSessionRequest form = withDefaults();
+        form.setJdText(job.asText());
+        form.setTargetPosition(title.length() <= InterviewConfigMapper.MAX_POSITION_LENGTH ? title : null);
+        form.setLevel(job.level());
+        form.setLanguage(job.language());
+        return form;
     }
 
     /**
@@ -83,6 +100,7 @@ public class CreateInterviewSessionRequest {
                 .persona(config.getPersona())
                 .maxFollowUps(config.getMaxFollowUps())
                 .feedbackTiming(config.getFeedbackTiming())
+                .mode(config.getMode())
                 .voiceName(config.getVoiceName())
                 .build();
     }

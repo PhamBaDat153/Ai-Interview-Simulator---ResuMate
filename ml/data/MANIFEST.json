@@ -1,0 +1,19 @@
+{
+  "generator": "catalog_v2",
+  "seed": 20261224,
+  "reference_date": "2026-12-24",
+  "files": {
+    "jobs/synthetic/jobs_v2.jsonl": {
+      "rows": 3060,
+      "sha256": "c1aadaa11a7683d2843ce1a8f0d313a64c4c5f17a6a667a84ff5ef277b89ed10"
+    },
+    "cv/synthetic/cvs_v2.jsonl": {
+      "rows": 600,
+      "sha256": "268a2f6df2b5c13ff410cbac84f5b1b1db44cfe00a2f7abc1e381b7298cf4cdb"
+    },
+    "silver/qrels.jsonl": {
+      "rows": 23461,
+      "sha256": "62d88eca9518472f57d3fddbb3034cee43effd30a0dc0ac18e946b805a1a7453"
+    }
+  }
+}

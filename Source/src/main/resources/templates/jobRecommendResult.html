@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Việc hợp với CV | ResuMate')}"></head>
+<body>
+
+<header th:replace="~{fragments/navbar :: navbar('jobs')}"></header>
+
+<main class="shell">
+    <a class="back-link" th:href="@{/jobs/recommend}">Dùng CV khác</a>
+    <div class="page-heading">
+        <h1>Việc hợp với CV của bạn</h1>
+        <p>Xếp theo mức khớp giữa CV và yêu cầu của từng tin. Kết quả chỉ để tham khảo và chỉ bạn nhìn thấy.</p>
+    </div>
+
+    <p class="alert" th:if="${result.injectionFlagged}">CV có đoạn trông như chỉ dẫn dành cho AI. Đoạn đó không được tính khi đối chiếu; bạn nên bỏ trước khi nộp.</p>
+
+    <section class="panel history-empty" th:if="${#lists.isEmpty(result.jobs)}">
+        <p>Chưa có tin nào đang tuyển đủ gần với CV này.</p>
+        <a class="button" th:href="@{/jobs}">Xem tất cả tin</a>
+    </section>
+
+    <article class="panel" th:each="item, i : ${result.jobs}" th:with="job=${item.card}, match=${item.match}">
+        <div class="job-match">
+            <div>
+                <h2><a th:href="@{/jobs/{id}(id=${job.id})}" th:text="${job.title}">Backend Developer</a></h2>
+                <p class="job-company" th:text="${job.companyName}">Công ty An</p>
+                <ul th:replace="~{fragments/job :: facts(${job})}"></ul>
+            </div>
+            <p class="job-score"><strong th:text="${item.score + '%'}">81%</strong><small>mức khớp</small></p>
+        </div>
+
+        <details class="more" th:unless="${#lists.isEmpty(match.requirements)}" th:open="${i.first}">
+            <summary class="chevron"><span th:text="${'CV thể hiện ' + match.coveredCount() + '/' + match.requirements.size() + ' yêu cầu'}">CV thể hiện 4/6 yêu cầu</span></summary>
+            <ul th:replace="~{fragments/job :: requirements(${match})}"></ul>
+            <div class="learn" th:unless="${#lists.isEmpty(match.suggestions)}">
+                <h3>Nên học thêm gì?</h3>
+                <ul class="plain-list">
+                    <li th:each="s : ${match.suggestions}">Nếu bạn đáp ứng được yêu cầu <strong th:text="${s.skill}">Kafka</strong>, mức khớp ước tính tăng từ <span th:text="${s.before + '% lên ' + s.after + '%'}">81% lên 90%</span>.</li>
+                </ul>
+                <p class="muted">Chỉ ghi vào CV những kỹ năng bạn thật sự có.</p>
+            </div>
+        </details>
+
+        <div class="job-actions">
+            <a class="button button-primary" th:href="@{/jobs/{id}(id=${job.id})}">Xem tin</a>
+            <a class="button" th:href="@{/cv-evaluation(job=${job.id})}">Đánh giá CV với tin này</a>
+            <a class="button" th:href="@{/interview/live/setup(job=${job.id})}">Phỏng vấn thử</a>
+        </div>
+    </article>
+</main>
+</body>
+</html>

@@ -2,145 +2,97 @@ package resumate.source.Ultilities;
 
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
-import org.apache.pdfbox.text.PDFTextStripper;
+import org.apache.pdfbox.pdmodel.encryption.InvalidPasswordException;
+import org.apache.poi.openxml4j.util.ZipSecureFile;
 import org.apache.poi.xwpf.usermodel.XWPFDocument;
-import org.apache.poi.xwpf.usermodel.XWPFParagraph;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
-import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.text.Normalizer;
 
-public class TextExtractor {
+/**
+ * Lấy phần chữ của file PDF và DOCX. File do người lạ tải lên nên được kiểm tra theo nội dung, có giới hạn kích thước,
+ * và chữ bị giấu khỏi mắt người đọc bị bỏ qua (thường là chỉ dẫn dành cho AI).
+ */
+public final class TextExtractor {
 
-    /**
-     * Hàm đọc và trích xuất nội dung văn bản từ file PDF
-     * sử dụng thư viện Apache PDFBox.
-     */
+    static final int MAX_PDF_PAGES = 30;
+    // Một file nén 5MB có thể bung ra rất lớn.
+    private static final long MAX_UNZIPPED_ENTRY_BYTES = 50L * 1024 * 1024;
+    private static final int PDF_HEADER_WINDOW = 1024;
+
+    static {
+        ZipSecureFile.setMaxEntrySize(MAX_UNZIPPED_ENTRY_BYTES);
+    }
+
+    private TextExtractor() {
+    }
+
+    // ===================== PDF =====================
+
     public static String extractTextFromPdf(MultipartFile file) {
+        byte[] content = read(file, "PDF");
+        String header = new String(content, 0, Math.min(content.length, PDF_HEADER_WINDOW), StandardCharsets.ISO_8859_1);
 
-        // Gọi hàm validateFile() để kiểm tra file PDF có tồn tại
-        // và có chứa dữ liệu trước khi tiến hành đọc.
-        validateFile(file, "PDF");
+        if (!header.contains("%PDF-")) {
+            throw new IllegalArgumentException("File này không phải PDF. Hãy xuất lại từ phần mềm soạn CV.");
+        }
+
+        try (PDDocument document = Loader.loadPDF(content)) {
+            if (document.getNumberOfPages() > MAX_PDF_PAGES) {
+                throw new IllegalArgumentException("File PDF quá dài (tối đa " + MAX_PDF_PAGES + " trang)");
+            }
+
+            return cleanText(VisiblePdfText.of(document));
+        } catch (InvalidPasswordException exception) {
+            throw new IllegalArgumentException("File PDF có mật khẩu. Hãy gỡ mật khẩu rồi thử lại.", exception);
+        } catch (IOException exception) {
+            throw new IllegalArgumentException("Không thể đọc nội dung file PDF", exception);
+        }
+    }
+
+    // ===================== DOCX =====================
+
+    public static String extractTextFromDocx(MultipartFile file) {
+        byte[] content = read(file, "DOCX");
+
+        if (content.length < 4 || content[0] != 'P' || content[1] != 'K') {
+            throw new IllegalArgumentException("File này không phải DOCX. Hãy lưu lại ở định dạng .docx trong Word.");
+        }
+
+        try (XWPFDocument document = new XWPFDocument(new ByteArrayInputStream(content))) {
+            return cleanText(VisibleDocxText.of(document));
+        } catch (IOException | RuntimeException exception) {
+            // POI báo file hỏng bằng nhiều loại RuntimeException khác nhau.
+            throw new IllegalArgumentException("Không thể đọc nội dung file DOCX", exception);
+        }
+    }
+
+    // ===================== Dùng chung =====================
+
+    private static byte[] read(MultipartFile file, String type) {
+        if (file == null || file.isEmpty()) {
+            throw new IllegalArgumentException("File " + type + " không được để trống");
+        }
 
         try {
-            // Chuyển nội dung file PDF thành mảng byte
-            // để thư viện PDFBox có thể xử lý.
-            byte[] fileBytes = file.getBytes();
-
-            // Sử dụng Loader.loadPDF() để đọc dữ liệu
-            // và tạo đối tượng PDDocument đại diện cho tài liệu PDF.
-            try (PDDocument document = Loader.loadPDF(fileBytes)) {
-
-                // Khởi tạo PDFTextStripper để thực hiện trích xuất văn bản từ PDF.
-                PDFTextStripper textStripper = new PDFTextStripper();
-
-                // Lấy toàn bộ nội dung văn bản có trong tài liệu PDF.
-                String text = textStripper.getText(document);
-
-                // Gọi cleanText() để làm sạch nội dung vừa trích xuất
-                // rồi trả về kết quả.
-                return cleanText(text);
-            }
+            return file.getBytes();
         } catch (IOException exception) {
-
-            // Nếu xảy ra lỗi trong quá trình đọc file PDF,
-            // thông báo lỗi và giữ lại nguyên nhân gây ra lỗi.
-            throw new IllegalArgumentException(
-                    "Không thể đọc nội dung file PDF",
-                    exception
-            );
+            throw new IllegalArgumentException("Không thể đọc nội dung file " + type, exception);
         }
     }
 
-
-    /**
-     * Hàm đọc và trích xuất nội dung văn bản từ file Word DOCX
-     * sử dụng thư viện Apache POI.
-     */
-    public static String extractTextFromDocx(MultipartFile file) {
-
-        // Kiểm tra file DOCX có tồn tại và không bị rỗng.
-        validateFile(file, "DOCX");
-
-        // Mở luồng đọc dữ liệu từ file upload.
-        // XWPFDocument sử dụng InputStream để đọc cấu trúc tài liệu Word.
-        // Các tài nguyên sẽ tự động được đóng sau khi hoàn thành xử lý.
-        try (InputStream inputStream = file.getInputStream();
-             XWPFDocument document = new XWPFDocument(inputStream)) {
-
-            // Tạo StringBuilder để lưu và nối nội dung các đoạn văn bản.
-            StringBuilder text = new StringBuilder();
-
-            // Duyệt qua từng đoạn văn (paragraph) trong tài liệu Word.
-            for (XWPFParagraph paragraph : document.getParagraphs()) {
-
-                // Lấy nội dung văn bản của đoạn hiện tại và nối vào StringBuilder.
-                text.append(paragraph.getText());
-
-                // Thêm ký tự xuống dòng để phân tách các đoạn văn bản.
-                text.append(System.lineSeparator());
-            }
-
-            // Chuyển nội dung StringBuilder thành String,
-            // sau đó gọi cleanText() để chuẩn hóa văn bản trước khi trả về.
-            return cleanText(text.toString());
-
-        } catch (IOException exception) {
-
-            // Nếu không thể đọc file DOCX thì thông báo lỗi
-            // và giữ lại nguyên nhân gây ra lỗi.
-            throw new IllegalArgumentException(
-                    "Không thể đọc nội dung file DOCX",
-                    exception
-            );
-        }
-    }
-
-
-    /**
-     * Hàm kiểm tra tính hợp lệ của file được người dùng upload,
-     * đảm bảo file tồn tại và không bị rỗng.
-     */
-    private static void validateFile(MultipartFile file, String fileType) {
-
-        // Kiểm tra file có null hoặc không chứa dữ liệu hay không.
-        if (file == null || file.isEmpty()) {
-
-            // Nếu file không hợp lệ thì ném ra ngoại lệ
-            // kèm thông báo tương ứng với định dạng file.
-            throw new IllegalArgumentException(
-                    "File " + fileType + " không được để trống"
-            );
-        }
-    }
-
-
-    /**
-     * Hàm làm sạch và chuẩn hóa nội dung văn bản sau khi
-     * được trích xuất từ file PDF hoặc DOCX.
-     */
     private static String cleanText(String text) {
-
-        // Kiểm tra chuỗi đầu vào có null hay không.
-        // Nếu null thì trả về chuỗi rỗng để tránh lỗi khi xử lý.
-        if (text == null) {
-            return "";
-        }
-
-        // Thực hiện loại bỏ các ký tự không cần thiết
-        // và chuẩn hóa khoảng trắng trong văn bản.
-        return text
-
-                // Xóa các ký tự null có thể xuất hiện trong nội dung file.
-                .replace("\u0000", "")
-
-                // Gộp nhiều dấu cách hoặc tab liên tiếp thành một dấu cách.
-                .replaceAll("[ \\t]+", " ")
-
-                // Rút gọn từ 3 dòng trống liên tiếp trở lên thành 2 dòng trống.
+        // Nhiều file PDF tách dấu tiếng Việt khỏi chữ cái; NFC ghép lại để tìm kiếm và so khớp đúng.
+        return Normalizer.normalize(text, Normalizer.Form.NFC)
+                .replaceAll("\\r\\n?", "\n")
+                // Ký tự không nhìn thấy: ký tự rỗng, khoảng trắng độ rộng 0, ký tự đổi chiều chữ.
+                .replaceAll("[\\x00\\u200B-\\u200F\\u202A-\\u202E\\u2060-\\u2064\\uFEFF]", "")
+                .replaceAll("[ \\t\\u00A0]+", " ")
+                .replaceAll(" *\\n *", "\n")
                 .replaceAll("\\n{3,}", "\n\n")
-
-                // Xóa khoảng trắng và ký tự xuống dòng ở đầu và cuối chuỗi.
                 .trim();
     }
 }

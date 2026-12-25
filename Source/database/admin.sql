@@ -17,7 +17,7 @@ SET @admin_email = 'admin@resumate.local';
 SET @admin_name = 'Quản trị viên';
 SET @admin_password_hash = '{bcrypt}$2a$10$DruagSFZFGJ3f9caJDuS1O1FC.dX8a16VcpJjVjcUehvoT4JXCQH2';
 
-INSERT IGNORE INTO roles (name) VALUES ('USER'), ('ADMIN');
+INSERT IGNORE INTO roles (name) VALUES ('USER'), ('RECRUITER'), ('ADMIN');
 
 INSERT INTO users (email, display_name, password_hash, email_verified, created_at)
 SELECT LOWER(TRIM(@admin_email)), @admin_name, @admin_password_hash, 1, UTC_TIMESTAMP(6)

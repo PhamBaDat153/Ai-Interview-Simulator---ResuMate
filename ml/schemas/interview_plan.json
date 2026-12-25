@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://resumate.local/schemas/interview_plan.json",
+  "title": "Kế hoạch phỏng vấn (InterviewPlan)",
+  "type": "object",
+  "properties": {
+    "position": {
+      "type": "string",
+      "minLength": 1
+    },
+    "level": {
+      "type": "string",
+      "enum": [
+        "INTERN",
+        "FRESHER",
+        "JUNIOR",
+        "MIDDLE",
+        "SENIOR"
+      ]
+    },
+    "candidateSummary": {
+      "type": "string"
+    },
+    "questions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^q[0-9]{1,2}$"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "TECHNICAL",
+              "BEHAVIORAL",
+              "CV_PROJECT",
+              "SITUATIONAL"
+            ]
+          },
+          "question": {
+            "type": "string",
+            "minLength": 1
+          },
+          "purpose": {
+            "type": "string",
+            "minLength": 1
+          },
+          "expectedPoints": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1,
+            "maxItems": 6
+          },
+          "difficulty": {
+            "type": "string",
+            "enum": [
+              "EASY",
+              "MEDIUM",
+              "HARD"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "category",
+          "question",
+          "purpose",
+          "expectedPoints",
+          "difficulty"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 20
+    }
+  },
+  "required": [
+    "position",
+    "level",
+    "candidateSummary",
+    "questions"
+  ],
+  "additionalProperties": false
+}

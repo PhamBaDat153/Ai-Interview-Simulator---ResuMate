@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Soạn tin tuyển dụng | ResuMate')}"></head>
+<body>
+
+<header th:replace="~{fragments/navbar :: navbar('account')}"></header>
+
+<main class="shell account admin" th:with="live=${job != null and (job.status.name() == 'PUBLISHED' or job.status.name() == 'PENDING_REVIEW')}">
+    <aside th:replace="~{fragments/recruiter :: sidebar('jobs')}"></aside>
+
+    <div class="account-content">
+    <a class="back-link" th:href="@{/recruiter/jobs}">Tin tuyển dụng</a>
+    <div class="panel-head"><h1 th:text="${job == null} ? 'Tin mới' : 'Sửa tin'">Tin mới</h1><span class="tag" th:if="${job}" th:text="${job.status.label}" th:classappend="${job.status.name() == 'PUBLISHED' ? '' : (job.status.name() == 'REJECTED' ? 'is-bad' : (job.status.name() == 'PENDING_REVIEW' ? 'is-warn' : 'is-muted'))}">Bản nháp</span></div>
+    <p class="alert" th:if="${error}" th:text="${error}" role="alert"></p>
+    <p class="notice" th:if="${notice}" th:text="${notice}" role="status"></p>
+    <p class="alert" th:if="${job != null and job.reviewNote != null}" th:text="${job.reviewNote}">Lý do cần duyệt</p>
+
+    <form method="post" th:action="@{${job == null ? '/recruiter/jobs' : '/recruiter/jobs/' + job.card.id}}" th:object="${form}" data-job-form th:data-structure-url="@{/recruiter/jobs/structure}">
+        <section class="panel fields">
+            <div>
+                <label class="label" for="title">Tên vị trí</label>
+                <input type="text" th:field="*{title}" maxlength="200" required>
+            </div>
+            <div>
+                <label class="label" for="description">Mô tả công việc</label>
+                <textarea th:field="*{description}" rows="12" maxlength="20000" required placeholder="Dán nguyên văn mô tả công việc, rồi để AI tách yêu cầu giúp bạn."></textarea>
+            </div>
+            <div class="ai-row">
+                <button class="button" type="button" data-structure>Tách yêu cầu bằng AI</button>
+                <p class="form-hint" data-structure-status role="status">AI chia mô tả thành từng yêu cầu và chỉ ra câu chữ nên xem lại. Bạn sửa rồi mới lưu.</p>
+            </div>
+            <ul class="warnings" data-warnings hidden></ul>
+            <input type="hidden" th:field="*{aiSuggestion}">
+        </section>
+
+        <section class="panel fields">
+            <h2>Yêu cầu</h2>
+            <p class="form-hint">Mỗi dòng một yêu cầu. Ứng viên được đối chiếu theo từng dòng, nên hãy viết ngắn và cụ thể.</p>
+            <div class="fields-2">
+                <div>
+                    <label class="label" for="mustHave">Bắt buộc</label>
+                    <textarea th:field="*{mustHave}" rows="8" placeholder="Từ 2 năm kinh nghiệm Java&#10;Thành thạo Spring Boot"></textarea>
+                </div>
+                <div>
+                    <label class="label" for="niceToHave">Ưu tiên <span class="optional">(không bắt buộc)</span></label>
+                    <textarea th:field="*{niceToHave}" rows="8" placeholder="Từng làm với Kafka"></textarea>
+                </div>
+            </div>
+        </section>
+
+        <section class="panel fields">
+            <h2>Thông tin khác</h2>
+            <fieldset th:replace="~{fragments/form :: choices('level', 'Cấp độ', ${levels})}"></fieldset>
+            <fieldset th:replace="~{fragments/form :: choices('employmentType', 'Hình thức', ${employmentTypes})}"></fieldset>
+            <fieldset th:replace="~{fragments/form :: choices('workMode', 'Nơi làm việc', ${workModes})}"></fieldset>
+            <fieldset th:replace="~{fragments/form :: choices('language', 'Ngôn ngữ của tin', ${languages})}"></fieldset>
+            <div class="fields-2">
+                <div>
+                    <label class="label" for="location">Địa điểm</label>
+                    <input type="text" th:field="*{location}" maxlength="120" list="places" required placeholder="Hà Nội">
+                    <datalist id="places"><option value="Hà Nội"></option><option value="TP. Hồ Chí Minh"></option><option value="Đà Nẵng"></option><option value="Từ xa"></option></datalist>
+                </div>
+                <div>
+                    <label class="label" for="expiresOn">Hạn nộp hồ sơ</label>
+                    <input type="date" th:field="*{expiresOn}" th:min="${minDate}" th:max="${maxDate}">
+                </div>
+                <div>
+                    <label class="label" for="salaryMin">Lương từ (triệu/tháng) <span class="optional">(không bắt buộc)</span></label>
+                    <input type="number" th:field="*{salaryMin}" min="0" max="10000" step="0.1" inputmode="decimal">
+                </div>
+                <div>
+                    <label class="label" for="salaryMax">Lương đến (triệu/tháng) <span class="optional">(không bắt buộc)</span></label>
+                    <input type="number" th:field="*{salaryMax}" min="0" max="10000" step="0.1" inputmode="decimal">
+                </div>
+            </div>
+        </section>
+
+        <div class="form-footer">
+            <a class="button" th:if="${job}" th:href="@{/jobs/{id}(id=${job.card.id})}" target="_blank">Xem trước</a>
+            <button class="button" type="submit" name="publish" value="false" th:classappend="${live} ? 'button-primary'" th:text="${live} ? 'Lưu thay đổi' : 'Lưu nháp'">Lưu nháp</button>
+            <button class="button button-primary" type="submit" name="publish" value="true" th:unless="${live}">Lưu và đăng tin</button>
+        </div>
+    </form>
+    </div>
+</main>
+
+<script type="module" th:src="@{/js/job-form.js}"></script>
+</body>
+</html>

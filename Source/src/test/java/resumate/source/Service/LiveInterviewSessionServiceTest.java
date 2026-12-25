@@ -1,8 +1,12 @@
 package resumate.source.Service;
 
 import java.util.Optional;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import resumate.source.Model.AiServiceException;
+import resumate.source.Model.InterviewMode;
 import static org.mockito.Mockito.mock;
 import resumate.source.Model.InterviewOwner;
 import org.junit.jupiter.api.BeforeEach;
@@ -27,6 +31,7 @@ class LiveInterviewSessionServiceTest {
 
     private InterviewSessionRepository repository;
     private HistoryService historyService;
+    private LiveInterviewTextService textService;
     private LiveInterviewSessionService service;
     private InterviewSession session;
 
@@ -34,7 +39,8 @@ class LiveInterviewSessionServiceTest {
     void setUp() {
         repository = new InterviewSessionRepository();
         historyService = mock(HistoryService.class);
-        service = new LiveInterviewSessionService(repository, historyService);
+        textService = mock(LiveInterviewTextService.class);
+        service = new LiveInterviewSessionService(repository, historyService, textService);
         session = repository.save(LiveInterviewTestData.sampleSession());
     }
 
@@ -56,6 +62,41 @@ class LiveInterviewSessionServiceTest {
 
         service.start(session);
         assertThat(session.getStartedAt()).isEqualTo(startedAt);
+    }
+
+    @Test
+    void onlyTextInterviewsAreGreetedByTheServer() {
+        service.start(session);
+        verify(textService, never()).greet(session);
+
+        service.switchToText(session);
+        service.start(session);
+
+        verify(textService).greet(session);
+        assertThat(session.getConfig().getMode()).isEqualTo(InterviewMode.TEXT);
+        assertThatThrownBy(() -> service.syncTranscript(session,
+                TranscriptSyncRequest.builder().turns(List.of()).build()))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void theClockOfATextInterviewWaitsForTheGreeting() {
+        session.getConfig().setMode(InterviewMode.TEXT);
+        doThrow(new AiServiceException("bận")).doNothing().when(textService).greet(session);
+
+        assertThatThrownBy(() -> service.start(session)).isInstanceOf(AiServiceException.class);
+        assertThat(session.getStartedAt()).isNull();
+
+        service.start(session);
+        assertThat(session.getStartedAt()).isNotNull();
+        assertThat(session.getStatus()).isEqualTo(InterviewStatus.IN_PROGRESS);
+    }
+
+    @Test
+    void finishedInterviewCannotSwitchToText() {
+        service.finish(session);
+
+        assertThatThrownBy(() -> service.switchToText(session)).isInstanceOf(IllegalStateException.class);
     }
 
     @Test

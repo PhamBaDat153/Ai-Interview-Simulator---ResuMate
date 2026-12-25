@@ -8,21 +8,22 @@
         <label class="avatar-button" title="Đổi ảnh đại diện (JPG, PNG hoặc WebP, tối đa 2MB)">
             <span th:replace="~{:: avatar('avatar-large')}"></span>
             <span class="avatar-badge" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d="M4 8h3.2l1.6-2.500h6.400L16.800 8H20v11H4Z"/><circle cx="12" cy="13" r="3.3"/></svg></span>
-            <input type="file" name="file" aria-label="Đổi ảnh đại diện" accept="image/jpeg,image/png,image/webp"
-                   onchange="if (this.files.length) { this.form.classList.add('is-uploading'); this.form.submit(); }">
+            <input type="file" name="file" aria-label="Đổi ảnh đại diện" accept="image/jpeg,image/png,image/webp" data-auto-submit>
         </label>
     </form>
     <th:block th:unless="${storageEnabled}"><span th:replace="~{:: avatar('avatar-large')}"></span></th:block>
 
     <h1 th:text="${account.displayName}">Nguyễn An</h1>
     <p th:text="${account.email}">an@example.com</p>
-    <form th:if="${account.avatarUrl}" method="post" th:action="@{/profile/avatar/delete}" onsubmit="return confirm('Xóa ảnh đại diện?')">
+    <form th:if="${account.avatarUrl}" method="post" th:action="@{/profile/avatar/delete}" data-confirm="Xóa ảnh đại diện?">
         <button class="link-button" type="submit">Xóa ảnh</button>
     </form>
 
     <nav class="account-tabs" aria-label="Tài khoản">
         <a th:href="@{/profile}" th:attr="aria-current=${active == 'profile'} ? 'page' : null">Thông tin</a>
         <a th:href="@{/profile/history}" th:attr="aria-current=${active == 'history'} ? 'page' : null">Lịch sử</a>
+        <a th:href="@{/candidate/cv}" th:attr="aria-current=${active == 'candidate-cv'} ? 'page' : null">CV tìm việc</a>
+        <a th:href="@{/candidate/applications}" th:attr="aria-current=${active == 'applications'} ? 'page' : null">Đã ứng tuyển</a>
         <a th:href="@{/profile/password}" th:attr="aria-current=${active == 'password'} ? 'page' : null">Mật khẩu</a>
     </nav>
 </aside>

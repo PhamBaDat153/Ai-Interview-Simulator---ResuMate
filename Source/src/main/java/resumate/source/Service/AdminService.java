@@ -3,17 +3,13 @@ package resumate.source.Service;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.support.TransactionTemplate;
 import resumate.source.DTO.AdminOverview;
 import resumate.source.DTO.AdminUserItem;
 import resumate.source.DTO.UserFilter;
 import resumate.source.Model.RoleName;
 import resumate.source.Model.UserAccount;
-import resumate.source.Repository.AccountTokenRepository;
 import resumate.source.Repository.CvEvaluationRecordRepository;
 import resumate.source.Repository.InterviewRecordRepository;
-import resumate.source.Repository.InterviewSessionRepository;
 import resumate.source.Repository.RoleRepository;
 import resumate.source.Repository.UserAccountRepository;
 
@@ -34,32 +30,23 @@ public class AdminService {
 
     private final UserAccountRepository users;
     private final RoleRepository roles;
-    private final AccountTokenRepository tokens;
     private final InterviewRecordRepository interviews;
     private final CvEvaluationRecordRepository evaluations;
-    private final InterviewSessionRepository sessions;
+    private final PersonalDataService personalData;
     private final AccountService accountService;
-    private final CloudinaryStorage storage;
-    private final TransactionTemplate transaction;
 
     public AdminService(UserAccountRepository users,
                         RoleRepository roles,
-                        AccountTokenRepository tokens,
                         InterviewRecordRepository interviews,
                         CvEvaluationRecordRepository evaluations,
-                        InterviewSessionRepository sessions,
-                        AccountService accountService,
-                        CloudinaryStorage storage,
-                        PlatformTransactionManager transactionManager) {
+                        PersonalDataService personalData,
+                        AccountService accountService) {
         this.users = users;
         this.roles = roles;
-        this.tokens = tokens;
         this.interviews = interviews;
         this.evaluations = evaluations;
-        this.sessions = sessions;
+        this.personalData = personalData;
         this.accountService = accountService;
-        this.storage = storage;
-        this.transaction = new TransactionTemplate(transactionManager);
     }
 
     public AdminOverview overview() {
@@ -119,27 +106,12 @@ public class AdminService {
     }
 
     /**
-     * Xóa tài khoản cùng lịch sử, ảnh và CV. Nhật ký thao tác được giữ lại.
+     * Xóa tài khoản cùng lịch sử, ảnh, CV, hồ sơ ứng tuyển và công ty (nếu có). Nhật ký thao tác được giữ lại.
      */
     public void delete(Long adminId, Long userId) {
         require(!adminId.equals(userId), "Bạn không thể tự xóa tài khoản của mình");
 
-        UserAccount account = account(userId);
-        accountService.endSessions(userId);
-        // Xóa khỏi bộ nhớ trước để buổi đang diễn ra không bị lưu lại vào lịch sử.
-        sessions.findAll().stream()
-                .filter(session -> userId.equals(session.getOwnerUserId()))
-                .forEach(session -> sessions.deleteById(session.getId()));
-
-        transaction.executeWithoutResult(status -> {
-            tokens.removeAllOf(userId);
-            interviews.removeAllOf(userId);
-            evaluations.removeAllOf(userId);
-            users.deleteById(userId);
-        });
-
-        storage.deleteAvatar(account.getAvatarPublicId());
-        storage.deleteCv(account.getCvPublicId());
+        personalData.deleteAccount(account(userId));
     }
 
     private UserAccount account(Long userId) {

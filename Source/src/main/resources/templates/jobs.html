@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Việc làm | ResuMate')}"></head>
+<body>
+
+<header th:replace="~{fragments/navbar :: navbar('jobs')}"></header>
+
+<main class="shell">
+    <div class="page-heading">
+        <h1>Việc làm</h1>
+        <p>Tìm theo tên vị trí, kỹ năng, hoặc tả công việc bạn muốn làm.</p>
+    </div>
+
+    <form class="panel filters" method="get" th:action="@{/jobs}" role="search">
+        <div class="filter-wide"><label class="label" for="text">Từ khóa</label>
+            <input id="text" name="text" type="text" maxlength="300" placeholder="Ví dụ: backend Java có dùng Kafka" th:value="${text}"></div>
+        <div><label class="label" for="location">Địa điểm</label>
+            <select id="location" name="location"><option value="">Tất cả</option><option th:each="l : ${locations}" th:value="${l}" th:text="${l}" th:selected="${l == filter.location}">Hà Nội</option></select></div>
+        <div><label class="label" for="level">Cấp độ</label>
+            <select id="level" name="level"><option value="">Tất cả</option><option th:each="l : ${levels}" th:value="${l}" th:text="${l.label}" th:selected="${l == filter.level}">Junior</option></select></div>
+        <div><label class="label" for="salary">Lương từ (triệu)</label>
+            <input id="salary" name="salary" type="number" min="0" max="1000" inputmode="numeric" th:value="${salary}"></div>
+        <button class="button button-primary" type="submit">Tìm</button>
+    </form>
+
+    <p class="alert" th:if="${result.aiUnavailable}" role="status">AI tạm thời không khả dụng nên chưa tìm theo từ khóa được. Dưới đây là các tin mới nhất khớp với bộ lọc.</p>
+
+    <div class="list-head">
+        <p th:text="${result.total + (#strings.isEmpty(text) or result.aiUnavailable ? ' tin đang tuyển' : ' tin phù hợp')}">12 tin đang tuyển</p>
+        <a th:href="@{/jobs/recommend}">Tìm việc hợp với CV của bạn</a>
+    </div>
+
+    <ul class="job-list" th:unless="${#lists.isEmpty(result.jobs)}">
+        <li class="panel" th:each="job : ${result.jobs}">
+            <h2><a th:href="@{/jobs/{id}(id=${job.id})}" th:text="${job.title}">Backend Developer</a></h2>
+            <p class="job-company" th:text="${job.companyName}">Công ty An</p>
+            <ul th:replace="~{fragments/job :: facts(${job})}"></ul>
+        </li>
+    </ul>
+    <section class="panel history-empty" th:if="${#lists.isEmpty(result.jobs)}">
+        <p>Không có tin nào khớp. Hãy thử từ khóa ngắn hơn hoặc bỏ bớt bộ lọc.</p>
+        <a class="button" th:href="@{/jobs}">Xem tất cả tin</a>
+    </section>
+
+    <nav class="pager" th:if="${result.totalPages > 1}" aria-label="Phân trang">
+        <a class="button" th:if="${result.page > 0}" th:href="@{/jobs(text=${text},location=${filter.location},level=${filter.level},salary=${salary},page=${result.page - 1})}">Trước</a>
+        <span th:text="${'Trang ' + (result.page + 1) + '/' + result.totalPages}">Trang 1/2</span>
+        <a class="button" th:if="${result.page + 1 < result.totalPages}" th:href="@{/jobs(text=${text},location=${filter.location},level=${filter.level},salary=${salary},page=${result.page + 1})}">Sau</a>
+    </nav>
+</main>
+</body>
+</html>

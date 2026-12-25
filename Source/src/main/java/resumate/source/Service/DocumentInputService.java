@@ -13,6 +13,9 @@ import java.util.Locale;
 @Service
 public class DocumentInputService {
 
+    // Đủ cho CV và mô tả công việc dài nhất, đồng thời tránh gửi cả cuốn sách tới dịch vụ AI.
+    private static final int MAX_CHARS = 60_000;
+
     /**
      * Kiểm tra người dùng đã cung cấp tài liệu dưới dạng văn bản hoặc file hay chưa.
      */
@@ -44,7 +47,12 @@ public class DocumentInputService {
         // Kiểm tra kết quả trích xuất để tránh gửi nội dung rỗng đến Gemini API.
         if (content == null || content.isBlank()) {
             throw new IllegalArgumentException(
-                    "Không thể trích xuất nội dung từ " + label);
+                    "Không đọc được chữ trong " + label
+                            + ". Nếu là bản scan hoặc ảnh, hãy dán nội dung dưới dạng văn bản.");
+        }
+
+        if (content.length() > MAX_CHARS) {
+            throw new IllegalArgumentException(label + " quá dài. Vui lòng rút gọn còn tối đa 60.000 ký tự.");
         }
 
         return content;

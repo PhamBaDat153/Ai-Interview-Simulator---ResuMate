@@ -11,10 +11,15 @@ import resumate.source.Model.InterviewConfig;
 import resumate.source.Model.InterviewDifficulty;
 import resumate.source.Model.InterviewPlan;
 import resumate.source.Model.QuestionCategory;
+import resumate.source.Service.llm.GeminiLlmProvider;
+
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.containsString;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.jsonPath;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
@@ -24,6 +29,7 @@ class InterviewPlanServiceImplementTest {
     private static final String URL = GeminiTestSupport.BASE_URL
             + "/v1beta/models/test-model:generateContent";
 
+    private final RequirementGapFinder gapFinder = mock(RequirementGapFinder.class);
     private MockRestServiceServer server;
     private InterviewPlanServiceImplement service;
 
@@ -33,7 +39,7 @@ class InterviewPlanServiceImplementTest {
         server = MockRestServiceServer.bindTo(builder).build();
         GeminiClient geminiClient = new GeminiClient(builder, new ObjectMapper(),
                 "test-key", "test-model", GeminiTestSupport.BASE_URL);
-        service = new InterviewPlanServiceImplement(geminiClient);
+        service = new InterviewPlanServiceImplement(new GeminiLlmProvider(geminiClient), gapFinder);
     }
 
     private InterviewConfig config(int questionCount, String position) {
@@ -46,6 +52,20 @@ class InterviewPlanServiceImplementTest {
     private String question(String id, String category, String text) {
         return "{\"id\":\"" + id + "\",\"category\":" + category + ",\"question\":\"" + text
                 + "\",\"purpose\":\"p\",\"expectedPoints\":[\"a\",\" \"],\"difficulty\":\"HARD\"}";
+    }
+
+    @Test
+    void gapsFoundByTheMlServiceAreAddedToThePrompt() {
+        when(gapFinder.find("CV-DATA", "JD-DATA")).thenReturn(List.of("Kubernetes", "Kafka"));
+        server.expect(requestTo(URL))
+                .andExpect(jsonPath("$.contents[0].parts[0].text",
+                        containsString("CHƯA THỂ HIỆN RÕ ====================\n- Kubernetes\n- Kafka\n")))
+                .andRespond(withSuccess(GeminiTestSupport.generateContentResponse("{\"questions\":["
+                        + question("a", "\"TECHNICAL\"", "Q1") + "," + question("b", "\"TECHNICAL\"", "Q2") + ","
+                        + question("c", "\"TECHNICAL\"", "Q3") + "]}"), MediaType.APPLICATION_JSON));
+
+        assertThat(service.generate("CV-DATA", "JD-DATA", config(3, null)).getQuestions()).hasSize(3);
+        server.verify();
     }
 
     @Test

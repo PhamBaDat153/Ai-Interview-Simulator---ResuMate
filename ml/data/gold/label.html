@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Everything stays in this browser: the page cannot open any connection. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>Gán nhãn ResuMate</title>
+<style>
+  :root { color-scheme: light dark; --page: light-dark(#f6f7f9, #15171b); --card: light-dark(#fff, #1e2126); --line: light-dark(#d5d9e0, #383d46);
+          --muted: light-dark(#5b6472, #a5adba); --accent: light-dark(#1d5fd1, #8ab4ff); --on-accent: light-dark(#fff, #10131a);
+          --mark: light-dark(#ffe08a, #6b5312); --mark-weak: light-dark(#e9ecf2, #333842); --warn: light-dark(#a33a00, #ffb38a); }
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100vh; display: flex; flex-direction: column; background: var(--page); font: 16px/1.55 system-ui, "Segoe UI", sans-serif; }
+  header, footer { background: var(--card); padding: .6rem 1rem; display: flex; flex-wrap: wrap; gap: .5rem .9rem; align-items: center; }
+  header { border-bottom: 1px solid var(--line); }
+  footer { border-top: 1px solid var(--line); }
+  h1 { font-size: 1.05rem; margin: 0; }
+  h2 { font-size: 1.1rem; margin: 0 0 .5rem; }
+  h3 { font-size: .95rem; margin: 1.1rem 0 .4rem; }
+  main { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; padding: 1rem; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 1rem 1.2rem; overflow: auto; }
+  .text { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .muted { color: var(--muted); }
+  .warn { color: var(--warn); }
+  button, select, input[type=text] { font: inherit; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: .35rem .7rem; }
+  button { cursor: pointer; }
+  button:hover:not(:disabled), button:focus-visible { border-color: var(--accent); }
+  button:disabled { opacity: .5; cursor: default; }
+  button.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .scores { display: flex; flex: 1 1 30rem; gap: .5rem; }
+  .scores button { flex: 1; text-align: left; line-height: 1.3; }
+  .scores small { display: block; }
+  .requirement { display: block; width: 100%; text-align: left; margin-top: .4rem; }
+  .requirement.on { background: none; color: inherit; border-width: 2px; }
+  .quote { display: inline-flex; gap: .4rem; align-items: center; margin: .3rem .3rem 0 0; padding: .1rem .5rem; background: var(--mark); border-radius: 4px; }
+  .quote button { padding: 0 .4rem; background: none; border: 0; }
+  mark { color: inherit; background: var(--mark-weak); border-radius: 3px; }
+  mark.on { background: var(--mark); }
+  .turn { margin: 0 0 .6rem; }
+  #note { flex: 0 1 16rem; }
+  [hidden] { display: none !important; }
+  @media (max-width: 800px) { body { height: auto; } main { grid-template-columns: 1fr; } footer { position: sticky; bottom: 0; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Gán nhãn ResuMate</h1>
+  <label>Tệp nhiệm vụ <input type="file" id="task" accept=".json"></label>
+  <label id="who" hidden>Tên bạn <select id="name"></select></label>
+  <span id="progress" class="muted" aria-live="polite"></span>
+  <span style="flex:1"></span>
+  <label id="resume" hidden>Nạp nhãn đã xuất <input type="file" id="labels" accept=".jsonl"></label>
+  <button id="export" hidden>Xuất nhãn</button>
+</header>
+
+<main id="work" hidden>
+  <section id="left" tabindex="0" aria-label="CV hoặc câu hỏi"></section>
+  <section id="right" tabindex="0" aria-label="Tin tuyển dụng hoặc câu trả lời"></section>
+</main>
+<main id="start" style="grid-template-columns: minmax(0, 46rem); justify-content: center;">
+  <section>
+    <h2>Bắt đầu</h2>
+    <ol>
+      <li>Chọn tệp nhiệm vụ trong thư mục <b>data/gold/tasks</b>, rồi chọn tên bạn.</li>
+      <li>Chấm theo <b>data/LABELING_GUIDE.md</b>. Phím số để chấm, mũi tên trái và phải để chuyển mục.</li>
+      <li>Với cặp CV–tin: bấm một yêu cầu, rồi bôi trong CV đoạn ngắn nhất chứng minh yêu cầu đó. Yêu cầu không có đoạn nào nghĩa là CV chưa thể hiện.</li>
+      <li>Xong thì bấm <b>Xuất nhãn</b> và gửi tệp nhận được cho người gộp nhãn.</li>
+    </ol>
+    <p class="muted">Nhãn được lưu trong trình duyệt này sau mỗi lần bấm, không gửi đi đâu. Không trao đổi điểm với người khác trước khi cả hai đã xuất nhãn.</p>
+  </section>
+</main>
+
+<footer id="controls" hidden>
+  <button id="back" aria-label="Mục trước">←</button>
+  <div class="scores" id="scores" role="group" aria-label="Điểm"></div>
+  <input type="text" id="note" placeholder="Ghi chú (không bắt buộc)" aria-label="Ghi chú">
+  <button id="next" aria-label="Mục sau">→</button>
+  <button id="open">Mục chưa chấm</button>
+</footer>
+
+<script>
+"use strict";
+const SCALES = {
+  qrels: [[0, "Không liên quan", "khác nghề, hoặc rõ ràng thiếu yêu cầu bắt buộc"], [1, "Một phần", "cùng nhóm nghề, thiếu kỹ năng hoặc lệch cấp"],
+          [2, "Rất liên quan", "cùng hướng và cấp, nộp hồ sơ là hợp lý"]],
+  fit: [[1, "Rất kém", "sai hướng, thiếu gần hết"], [2, "Yếu", "cùng lĩnh vực, thiếu nhiều"], [3, "Một phần", "có vài yêu cầu bắt buộc"],
+        [4, "Tốt", "đủ hầu hết, thiếu ít"], [5, "Rất tốt", "đủ bắt buộc, có cả ưu tiên"]],
+  interview: [[1, "Sai", "lạc đề, trống hoặc sai"], [2, "Mơ hồ", "ít nội dung"], [3, "Một phần", "đúng nhưng thiếu chiều sâu"],
+              [4, "Vững", "đủ ý, có ví dụ"], [5, "Xuất sắc", "cụ thể, đo được, rõ ý"]],
+};
+const FIELD = { qrels: "rel", fit: "fit", interview: "score" };
+const LONG = 160;
+
+const $ = (id) => document.getElementById(id);
+let task, units = [], labels = {}, at = 0, active = 0, shown = null;
+
+// Python counts code points, JavaScript counts UTF-16 units.
+const toPoints = (text, index) => Array.from(text.slice(0, index)).length;
+const toUnits = (text, index) => Array.from(text).slice(0, index).join("").length;
+
+function element(tag, content = [], options = {}) {
+  const node = Object.assign(document.createElement(tag), options);
+  node.append(...[content].flat());
+  return node;
+}
+
+// ===================== Loading and saving =====================
+
+const storage = () => `resumate:${task.kind}:${task.version}:${$("name").value}`;
+
+async function read(input, use) {
+  const file = input.files[0];
+  if (!file) return;
+  try {
+    use(await file.text());
+  } catch (error) {
+    alert(`Không đọc được tệp ${file.name}: ${error.message}`);
+    input.value = "";
+  }
+}
+
+function openTask(text) {
+  const loaded = JSON.parse(text);
+  if (!SCALES[loaded.kind] || !loaded.assignment) throw new Error("đây không phải tệp nhiệm vụ");
+  task = loaded;
+  $("name").replaceChildren(element("option", "– chọn –", { value: "" }), ...Object.keys(task.assignment).map((name) => element("option", name, { value: name })));
+  $("who").hidden = false;
+  chooseName();
+}
+
+function chooseName() {
+  const own = new Set(task.assignment[$("name").value] ?? []);
+  units = task.items.filter((item) => own.has(item.id))
+    .flatMap((item) => (item.jobs ?? [null]).map((job) => ({ key: job ? `${item.id}|${job}` : item.id, item, job })));
+  labels = units.length ? JSON.parse(localStorage.getItem(storage()) ?? "{}") : {};
+  for (const id of ["work", "controls", "export", "resume"]) $(id).hidden = !units.length;
+  $("start").hidden = units.length > 0;
+  shown = null;
+  if (units.length) go(firstOpen(0));
+}
+
+function change(values) {
+  const unit = units[at];
+  labels[unit.key] = { ...labels[unit.key], ...values };
+  localStorage.setItem(storage(), JSON.stringify(labels));
+}
+
+const scored = (unit) => labels[unit.key]?.value !== undefined;
+
+function firstOpen(from) {
+  for (let step = 0; step < units.length; step++) {
+    const index = (from + step) % units.length;
+    if (!scored(units[index])) return index;
+  }
+  return Math.min(from, units.length - 1);
+}
+
+function exported() {
+  const { kind, version } = task, annotator = $("name").value;
+  return units.filter(scored).map(({ key, item, job }) => {
+    const { value, spans = [], note } = labels[key];
+    const source = kind === "fit" ? "CV" : "ANSWER", text = item.cv_text ?? item.answer;
+    const names = { qrels: { query_id: item.id, job_id: job }, fit: { pair_id: item.id, cv_id: item.cv_id, job_id: item.job_id },
+                    interview: { item_id: item.id, competency: item.competency } }[kind];
+    const evidence = kind === "qrels" ? {} : { evidence_spans: spans.map(({ start, end, requirement }) =>
+      ({ source, start: toPoints(text, start), end: toPoints(text, end), text: text.slice(start, end), ...(kind === "fit" ? { requirement } : {}) })) };
+    return JSON.stringify({ kind, version, annotator, ...names, language: item.language, [FIELD[kind]]: value, ...evidence, ...(note ? { note } : {}) });
+  });
+}
+
+function download() {
+  const rows = exported(), missing = units.length - rows.length;
+  if (missing && !confirm(`Còn ${missing} mục chưa chấm. Vẫn xuất phần đã chấm?`)) return;
+  const name = $("name").value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").replace(/\W+/g, "_").toLowerCase();
+  const link = element("a", [], { download: `labels_${task.kind}_${name}.jsonl`, href: URL.createObjectURL(new Blob([rows.join("\n") + "\n"], { type: "application/jsonl" })) });
+  link.click();
+  URL.revokeObjectURL(link.href);
+}
+
+function takeBack(text) {
+  const rows = text.split("\n").filter((line) => line.trim()).map((line) => JSON.parse(line));
+  if (rows.some((row) => row.version !== task.version || row.annotator !== $("name").value)) throw new Error("tệp thuộc người khác hoặc nhiệm vụ khác");
+  const known = new Map(units.map((unit) => [unit.key, unit.item]));
+  for (const row of rows) {
+    const key = task.kind === "qrels" ? `${row.query_id}|${row.job_id}` : row.pair_id ?? row.item_id, item = known.get(key);
+    if (!item) continue;
+    const source = item.cv_text ?? item.answer;
+    const spans = (row.evidence_spans ?? []).map((span) => ({ ...span, start: toUnits(source, span.start), end: toUnits(source, span.end) }));
+    labels[key] = { value: row[FIELD[task.kind]], spans, note: row.note };
+  }
+  localStorage.setItem(storage(), JSON.stringify(labels));
+  shown = null;
+  go(firstOpen(0));
+}
+
+// ===================== Showing one item =====================
+
+function go(index) {
+  at = Math.max(0, Math.min(index, units.length - 1));
+  active = 0;
+  show();
+}
+
+function show() {
+  const { item, job } = units[at], label = labels[units[at].key] ?? {};
+  const [left, right] = { qrels: showPair, fit: showFit, interview: showAnswer }[task.kind](item, job, label.spans ?? []);
+  const place = $("left").scrollTop, other = $("right").scrollTop, sameItem = shown?.item === item, sameUnit = sameItem && shown.job === job;
+  $("left").replaceChildren(...left);
+  $("right").replaceChildren(...right);
+  $("left").scrollTop = sameItem ? place : 0;
+  $("right").scrollTop = sameUnit ? other : 0;
+  shown = { item, job };
+
+  $("scores").replaceChildren(...SCALES[task.kind].map(([value, name, meaning]) => {
+    const button = element("button", [element("b", `${value} · ${name}`), element("small", meaning)], { className: label.value === value ? "on" : "", onclick: () => score(value) });
+    button.setAttribute("aria-pressed", label.value === value);
+    return button;
+  }));
+  $("note").value = label.note ?? "";
+  $("back").disabled = at === 0;
+  $("next").disabled = at === units.length - 1;
+  $("progress").textContent = `Mục ${at + 1}/${units.length}, đã chấm ${units.filter(scored).length}`;
+}
+
+function showPair(item, job) {
+  const posting = task.jobs[job];
+  return [[element("h2", `CV ${item.id}`), element("div", item.cv_text, { className: "text" })],
+          [element("h2", posting.title), element("p", `Cấp bậc: ${posting.level}`, { className: "muted" }), element("div", posting.text, { className: "text" })]];
+}
+
+function showFit(item, _, spans) {
+  const requirements = item.requirements.map((requirement, index) => {
+    const own = spans.filter((span) => span.requirement === index);
+    const button = element("button", [element("b", requirement.text), element("span", requirement.kind === "MUST" ? "" : " (ưu tiên)", { className: "muted" })],
+      { className: `requirement ${index === active ? "on" : ""}`, onclick: () => { active = index; show(); } });
+    button.setAttribute("aria-pressed", index === active);
+    return element("div", [button, ...own.map((span) => quote(item.cv_text, span))]);
+  });
+  return [[element("h2", "CV"), element("p", "Bôi đoạn chứng minh yêu cầu đang chọn ở bên phải.", { className: "muted" }), marked(item.cv_text, spans, (span) => span.requirement === active)],
+          [element("h2", item.jd_text.split("\n")[0]), element("p", `Cấp bậc: ${item.level}`, { className: "muted" }), ...requirements,
+           element("h3", "Toàn văn tin"), element("div", item.jd_text, { className: "text" })]];
+}
+
+function showAnswer(item, _, spans) {
+  const turns = item.turns.map((turn) => element("p", [element("b", turn.role === "CANDIDATE" ? "Ứng viên: " : "Người phỏng vấn: "), turn.text], { className: "turn" }));
+  return [[element("h2", item.question), element("p", `${item.position}, ${item.level}, ${item.competency}`, { className: "muted" }),
+           element("h3", "Ý mong đợi"), element("ul", item.expected.map((point) => element("li", point))), element("h3", "Diễn biến"), ...turns],
+          [element("h2", "Câu trả lời"), element("p", "Bôi đoạn ngắn chứng minh cho điểm bạn chấm.", { className: "muted" }), marked(item.answer, spans, () => true),
+           element("div", spans.map((span) => quote(item.answer, span)))]];
+}
+
+// ===================== Evidence =====================
+
+function marked(text, spans, isActive) {
+  const box = element("div", [], { className: "text", id: "source" }), edges = [...new Set([0, text.length, ...spans.flatMap(({ start, end }) => [start, end])])].sort((a, b) => a - b);
+  for (let index = 0; index + 1 < edges.length; index++) {
+    const [start, end] = [edges[index], edges[index + 1]], covering = spans.filter((span) => span.start <= start && end <= span.end);
+    box.append(covering.length ? element("mark", text.slice(start, end), { className: covering.some(isActive) ? "on" : "" }) : text.slice(start, end));
+  }
+  return box;
+}
+
+function quote(text, span) {
+  const remove = element("button", "×", { title: "Bỏ đoạn này", onclick: () => { change({ spans: labels[units[at].key].spans.filter((other) => other !== span) }); show(); } });
+  remove.setAttribute("aria-label", "Bỏ đoạn này");
+  const long = span.end - span.start > LONG ? [element("small", "dài, nên bôi ngắn hơn", { className: "warn" })] : [];
+  return element("span", [`“${text.slice(span.start, span.end)}”`, ...long, remove], { className: "quote" });
+}
+
+function takeSelection() {
+  const box = $("source"), selection = getSelection();
+  if (!box || !selection.rangeCount || selection.isCollapsed) return;
+  const range = selection.getRangeAt(0);
+  if (!box.contains(range.startContainer) || !box.contains(range.endContainer)) return;
+  const before = document.createRange();
+  before.selectNodeContents(box);
+  before.setEnd(range.startContainer, range.startOffset);
+  const raw = range.toString(), chosen = raw.trim();
+  selection.removeAllRanges();
+  if (!chosen) return;
+
+  const start = before.toString().length + raw.indexOf(chosen), span = { start, end: start + chosen.length, requirement: active };
+  const spans = labels[units[at].key]?.spans ?? [];
+  if (!spans.some((other) => other.start === span.start && other.end === span.end && other.requirement === span.requirement)) change({ spans: [...spans, span] });
+  show();
+}
+
+// ===================== Controls =====================
+
+function score(value) {
+  change({ value });
+  // Whether a posting is relevant is one click; the other tasks still need evidence.
+  if (task.kind === "qrels" && at < units.length - 1) go(at + 1);
+  else show();
+}
+
+$("task").onchange = () => read($("task"), openTask);
+$("labels").onchange = () => read($("labels"), takeBack);
+$("name").onchange = chooseName;
+$("export").onclick = download;
+$("back").onclick = () => go(at - 1);
+$("next").onclick = () => go(at + 1);
+$("open").onclick = () => go(firstOpen(at));
+$("note").oninput = () => change({ note: $("note").value.trim() });
+document.addEventListener("mouseup", takeSelection);
+document.addEventListener("keydown", (event) => {
+  if (!units.length || event.ctrlKey || event.altKey || event.metaKey || event.target.matches("input, select")) return;
+  if (SCALES[task.kind].some(([value]) => String(value) === event.key)) score(Number(event.key));
+  else if (event.key === "ArrowLeft") go(at - 1);
+  else if (event.key === "ArrowRight") go(at + 1);
+});
+</script>
+</body>
+</html>

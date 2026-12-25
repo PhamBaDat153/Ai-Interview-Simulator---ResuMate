@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Việc hợp với CV | ResuMate')}"></head>
+<body>
+
+<header th:replace="~{fragments/navbar :: navbar('jobs')}"></header>
+
+<main class="shell shell-medium">
+    <a class="back-link" th:href="@{/jobs}">Tất cả việc làm</a>
+    <div class="page-heading">
+        <h1>Việc hợp với CV của bạn</h1>
+        <p>ResuMate đối chiếu CV với từng yêu cầu của các tin đang tuyển, rồi cho biết phần đã khớp và phần còn thiếu.</p>
+    </div>
+
+    <p class="alert" th:if="${error}" th:text="${error}" role="alert"></p>
+
+    <section class="panel" th:if="${candidateCv}">
+        <div class="file-row">
+            <p class="file-row-text"><strong>CV tìm việc của bạn</strong><br><small th:text="${'Cập nhật lúc ' + candidateCv.updatedText}">Cập nhật lúc 10:00</small></p>
+            <a class="button" th:href="@{/candidate/cv}">Xem lại</a>
+            <form method="post" th:action="@{/jobs/recommend}">
+                <input type="hidden" name="useCandidateCv" value="true">
+                <button class="button button-primary" type="submit">Dùng CV này</button>
+            </form>
+        </div>
+    </section>
+
+    <form class="panel" method="post" enctype="multipart/form-data" th:action="@{/jobs/recommend}" th:with="cvText=${param.cvText}" data-cv-form>
+        <section th:replace="~{fragments/form :: docInput('cv', ${candidateCv != null ? 'Hoặc dùng CV khác' : 'CV của bạn'}, 'Kinh nghiệm, dự án, kỹ năng, học vấn...', ${cvText}, 20000)}"></section>
+        <div class="form-footer">
+            <p class="form-hint">CV này chỉ dùng cho lần tìm này và không được lưu.</p>
+            <p class="form-message" data-form-message role="alert" hidden></p>
+            <button class="button button-primary" type="submit" data-submit-button>Tìm việc phù hợp</button>
+        </div>
+    </form>
+</main>
+
+<div class="loading-overlay" data-loading-overlay aria-hidden="true">
+    <div class="loading-content" role="status">
+        <div class="loading-bar"></div>
+        <h2>Đang đối chiếu CV với các tin</h2>
+        <p>Thường mất vài giây. Hãy giữ trang này mở.</p>
+    </div>
+</div>
+
+<script type="module" th:src="@{/js/cv-evaluation.js}"></script>
+</body>
+</html>

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Điều khoản sử dụng | ResuMate')}"></head>
+<body>
+
+<header th:replace="~{fragments/navbar :: navbar('')}"></header>
+
+<main class="shell shell-text">
+    <div class="page-heading">
+        <h1>Điều khoản sử dụng</h1>
+        <p>ResuMate là sản phẩm của một đề tài nghiên cứu. Dịch vụ miễn phí và có thể tạm ngừng để nâng cấp.</p>
+    </div>
+
+    <section class="panel">
+        <h2>Kết quả của AI</h2>
+        <p>Điểm số, câu hỏi và gợi ý do AI tạo ra và có thể sai. Hãy dùng để tham khảo, đừng dựa hoàn toàn vào đó để quyết định. Tin có nhãn "Mô phỏng" là dữ liệu thử nghiệm, không phải việc làm thật.</p>
+    </section>
+
+    <section class="panel">
+        <h2>Người tìm việc</h2>
+        <ul>
+            <li>Chỉ đưa lên CV của chính bạn, với thông tin đúng sự thật.</li>
+            <li>Đừng viết câu lệnh cho AI vào CV. Hệ thống bỏ qua các câu đó và báo cho nhà tuyển dụng biết.</li>
+        </ul>
+    </section>
+
+    <section class="panel" id="employers">
+        <h2>Nhà tuyển dụng</h2>
+        <ul>
+            <li>Chỉ đăng việc có thật, đúng mức lương và điều kiện làm việc.</li>
+            <li>Không thu phí, không yêu cầu đặt cọc, không giữ giấy tờ gốc của ứng viên.</li>
+            <li>Không đòi hỏi giới tính, tuổi, ngoại hình, tôn giáo, dân tộc hay tình trạng hôn nhân khi công việc không cần tới.</li>
+            <li>Chỉ dùng hồ sơ để tuyển cho đúng vị trí mà ứng viên đã nộp. Không sao chép, bán hay chuyển cho bên khác.</li>
+            <li>Đọc hồ sơ rồi mới quyết định. Đừng từ chối ai chỉ vì mức khớp thấp.</li>
+            <li th:if="${keep.declined > 0}" th:text="${'Hồ sơ bạn đánh dấu không phù hợp tự xóa sau ' + keep.declined + ' ngày.'}">Hồ sơ bạn đánh dấu không phù hợp tự xóa sau 30 ngày.</li>
+            <li>Nhóm ResuMate có thể dùng nội dung tin đã đăng, sau khi bỏ tên công ty, để nghiên cứu và đánh giá mô hình.</li>
+        </ul>
+    </section>
+
+    <section class="panel">
+        <h2>Khi có vi phạm</h2>
+        <p>Quản trị viên có thể từ chối hoặc gỡ tin, và khóa tài khoản vi phạm.<th:block th:unless="${#strings.isEmpty(contactEmail)}"> Để báo một tin đáng ngờ, hãy viết cho <a th:href="${'mailto:' + contactEmail}" th:text="${contactEmail}">lienhe@example.com</a>.</th:block></p>
+        <p>Cách ResuMate xử lý dữ liệu cá nhân được mô tả ở trang <a th:href="@{/privacy}">Quyền riêng tư</a>.</p>
+    </section>
+</main>
+</body>
+</html>

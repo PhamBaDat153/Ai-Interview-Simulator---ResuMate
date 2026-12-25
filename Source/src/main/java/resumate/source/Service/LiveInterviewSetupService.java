@@ -11,6 +11,7 @@ import resumate.source.Model.InterviewPlan;
 import resumate.source.Model.InterviewSession;
 import resumate.source.Model.InterviewStatus;
 import resumate.source.Repository.InterviewSessionRepository;
+import resumate.source.Ultilities.ContactDetails;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -54,11 +55,12 @@ public class LiveInterviewSetupService {
         // Kiểm tra cấu hình trước vì bước này nhanh và không tốn chi phí.
         InterviewConfig config = configMapper.toConfig(form);
 
-        String cv = resolveDocument(form.getCvText(), form.getCvFile(), "CV");
-        form.setCvText(cv);
+        form.setCvText(resolveDocument(form.getCvText(), form.getCvFile(), "CV"));
+        form.setJdText(resolveDocument(form.getJdText(), form.getJdFile(), "Mô tả công việc"));
 
-        String jd = resolveDocument(form.getJdText(), form.getJdFile(), "Mô tả công việc");
-        form.setJdText(jd);
+        // Người dùng thấy lại đúng nội dung của mình; AI và lịch sử chỉ nhận bản đã ẩn thông tin liên hệ.
+        String cv = ContactDetails.hide(form.getCvText());
+        String jd = ContactDetails.hide(form.getJdText());
 
         InterviewPlan plan = planService.generate(cv, jd, config);
 

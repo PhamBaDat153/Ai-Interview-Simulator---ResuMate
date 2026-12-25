@@ -8,6 +8,9 @@
     <nav class="account-tabs" aria-label="Quản trị">
         <a th:href="@{/admin}" th:attr="aria-current=${active == 'overview'} ? 'page' : null"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M12 20V4M20 20v-7"/></svg>Tổng quan</a>
         <a th:href="@{/admin/users}" th:attr="aria-current=${active == 'users'} ? 'page' : null"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20.500c1-4 4-6 8-6s7 2 8 6"/></svg>Người dùng</a>
+        <a th:href="@{/admin/companies}" th:attr="aria-current=${active == 'companies'} ? 'page' : null"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V5h9v15M14 10h5v10M3 20h18M8 9h3M8 13h3"/></svg>Công ty</a>
+        <a th:href="@{/admin/jobs}" th:attr="aria-current=${active == 'jobs'} ? 'page' : null"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16v11H4ZM9 8V5h6v3M4 13h16"/></svg>Tin tuyển dụng</a>
+        <a th:href="@{/admin/index}" th:attr="aria-current=${active == 'index'} ? 'page' : null"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.500"/><path d="m16 16 4.500 4.500"/></svg>Chỉ mục</a>
         <a th:href="@{/admin/audit}" th:attr="aria-current=${active == 'audit'} ? 'page' : null"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3.500 2"/></svg>Nhật ký</a>
     </nav>
 </aside>
@@ -18,6 +21,18 @@
     <p class="alert" th:if="${error}" th:text="${error}" role="alert"></p>
     <p class="notice" th:if="${notice}" th:text="${notice}" role="status"></p>
 </div>
+
+<!-- Các trạng thái để lọc danh sách. -->
+<nav th:fragment="statusTabs(statuses, status, url)" class="status-tabs" aria-label="Lọc theo trạng thái">
+    <a th:each="s : ${statuses}" th:href="@{${url}(status=${s})}" th:text="${s.label}"
+       th:attr="aria-current=${s == status} ? 'page' : null">Chờ duyệt</a>
+</nav>
+
+<!-- Từ chối luôn cần lý do để người bị từ chối biết phải sửa gì. -->
+<form th:fragment="reject(url, label)" class="reject" method="post" th:action="@{${url}}">
+    <input type="text" name="reason" maxlength="500" required aria-label="Lý do" placeholder="Lý do, gửi cho nhà tuyển dụng">
+    <button class="button button-danger" type="submit" th:text="${label}">Từ chối</button>
+</form>
 
 <!-- Đổi quyền và trạng thái: chọn xong thì hỏi lại rồi gửi (xem js/admin-users.js).
      inList: sau khi đổi thì quay lại danh sách với đúng bộ lọc đang xem. -->

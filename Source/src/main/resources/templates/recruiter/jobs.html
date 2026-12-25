@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Tin tuyển dụng | ResuMate')}"></head>
+<body>
+
+<header th:replace="~{fragments/navbar :: navbar('account')}"></header>
+
+<main class="shell account admin">
+    <aside th:replace="~{fragments/recruiter :: sidebar('jobs')}"></aside>
+
+    <div class="account-content">
+    <div class="panel-head">
+        <h1>Tin tuyển dụng</h1>
+        <a class="button button-primary" th:if="${company.approved()}" th:href="@{/recruiter/jobs/new}">Tạo tin</a>
+    </div>
+    <p class="alert" th:if="${error}" th:text="${error}" role="alert"></p>
+    <p class="notice" th:if="${notice}" th:text="${notice}" role="status"></p>
+    <p class="notice" th:unless="${company.approved()}">Công ty của bạn chưa được duyệt nên chưa đăng tin được. <a th:href="@{/recruiter/company}">Xem thông tin công ty</a></p>
+
+    <section class="panel">
+        <div class="table-wrap" th:unless="${#lists.isEmpty(jobs)}">
+            <table class="table table-users">
+                <thead><tr><th>Vị trí</th><th>Trạng thái</th><th>Hồ sơ</th><th><span class="visually-hidden">Thao tác</span></th></tr></thead>
+                <tbody>
+                <tr th:each="item : ${jobs}" th:with="status=${item.status.name()}">
+                    <td><a th:href="@{/recruiter/jobs/{id}/edit(id=${item.card.id})}" th:text="${item.card.title}">Backend Developer</a>
+                        <small th:text="${item.card.location + (item.card.expiresText != null ? '. Hạn nộp ' + item.card.expiresText : '')}">Hà Nội</small>
+                        <small class="review-note" th:if="${item.reviewNote}" th:text="${item.reviewNote}">Lý do</small></td>
+                    <td><span class="tag" th:text="${item.status.label}" th:classappend="${status == 'PUBLISHED' ? '' : (status == 'REJECTED' ? 'is-bad' : (status == 'PENDING_REVIEW' ? 'is-warn' : 'is-muted'))}">Đang tuyển</span></td>
+                    <td class="nowrap"><a th:if="${item.applicants > 0}" th:href="@{/recruiter/jobs/{id}/applicants(id=${item.card.id})}" th:text="${item.applicants + ' hồ sơ'}">3 hồ sơ</a><span class="muted" th:unless="${item.applicants > 0}">Chưa có</span></td>
+                    <td class="row-actions">
+                        <a th:if="${item.active}" th:href="@{/jobs/{id}(id=${item.card.id})}">Xem tin</a>
+                        <form method="post" th:if="${status == 'PUBLISHED' or status == 'PENDING_REVIEW'}" th:action="@{/recruiter/jobs/{id}/close(id=${item.card.id})}" data-confirm="Đóng tin này? Ứng viên sẽ không còn thấy tin."><button class="link-button" type="submit">Đóng tin</button></form>
+                        <form method="post" th:unless="${status == 'PUBLISHED' or status == 'PENDING_REVIEW'}" th:action="@{/recruiter/jobs/{id}/publish(id=${item.card.id})}"><button class="link-button" type="submit" th:text="${status == 'DRAFT' or status == 'REJECTED'} ? 'Đăng tin' : 'Đăng lại'">Đăng tin</button></form>
+                        <form method="post" th:if="${item.card.publishedText == null and status == 'DRAFT'}" th:action="@{/recruiter/jobs/{id}/delete(id=${item.card.id})}" data-confirm="Xóa bản nháp này?"><button class="link-button" type="submit">Xóa</button></form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="history-empty" th:if="${#lists.isEmpty(jobs)}">
+            <p>Chưa có tin nào.</p>
+            <a class="button" th:if="${company.approved()}" th:href="@{/recruiter/jobs/new}">Tạo tin đầu tiên</a>
+        </div>
+    </section>
+    </div>
+</main>
+</body>
+</html>
