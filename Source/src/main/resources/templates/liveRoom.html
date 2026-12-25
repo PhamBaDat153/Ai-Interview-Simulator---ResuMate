@@ -1,10 +1,12 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/head :: head('Phòng phỏng vấn | ResuMate')}"></head>
+<head th:replace="~{fragments/head :: head(${interview.config.coaching ? 'Phòng luyện tập | ResuMate' : 'Phòng phỏng vấn | ResuMate'})}"></head>
 <body>
 
 <main class="room" data-live-room
-      th:with="config=${interview.config}, voice=${interview.config.mode.name() == 'VOICE'}"
+      th:with="config=${interview.config}, voice=${interview.config.mode.name() == 'VOICE'},
+               coaching=${interview.config.coaching}, partner=${interview.config.coaching ? 'Người hướng dẫn' : 'Người phỏng vấn'}"
+      th:data-language="${interview.config.language}" th:data-partner="${partner}" th:data-coaching="${coaching}" th:data-hint-text="${hintText}" th:data-next-text="${nextText}"
       th:data-api-base="@{/api/interview/live/{id}(id=${interview.id})}"
       th:data-report-url="@{/interview/live/{id}/report(id=${interview.id})}"
       th:data-interview-id="${interview.id}"
@@ -18,14 +20,14 @@
     <header class="room-bar">
         <div class="room-title">
             <h1 th:text="${interview.plan.position}">Backend Developer</h1>
-            <p th:text="${config.level.label + ', ' + config.interviewType.label}">Junior, Kết hợp</p>
+            <p th:text="${(coaching ? 'Luyện tập, ' : '') + config.level.label + ', ' + config.interviewType.label}">Junior, Kết hợp</p>
         </div>
         <div class="room-stat">
             <strong data-progress th:text="${'Câu 0/' + interview.plan.questions.size()}">Câu 0/5</strong>
             <div class="track" data-progress-track aria-hidden="true"><i th:each="q : ${interview.plan.questions}"></i></div>
         </div>
         <div class="connection-status" data-connection-status data-tone="idle" role="status" th:if="${voice}">Chưa kết nối</div>
-        <div class="room-stat room-timer" data-timer-box role="timer" aria-label="Thời gian còn lại">
+        <div class="room-stat room-timer" data-timer-box role="timer" aria-label="Thời gian còn lại" th:hidden="${coaching}">
             <strong data-timer th:text="${config.durationMinutes + ':00'}">10:00</strong>
         </div>
         <button class="button end-button" type="button" data-end-button disabled th:unless="${voice}">Kết thúc</button>
@@ -38,11 +40,11 @@
     </div>
 
     <!-- Hai khung dùng chung. Giọng nói: phụ đề và thanh điều khiển. Nhắn tin: khung chat. -->
-    <div th:class="${voice ? 'call' : 'call-chat'}">
+    <div th:class="${(voice ? 'call' : 'call-chat') + (coaching ? ' is-coaching' : '')}">
         <div class="tiles">
-            <article class="tile" data-avatar aria-label="Người phỏng vấn">
+            <article class="tile" data-avatar aria-label="Người phỏng vấn" th:attr="aria-label=${partner}">
                 <div class="face face-ai" aria-hidden="true"><span></span></div>
-                <p class="tile-name"><strong>Người phỏng vấn</strong><span data-interviewer-state role="status" th:text="${voice ? 'Đang chờ bạn' : 'Đang vào phòng'}">Đang chờ bạn</span></p>
+                <p class="tile-name"><strong th:text="${partner}">Người phỏng vấn</strong><span data-interviewer-state role="status" th:text="${voice ? 'Đang chờ bạn' : 'Đang vào phòng'}">Đang chờ bạn</span></p>
             </article>
             <article class="tile" data-self aria-label="Bạn">
                 <!-- Ảnh tài khoản; chưa có ảnh thì chữ cái đầu tên, khách thì hình người. Ảnh Google mặc định chỉ 96px nên xin bản lớn hơn. -->
@@ -56,19 +58,35 @@
             </article>
         </div>
 
+        <!-- Thẻ hướng dẫn (chế độ luyện tập): JavaScript điền nội dung, phần chưa có thì ẩn. -->
+        <details class="guide" data-guide open th:if="${coaching}">
+            <summary class="chevron"><strong>Hướng dẫn câu này</strong><span data-guide-attempt></span></summary>
+            <div class="guide-body" aria-live="polite">
+                <p class="guide-empty" data-guide-empty>Hướng dẫn sẽ hiện ở đây khi câu hỏi bắt đầu.</p>
+                <section class="guide-focus" data-guide-focus hidden><h3>Lần này hãy</h3><p></p></section>
+                <section data-guide-goal hidden><h3>Nhà tuyển dụng muốn biết</h3><p></p></section>
+                <section data-guide-outline hidden><h3>Dàn ý</h3><ol></ol></section>
+                <section data-guide-starter hidden><h3>Câu mở đầu để bạn điền</h3><p></p></section>
+            </div>
+        </details>
+
         <section class="chat" aria-label="Hội thoại phỏng vấn" th:unless="${voice}">
             <div class="chat-log" data-chat-log aria-live="polite" tabindex="0">
-                <p class="chat-empty" data-chat-empty>Đang mời người phỏng vấn vào phòng...</p>
+                <p class="chat-empty" data-chat-empty>Đang chuẩn bị câu hỏi đầu tiên...</p>
             </div>
             <div class="typing-indicator" data-typing hidden>
                 <span class="typing-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-                Người phỏng vấn đang soạn tin
+                <span th:text="${partner + ' đang soạn tin'}">Người phỏng vấn đang soạn tin</span>
             </div>
             <form class="composer" data-chat-form>
                 <div class="composer-inner">
                     <label class="visually-hidden" for="chatInput">Câu trả lời của bạn</label>
                     <textarea id="chatInput" data-chat-input rows="1" maxlength="4000" disabled placeholder="Nhập câu trả lời của bạn"></textarea>
                     <button class="button button-primary" type="submit" data-send-button disabled>Gửi</button>
+                </div>
+                <div class="composer-actions" th:if="${coaching}">
+                    <button class="button" type="button" data-hint-button disabled>Gợi ý thêm</button>
+                    <button class="button" type="button" data-next-button disabled>Sang câu sau</button>
                 </div>
                 <p class="composer-hint">Enter để gửi, Shift + Enter để xuống dòng</p>
             </form>
@@ -81,10 +99,10 @@
 
         <section class="call-join" data-voice-start>
             <div>
-                <h2>Người phỏng vấn đang chờ bạn</h2>
-                <p>Trình duyệt sẽ xin quyền dùng micro. Kết nối xong, người phỏng vấn sẽ chào và đặt câu hỏi đầu tiên.</p>
+                <h2 th:text="${partner + ' đang chờ bạn'}">Người phỏng vấn đang chờ bạn</h2>
+                <p>Trình duyệt sẽ xin quyền dùng micro. Kết nối xong, AI sẽ chào và đặt câu hỏi đầu tiên.</p>
             </div>
-            <button class="button button-primary" type="button" data-voice-start-button>Vào phỏng vấn</button>
+            <button class="button button-primary" type="button" data-voice-start-button>Bắt đầu</button>
         </section>
 
         <section class="call-join" data-voice-unsupported hidden>
@@ -103,6 +121,14 @@
                 <span class="call-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/><path class="slash" d="M4 4l16 16"/></svg></span>
                 <span data-label>Tắt micro</span>
             </button>
+            <button class="call-button" type="button" data-hint-button th:if="${coaching}">
+                <span class="call-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M8.500 15c-.4-1.400-2.500-2.700-2.500-5.500a6 6 0 0 1 12 0c0 2.800-2.100 4.100-2.500 5.500Z"/></svg></span>
+                <span data-label>Gợi ý</span>
+            </button>
+            <button class="call-button" type="button" data-next-button th:if="${coaching}">
+                <span class="call-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5l9 7-9 7ZM18.500 5v14"/></svg></span>
+                <span data-label>Câu sau</span>
+            </button>
             <button class="call-button" type="button" data-captions-button aria-pressed="true">
                 <span class="call-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 11h4M14 11h3M7 15h7"/><path class="slash" d="M4 3l16 18"/></svg></span>
                 <span data-label>Ẩn phụ đề</span>
@@ -119,8 +145,8 @@
 <div class="loading-overlay" data-ending-overlay aria-hidden="true">
     <div class="loading-content" role="status">
         <div class="loading-bar"></div>
-        <h2>Đang chấm điểm buổi phỏng vấn</h2>
-        <p>Báo cáo có thể mất 10 đến 30 giây. Hãy giữ trang này mở.</p>
+        <h2 th:text="${interview.config.coaching ? 'Đang soạn sổ tay luyện tập' : 'Đang chấm điểm buổi phỏng vấn'}">Đang chấm điểm buổi phỏng vấn</h2>
+        <p>Có thể mất 10 đến 30 giây. Hãy giữ trang này mở.</p>
     </div>
 </div>
 

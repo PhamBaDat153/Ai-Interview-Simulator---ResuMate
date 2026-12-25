@@ -48,6 +48,15 @@
     <a th:href="@{/privacy}" target="_blank">Quyền riêng tư</a>
 </p>
 
+<!-- Thử micro (js/audio/mic-check.js). Trang dùng đặt trong [data-mic-check] cùng một [data-text-fallback]. -->
+<th:block th:fragment="micTest">
+    <p class="mic-status" data-mic-status data-tone="idle" role="status">Bấm "Kiểm tra micro" rồi nói thử vài câu. Vạch bên cạnh sẽ chạy theo giọng bạn.</p>
+    <div class="mic-row">
+        <button class="button" type="button" data-mic-test>Kiểm tra micro</button>
+        <div class="mic-meter" aria-hidden="true"><span data-mic-meter></span></div>
+    </div>
+</th:block>
+
 <!-- Nhóm lựa chọn một trong nhiều, dùng cho các enum có label. -->
 <fieldset th:fragment="choices(field, legend, options)">
     <legend th:text="${legend}">Cấp độ</legend>

@@ -40,7 +40,8 @@ class LiveInterviewSessionServiceTest {
         repository = new InterviewSessionRepository();
         historyService = mock(HistoryService.class);
         textService = mock(LiveInterviewTextService.class);
-        service = new LiveInterviewSessionService(repository, historyService, textService);
+        service = new LiveInterviewSessionService(repository, historyService, textService,
+                mock(InterviewStatService.class));
         session = repository.save(LiveInterviewTestData.sampleSession());
     }
 

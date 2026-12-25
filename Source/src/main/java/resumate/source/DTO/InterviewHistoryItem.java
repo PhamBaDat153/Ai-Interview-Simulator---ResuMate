@@ -1,5 +1,6 @@
 package resumate.source.DTO;
 
+import resumate.source.Model.InterviewStyle;
 import resumate.source.Ultilities.VietnamTime;
 
 import java.time.Instant;
@@ -18,6 +19,13 @@ public interface InterviewHistoryItem {
     Integer getScore();
 
     Instant getCreatedAt();
+
+    // null ở các buổi lưu trước khi có chế độ luyện tập.
+    InterviewStyle getStyle();
+
+    default boolean isCoaching() {
+        return getStyle() == InterviewStyle.COACHING;
+    }
 
     default String getCreatedText() {
         return VietnamTime.format(getCreatedAt());

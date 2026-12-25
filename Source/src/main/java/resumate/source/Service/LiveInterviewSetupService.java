@@ -6,10 +6,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 import resumate.source.DTO.CreateInterviewSessionRequest;
 import resumate.source.Model.InterviewConfig;
+import resumate.source.Model.InterviewMode;
 import resumate.source.Model.InterviewOwner;
 import resumate.source.Model.InterviewPlan;
 import resumate.source.Model.InterviewSession;
 import resumate.source.Model.InterviewStatus;
+import resumate.source.Service.llm.LlmProvider;
 import resumate.source.Repository.InterviewSessionRepository;
 import resumate.source.Ultilities.ContactDetails;
 
@@ -32,17 +34,37 @@ public class LiveInterviewSetupService {
     private final InterviewConfigMapper configMapper;
     private final InterviewPlanService planService;
     private final InterviewSessionRepository repository;
+    private final LlmProvider llmProvider;
+    private final PracticeService practice;
+    private final InterviewStatService stats;
+    private final SettingsService settings;
 
     public LiveInterviewSetupService(
             DocumentInputService documentInputService,
             InterviewConfigMapper configMapper,
             InterviewPlanService planService,
-            InterviewSessionRepository repository) {
+            InterviewSessionRepository repository,
+            LlmProvider llmProvider,
+            PracticeService practice,
+            InterviewStatService stats,
+            SettingsService settings) {
 
         this.documentInputService = documentInputService;
         this.configMapper = configMapper;
         this.planService = planService;
         this.repository = repository;
+        this.llmProvider = llmProvider;
+        this.practice = practice;
+        this.stats = stats;
+        this.settings = settings;
+    }
+
+    public boolean voiceAvailable() {
+        return settings.isVoiceEnabled();
+    }
+
+    public boolean coachingAvailable() {
+        return llmProvider.supportsCoaching() && settings.isCoachingEnabled();
     }
 
     /**
@@ -55,12 +77,26 @@ public class LiveInterviewSetupService {
         // Kiểm tra cấu hình trước vì bước này nhanh và không tốn chi phí.
         InterviewConfig config = configMapper.toConfig(form);
 
+        if (config.isCoaching() && !coachingAvailable()) {
+            throw new IllegalArgumentException(llmProvider.supportsCoaching()
+                    ? "Luyện tập có hướng dẫn đang tạm đóng. Vui lòng chọn phỏng vấn thử."
+                    : "Mô hình AI đang dùng chưa hỗ trợ luyện tập có hướng dẫn. Vui lòng chọn phỏng vấn thử.");
+        }
+
+        if (config.getMode() == InterviewMode.VOICE && !voiceAvailable()) {
+            throw new IllegalArgumentException("Phỏng vấn bằng giọng nói đang tạm đóng. Vui lòng chọn nhắn tin.");
+        }
+
         form.setCvText(resolveDocument(form.getCvText(), form.getCvFile(), "CV"));
         form.setJdText(resolveDocument(form.getJdText(), form.getJdFile(), "Mô tả công việc"));
 
         // Người dùng thấy lại đúng nội dung của mình; AI và lịch sử chỉ nhận bản đã ẩn thông tin liên hệ.
         String cv = ContactDetails.hide(form.getCvText());
         String jd = ContactDetails.hide(form.getJdText());
+
+        config.setPracticePoints(practice.pointsForSession(owner.userId()).stream()
+                .map(ContactDetails::hide)
+                .toList());
 
         InterviewPlan plan = planService.generate(cv, jd, config);
 
@@ -77,6 +113,7 @@ public class LiveInterviewSetupService {
                 .build();
 
         repository.save(session);
+        stats.created(session);
 
         log.info("Đã tạo buổi phỏng vấn {} ({} câu hỏi)",
                 session.getId(), plan.getQuestions().size());

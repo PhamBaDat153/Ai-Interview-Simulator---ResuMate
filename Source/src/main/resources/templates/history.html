@@ -10,7 +10,7 @@
 
     <div class="account-content">
     <section class="panel">
-        <h2>Phỏng vấn thử</h2>
+        <h2>Phỏng vấn thử và luyện tập</h2>
         <ul class="history" th:unless="${#lists.isEmpty(interviews)}">
             <li th:each="item : ${interviews}">
                 <a class="history-main" th:href="@{/interview/live/{id}/report(id=${item.id})}">
@@ -19,7 +19,7 @@
                 </a>
                 <span class="history-score" th:if="${item.score != null}" th:text="${item.score + '/100'}"
                       th:classappend="${item.score >= 70 ? 'score-high' : (item.score >= 55 ? '' : 'score-low')}">78/100</span>
-                <span class="history-score is-pending" th:if="${item.score == null}">Chưa có điểm</span>
+                <span class="history-score is-pending" th:if="${item.score == null}" th:text="${item.coaching ? 'Luyện tập' : 'Chưa có điểm'}">Chưa có điểm</span>
                 <form method="post" th:action="@{/profile/history/interviews/{id}/delete(id=${item.id})}" data-confirm="Xóa buổi phỏng vấn này? Không thể khôi phục.">
                     <button class="link-button" type="submit" th:aria-label="${'Xóa ' + item.position}">Xóa</button>
                 </form>

@@ -1,7 +1,5 @@
 package resumate.source.Service;
 
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import resumate.source.Model.AccountPrincipal;
 import resumate.source.Model.TooManyRequestsException;
@@ -19,37 +17,27 @@ import java.util.Optional;
 @Service
 public class UsageLimits {
 
-    static final int SEARCHES_PER_MINUTE = 120;
     // Đủ cho một lớp học cùng đăng ký qua một địa chỉ IP.
     static final int REGISTRATIONS_PER_HOUR = 50;
 
-    private final int aiPerAccount;
-    private final int aiPerGuest;
-    private final SlidingWindow ai;
-    private final SlidingWindow searches;
-    private final SlidingWindow registrations;
+    static final int FEEDBACK_PER_HOUR = 20;
 
-    @Autowired
-    public UsageLimits(@Value("${resumate.limits.ai-account:30}") int aiPerAccount,
-                       @Value("${resumate.limits.ai-guest:20}") int aiPerGuest) {
-        this(aiPerAccount, aiPerGuest, Clock.systemUTC());
-    }
+    private final SettingsService settings;
+    private final SlidingWindow ai = hourly();
+    private final SlidingWindow registrations = hourly();
+    private final SlidingWindow feedback = hourly();
 
-    UsageLimits(int aiPerAccount, int aiPerGuest, Clock clock) {
-        this.aiPerAccount = aiPerAccount;
-        this.aiPerGuest = aiPerGuest;
-        this.ai = new SlidingWindow(Duration.ofHours(1), clock);
-        this.searches = new SlidingWindow(Duration.ofMinutes(1), clock);
-        this.registrations = new SlidingWindow(Duration.ofHours(1), clock);
+    public UsageLimits(SettingsService settings) {
+        this.settings = settings;
     }
 
     /**
-     * Đánh giá CV, tạo buổi phỏng vấn, gợi ý việc, tách yêu cầu của tin tuyển dụng.
+     * Đánh giá CV, tạo buổi phỏng vấn.
      */
     public void useAi(String ip) {
         Optional<Long> account = userId();
         String key = key(account, ip);
-        int limit = account.isPresent() ? aiPerAccount : aiPerGuest;
+        int limit = account.isPresent() ? settings.aiAccountLimit() : settings.aiGuestLimit();
 
         if (limit == 0) {
             throw new TooManyRequestsException(account.isPresent() ? "Chức năng này đang tạm đóng" : "Hãy đăng nhập để dùng chức năng này");
@@ -62,16 +50,20 @@ public class UsageLimits {
         }
     }
 
-    public void search(String ip) {
-        if (!searches.tryAdd(key(userId(), ip), SEARCHES_PER_MINUTE)) {
-            throw new TooManyRequestsException("Bạn tìm kiếm quá nhanh. Hãy chờ một phút rồi thử lại.");
-        }
-    }
-
     public void register(String ip) {
         if (!registrations.tryAdd(IpNetwork.of(ip), REGISTRATIONS_PER_HOUR)) {
             throw new TooManyRequestsException("Có quá nhiều tài khoản được tạo từ mạng của bạn. Hãy thử lại sau một giờ.");
         }
+    }
+
+    public void sendFeedback(String ip) {
+        if (!feedback.tryAdd(key(userId(), ip), FEEDBACK_PER_HOUR)) {
+            throw new TooManyRequestsException("Bạn đã gửi nhiều phản hồi. Hãy thử lại sau một giờ.");
+        }
+    }
+
+    private static SlidingWindow hourly() {
+        return new SlidingWindow(Duration.ofHours(1), Clock.systemUTC());
     }
 
     private static Optional<Long> userId() {

@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Luyện tập | ResuMate')}"></head>
+<body>
+
+<header th:replace="~{fragments/navbar :: navbar('account')}"></header>
+
+<main class="shell account">
+    <aside th:replace="~{fragments/account :: sidebar('practice')}"></aside>
+
+    <div class="account-content">
+    <p class="alert" th:if="${error}" th:text="${error}" role="alert"></p>
+    <p class="notice" th:if="${notice}" th:text="${notice}" role="status"></p>
+
+    <section class="panel">
+        <h2>Điểm cần luyện</h2>
+        <p class="panel-text" th:text="${'AI dựa vào các điểm này để chọn câu hỏi và hướng dẫn bạn. Mỗi buổi dùng tối đa ' + pointsPerSession + ' điểm mới thêm gần đây nhất.'}">AI dựa vào các điểm này để chọn câu hỏi.</p>
+
+        <form class="file-row is-form practice-add" method="post" th:action="@{/profile/practice/points}">
+            <div><label class="label" for="newPoint">Thêm điểm cần luyện</label>
+            <input id="newPoint" name="content" type="text" maxlength="300" required autocomplete="off" placeholder="Ví dụ: nêu số liệu trước và sau khi cải tiến"></div>
+            <button class="button button-primary" type="submit">Thêm</button>
+        </form>
+
+        <ul class="practice-points" th:unless="${#lists.isEmpty(activePoints)}">
+            <li th:each="point : ${activePoints}" th:insert="~{:: point(${point})}"></li>
+        </ul>
+        <p class="panel-text" th:if="${#lists.isEmpty(activePoints)}">Chưa có điểm nào đang luyện. Bạn cũng có thể thêm từ gợi ý ở cuối sổ tay hoặc báo cáo phỏng vấn.</p>
+
+        <details class="practice-done" th:unless="${#lists.isEmpty(masteredPoints)}">
+            <summary class="chevron"><strong th:text="${'Đã ổn (' + #lists.size(masteredPoints) + ')'}">Đã ổn (2)</strong></summary>
+            <ul class="practice-points">
+                <li th:each="point : ${masteredPoints}" th:insert="~{:: point(${point})}"></li>
+            </ul>
+        </details>
+    </section>
+
+    <section class="panel">
+        <h2>Câu trả lời đã lưu</h2>
+        <p class="panel-text" th:unless="${#lists.isEmpty(answers)}">Điền nốt các chỗ trong ngoặc vuông để có câu trả lời của riêng bạn.</p>
+        <details class="saved-answer" th:each="item : ${answers}">
+            <summary class="chevron"><span><strong th:text="${item.question}">Câu hỏi</strong><small th:text="${item.position}">Backend Developer</small></span></summary>
+            <div class="saved-answer-body">
+                <p th:unless="${#strings.isEmpty(item.takeaway)}"><strong>Điều cần nhớ:</strong> <span th:text="${item.takeaway}">Điều cần nhớ</span></p>
+                <ol th:unless="${#lists.isEmpty(item.outlineSteps)}"><li th:each="step : ${item.outlineSteps}" th:text="${step}">Bước</li></ol>
+                <form method="post" th:id="${'answer-form-' + item.id}" th:action="@{/profile/practice/answers/{id}(id=${item.id})}">
+                    <label class="label" th:for="${'answer-' + item.id}">Câu trả lời của bạn</label>
+                    <textarea th:id="${'answer-' + item.id}" name="answer" rows="6" maxlength="5000" required th:text="${item.answer}"></textarea>
+                </form>
+                <div class="practice-actions">
+                    <button class="button button-primary" type="submit" th:form="${'answer-form-' + item.id}">Lưu câu trả lời</button>
+                    <form method="post" th:action="@{/profile/practice/answers/{id}/delete(id=${item.id})}" data-confirm="Xóa câu trả lời này? Không thể khôi phục.">
+                        <button class="link-button" type="submit">Xóa</button>
+                    </form>
+                </div>
+            </div>
+        </details>
+        <div class="history-empty" th:if="${#lists.isEmpty(answers)}">
+            <p>Sau buổi luyện tập có hướng dẫn, bấm “Lưu câu trả lời” trong sổ tay để giữ lại ở đây và ôn trước ngày phỏng vấn.</p>
+            <a class="button" th:href="@{/interview/live/setup}">Tạo buổi tập</a>
+        </div>
+    </section>
+
+    <section class="panel">
+        <h2>Thiết lập mặc định</h2>
+        <p class="panel-text">Trang tạo buổi tập sẽ chọn sẵn theo các mục này. Bạn vẫn đổi được cho từng buổi.</p>
+        <form class="fields" method="post" th:action="@{/profile/practice/settings}" th:object="${settings}">
+            <th:block th:if="${coachingAvailable}"><fieldset th:replace="~{fragments/form :: choices('style', 'Kiểu buổi tập', ${styles})}"></fieldset></th:block>
+            <fieldset th:replace="~{fragments/form :: choices('mode', 'Trả lời bằng', ${modes})}"></fieldset>
+            <fieldset th:replace="~{fragments/form :: choices('level', 'Cấp độ', ${levels})}"></fieldset>
+            <fieldset th:replace="~{fragments/form :: choices('interviewType', 'Loại câu hỏi', ${interviewTypes})}"></fieldset>
+            <fieldset th:replace="~{fragments/form :: choices('difficulty', 'Độ khó', ${difficulties})}"></fieldset>
+            <fieldset th:replace="~{fragments/form :: choices('language', 'Ngôn ngữ', ${languages})}"></fieldset>
+            <div class="fields-2">
+                <div>
+                    <label class="label" for="persona">Phong cách của AI</label>
+                    <select th:field="*{persona}"><option th:each="o : ${personas}" th:value="${o}" th:text="${o.label}">Thân thiện</option></select>
+                </div>
+                <div>
+                    <label class="label" for="voiceName">Giọng đọc <span class="optional">(khi trả lời bằng giọng nói)</span></label>
+                    <select th:field="*{voiceName}"><option value="">Mặc định</option><option th:each="v : ${voices}" th:value="${v}" th:text="${v}">Kore</option></select>
+                </div>
+            </div>
+            <div><button class="button button-primary" type="submit">Lưu thiết lập</button></div>
+        </form>
+    </section>
+    </div>
+</main>
+
+<!-- Một điểm cần luyện. Bấm Sửa để mở ô nhập ngay bên dưới. -->
+<th:block th:if="false"><th:block th:fragment="point(point)">
+    <p th:text="${point.content}">Nêu số liệu trước và sau khi cải tiến</p>
+    <div class="practice-actions">
+        <form method="post" th:action="@{/profile/practice/points/{id}/status(id=${point.id})}">
+            <input type="hidden" name="mastered" th:value="${!point.mastered}">
+            <button class="link-button" type="submit" th:text="${point.mastered} ? 'Luyện lại' : 'Đã ổn'"
+                    th:aria-label="${(point.mastered ? 'Luyện lại: ' : 'Đã ổn: ') + point.content}">Đã ổn</button>
+        </form>
+        <details class="practice-edit">
+            <summary class="link-button" th:aria-label="${'Sửa: ' + point.content}">Sửa</summary>
+            <form class="file-row is-form" method="post" th:action="@{/profile/practice/points/{id}(id=${point.id})}">
+                <div><label class="visually-hidden" th:for="${'point-' + point.id}">Điểm cần luyện</label>
+                <input th:id="${'point-' + point.id}" name="content" type="text" maxlength="300" required autocomplete="off" th:value="${point.content}"></div>
+                <button class="button" type="submit">Lưu</button>
+            </form>
+        </details>
+        <form method="post" th:action="@{/profile/practice/points/{id}/delete(id=${point.id})}" data-confirm="Xóa điểm cần luyện này?">
+            <button class="link-button" type="submit" th:aria-label="${'Xóa: ' + point.content}">Xóa</button>
+        </form>
+    </div>
+</th:block></th:block>
+</body>
+</html>

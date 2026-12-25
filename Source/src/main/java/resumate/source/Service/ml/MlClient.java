@@ -13,23 +13,19 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 import resumate.source.Configuration.RestClientConfig;
-import resumate.source.DTO.JobIndexDocument;
-import resumate.source.DTO.JobRecommendResponse;
-import resumate.source.DTO.JobSearchFilter;
-import resumate.source.DTO.MlIndexStats;
-import resumate.source.DTO.RankedCandidatesResponse;
-import resumate.source.DTO.SecurityScanResult;
+import resumate.source.DTO.CvMatchResponse;
 import resumate.source.Model.AiServiceException;
 
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
- * Nơi duy nhất gọi dịch vụ ML nội bộ (thư mục ml/serve): tìm kiếm, gợi ý việc, xếp hạng, quét an toàn,
- * đồng bộ chỉ mục và sinh nội dung bằng mô hình local.
+ * Nơi duy nhất gọi dịch vụ ML nội bộ (thư mục ml/serve): đối chiếu CV với mô tả công việc
+ * và sinh nội dung bằng mô hình local.
  * Mọi lỗi được đổi thành AiServiceException với thông báo chung; chi tiết chỉ ghi log, không kèm nội dung CV/JD.
  */
 @Component
@@ -44,8 +40,8 @@ public class MlClient {
     private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(2);
 
     private final ObjectMapper mapper;
-    // Sinh nội dung chậm hơn tìm kiếm nhiều nên có thời gian chờ và ngắt mạch riêng.
-    private final Channel search;
+    // Sinh nội dung chậm hơn đối chiếu nhiều nên có thời gian chờ và ngắt mạch riêng.
+    private final Channel match;
     private final Channel generate;
 
     record Channel(RestClient client, CircuitBreaker breaker) {
@@ -55,14 +51,14 @@ public class MlClient {
     public MlClient(ObjectMapper mapper,
                     @Value("${resumate.ml.base-url}") String baseUrl,
                     @Value("${resumate.ml.token:}") String token,
-                    @Value("${resumate.ml.search-timeout:10s}") Duration searchTimeout,
+                    @Value("${resumate.ml.match-timeout:10s}") Duration matchTimeout,
                     @Value("${resumate.ml.generate-timeout:120s}") Duration generateTimeout) {
-        this(mapper, channel(baseUrl, token, searchTimeout), channel(baseUrl, token, generateTimeout));
+        this(mapper, channel(baseUrl, token, matchTimeout), channel(baseUrl, token, generateTimeout));
     }
 
-    MlClient(ObjectMapper mapper, Channel search, Channel generate) {
+    MlClient(ObjectMapper mapper, Channel match, Channel generate) {
         this.mapper = mapper;
-        this.search = search;
+        this.match = match;
         this.generate = generate;
     }
 
@@ -78,75 +74,20 @@ public class MlClient {
         return new Channel(builder.build(), new CircuitBreaker(3, Duration.ofSeconds(30), Clock.systemUTC()));
     }
 
-    // ===================== An toàn =====================
-
-    /**
-     * Ẩn thông tin cá nhân và tìm dấu hiệu chèn lệnh. kind là "CV" hoặc "JD".
-     */
-    public SecurityScanResult scan(String text, String kind) {
-        return post(search, "/v2/security/scan", Map.of("text", text, "kind", kind), SecurityScanResult.class);
-    }
-
-    // ===================== Tìm việc =====================
-
-    public JobRecommendResponse search(String query, JobSearchFilter filter, int topK) {
-        Map<String, Object> filters = new LinkedHashMap<>();
-        filters.put("location", filter.location());
-        filters.put("level", filter.level() == null ? null : filter.level().name());
-        filters.put("salary_min", filter.salaryMin());
-        filters.put("only_active", true);
-
-        return post(search, "/v2/jobs/search",
-                Map.of("query", query, "filters", filters, "top_k", topK), JobRecommendResponse.class);
-    }
-
-    public JobRecommendResponse recommend(String cvText, String language, int topK) {
-        Map<String, Object> body = new LinkedHashMap<>();
-        body.put("cv_text", cvText);
-        body.put("language", language);
-        body.put("top_k", topK);
-        body.put("only_active", true);
-        body.put("scrub_pii", true);
-        body.put("explain", Map.of("coverage", true, "counterfactual", true, "token_attribution", false));
-        return post(search, "/v2/jobs/recommend", body, JobRecommendResponse.class);
-    }
-
-    /**
-     * Xếp hạng hồ sơ cho một tin tuyển dụng. candidates: mã hồ sơ và CV đã ẩn thông tin cá nhân.
-     */
-    public RankedCandidatesResponse rank(JobIndexDocument job, Map<String, String> candidates) {
-        List<Map<String, String>> items = candidates.entrySet().stream()
-                .map(entry -> Map.of("candidate_id", entry.getKey(), "cv_text", entry.getValue()))
-                .toList();
-        return post(generate, "/v2/candidates/rank",
-                Map.of("job", job, "candidates", items, "top_k", items.size()), RankedCandidatesResponse.class);
-    }
+    // ===================== Đối chiếu =====================
 
     /**
      * Đối chiếu nhanh một CV với một mô tả công việc, dùng làm gợi ý phụ nên không chờ lâu.
      */
-    public RankedCandidatesResponse match(JobIndexDocument job, String cvText) {
-        return post(search, "/v2/candidates/rank",
+    public CvMatchResponse match(String cvText, String jdText, String language) {
+        // Dịch vụ ML nhận mô tả công việc dưới dạng một tin tuyển dụng.
+        Map<String, Object> job = Map.of(
+                "job_id", "jd", "title", "", "company", "", "location", "", "language", language,
+                "description", jdText, "requirements", List.of(), "source", "PLATFORM", "is_active", true,
+                "updated_at", Instant.now().toString());
+        return post(match, "/v2/candidates/rank",
                 Map.of("job", job, "candidates", List.of(Map.of("candidate_id", "cv", "cv_text", cvText)), "top_k", 1),
-                RankedCandidatesResponse.class);
-    }
-
-    // ===================== Chỉ mục =====================
-
-    public void upsert(JobIndexDocument job) {
-        post(search, "/v2/index/upsert", Map.of("job", job), JsonNode.class);
-    }
-
-    public void delete(String jobId) {
-        post(search, "/v2/index/delete", Map.of("job_id", jobId), JsonNode.class);
-    }
-
-    public void rebuild(List<JobIndexDocument> jobs) {
-        post(generate, "/v2/index/rebuild", Map.of("jobs", jobs), JsonNode.class);
-    }
-
-    public MlIndexStats stats() {
-        return send(search, "/v2/index/stats", null, MlIndexStats.class);
+                CvMatchResponse.class);
     }
 
     // ===================== Mô hình ngôn ngữ =====================
@@ -169,25 +110,31 @@ public class MlClient {
         return content;
     }
 
+    /**
+     * Dịch vụ ML có đang chạy không, dùng cho trang quản trị.
+     */
+    public boolean isRunning() {
+        try {
+            match.client().get().uri("/health").retrieve().toBodilessEntity();
+            return true;
+        } catch (RestClientException exception) {
+            return false;
+        }
+    }
+
     // ===================== Gửi yêu cầu =====================
 
     private <T> T post(Channel channel, String uri, Object body, Class<T> type) {
-        return send(channel, uri, body, type);
-    }
-
-    private <T> T send(Channel channel, String uri, Object body, Class<T> type) {
         if (!channel.breaker().tryAcquire()) {
             throw new AiServiceException(UNAVAILABLE);
         }
 
         try {
             // Gửi và đọc bằng ObjectMapper của ứng dụng, không qua bộ chuyển đổi mặc định của RestClient.
-            String raw = body == null
-                    ? channel.client().get().uri(uri).retrieve().body(String.class)
-                    : channel.client().post().uri(uri)
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .body(mapper.writeValueAsBytes(body))
-                            .retrieve().body(String.class);
+            String raw = channel.client().post().uri(uri)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(mapper.writeValueAsBytes(body))
+                    .retrieve().body(String.class);
             channel.breaker().succeeded();
 
             T result = mapper.readValue(raw == null ? "null" : raw, type);
@@ -200,7 +147,7 @@ public class MlClient {
         } catch (RestClientResponseException exception) {
             throw translate(channel, uri, exception);
         } catch (RestClientException exception) {
-            // Mỗi lần dịch vụ ngừng chỉ báo một dòng, vì việc chạy nền vẫn thử lại đều đặn.
+            // Mỗi lần dịch vụ ngừng chỉ báo một dòng.
             if (channel.breaker().failed() == 1) {
                 log.warn("Không kết nối được dịch vụ ML ({}): {}", uri, exception.getClass().getSimpleName());
             }

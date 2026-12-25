@@ -8,9 +8,6 @@
             <a th:href="@{/}" class="navbar-link"
                th:classappend="${active == 'home'} ? 'is-active'"
                th:attr="aria-current=${active == 'home'} ? 'page' : null">Trang chủ</a>
-            <a th:href="@{/jobs}" class="navbar-link"
-               th:classappend="${active == 'jobs'} ? 'is-active'"
-               th:attr="aria-current=${active == 'jobs'} ? 'page' : null">Việc làm</a>
             <a th:href="@{/cv-evaluation}" class="navbar-link"
                th:classappend="${active == 'cv'} ? 'is-active'"
                th:attr="aria-current=${active == 'cv'} ? 'page' : null">Đánh giá CV</a>
@@ -27,9 +24,6 @@
                     <a th:if="${account.admin}" th:href="@{/admin}">Trang quản trị</a>
                     <a th:href="@{/profile}">Thông tin tài khoản</a>
                     <a th:href="@{/profile/history}">Lịch sử</a>
-                    <a th:href="@{/candidate/cv}">CV tìm việc</a>
-                    <a th:href="@{/candidate/applications}">Việc đã ứng tuyển</a>
-                    <a th:href="@{/recruiter/jobs}">Dành cho nhà tuyển dụng</a>
                     <form method="post" th:action="@{/logout}"><button type="submit">Đăng xuất</button></form>
                 </div>
             </details>
@@ -39,6 +33,7 @@
             <button th:replace="~{:: themeToggle}"></button>
         </div>
     </nav>
+    <p class="site-notice" th:unless="${#strings.isEmpty(siteNotice)}" th:text="${siteNotice}" role="note">Thông báo</p>
 </header>
 
 <!-- Nút đổi sáng / tối (xem js/theme.js) -->

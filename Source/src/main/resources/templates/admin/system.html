@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Hệ thống | ResuMate')}"></head>
+<body>
+
+<header th:replace="~{fragments/navbar :: navbar('account')}"></header>
+
+<main class="shell account admin">
+    <aside th:replace="~{fragments/admin :: sidebar('system')}"></aside>
+
+    <div class="account-content">
+    <div th:replace="~{fragments/admin :: heading('Hệ thống')}"></div>
+
+    <section class="panel">
+        <h2>Trạng thái dịch vụ</h2>
+        <div class="table-wrap"><table class="table">
+            <thead><tr><th>Dịch vụ</th><th>Trạng thái</th><th>Chi tiết</th></tr></thead>
+            <tbody><tr th:each="s : ${services}"><td th:text="${s.name}">Gemini</td>
+                <td><span class="tag" th:classappend="${s.state.name() == 'BAD'} ? 'is-bad' : (${s.state.name() == 'OK'} ? '' : 'is-off')" th:text="${s.state.label}">Hoạt động</span></td>
+                <td class="muted" th:text="${s.text}">Chi tiết</td></tr></tbody>
+        </table></div>
+    </section>
+
+    <section class="panel">
+        <h2>Cài đặt</h2>
+        <p class="panel-text">Có hiệu lực ngay, không cần khởi động lại. Buổi tập đang diễn ra không bị ảnh hưởng.</p>
+        <form class="fields" method="post" th:action="@{/admin/system/settings}">
+            <div class="fields-2">
+                <div><label class="label" for="aiAccountLimit">Lượt AI mỗi giờ của một tài khoản</label>
+                    <input id="aiAccountLimit" name="aiAccountLimit" type="number" min="0" max="1000" required th:value="${form.aiAccountLimit}"><small class="form-hint">0 là tạm đóng chức năng AI.</small></div>
+                <div><label class="label" for="aiGuestLimit">Lượt AI mỗi giờ của khách</label>
+                    <input id="aiGuestLimit" name="aiGuestLimit" type="number" min="0" max="1000" required th:value="${form.aiGuestLimit}"><small class="form-hint">Tính theo địa chỉ mạng. 0 là bắt buộc đăng nhập.</small></div>
+            </div>
+            <label class="check"><input type="checkbox" name="voiceEnabled" value="true" th:checked="${form.voiceEnabled}"> Cho phép tạo buổi tập bằng giọng nói</label>
+            <label class="check"><input type="checkbox" name="coachingEnabled" value="true" th:checked="${form.coachingEnabled}"> Cho phép luyện tập có hướng dẫn</label>
+            <div><label class="label" for="siteNoticeText">Thông báo đầu mọi trang <span class="optional">(để trống là không hiện)</span></label>
+                <input id="siteNoticeText" name="siteNotice" type="text" maxlength="300" placeholder="Ví dụ: 22 giờ tối nay trang web tạm dừng 15 phút để nâng cấp." th:value="${form.siteNotice}"></div>
+            <div><button class="button button-primary" type="submit">Lưu cài đặt</button></div>
+        </form>
+    </section>
+
+    <section class="panel" id="dang-nhap">
+        <h2>Đăng nhập thất bại trong 24 giờ</h2>
+        <figure th:replace="~{fragments/chart :: columns(${logins.chart})}"></figure>
+        <div class="table-wrap" th:unless="${#lists.isEmpty(logins.networks)}"><table class="table">
+            <thead><tr><th>Địa chỉ mạng</th><th>Số lần</th><th>Số tài khoản bị thử</th><th>Lần cuối</th></tr></thead>
+            <tbody><tr th:each="n : ${logins.networks}"><td class="nowrap" th:text="${n.address}">127.0.0.1</td><td th:text="${n.times}">0</td><td th:text="${n.accounts}">0</td><td class="nowrap" th:text="${n.lastText}">10:00</td></tr></tbody>
+        </table></div>
+    </section>
+
+    <section class="panel">
+        <h2>Thời gian giữ dữ liệu</h2>
+        <dl class="facts">
+            <div><dt>Lịch sử phỏng vấn và đánh giá CV</dt><dd th:text="${keep.history > 0 ? keep.history + ' ngày' : 'Không tự xóa'}">180 ngày</dd></div>
+            <div><dt>Nhật ký thao tác</dt><dd th:text="${keep.auditLog > 0 ? keep.auditLog + ' ngày' : 'Không tự xóa'}">365 ngày</dd></div>
+            <div><dt>Phản hồi</dt><dd th:text="${keep.feedback > 0 ? keep.feedback + ' ngày' : 'Không tự xóa'}">180 ngày</dd></div>
+            <div><dt>Số liệu ẩn danh</dt><dd th:text="${keep.stats > 0 ? keep.stats + ' ngày' : 'Không tự xóa'}">365 ngày</dd></div>
+        </dl>
+        <p class="muted count">Đổi trong tệp .env (KEEP_HISTORY, KEEP_AUDIT_LOG, KEEP_FEEDBACK, KEEP_STATS) rồi khởi động lại.</p>
+    </section>
+    </div>
+</main>
+</body>
+</html>

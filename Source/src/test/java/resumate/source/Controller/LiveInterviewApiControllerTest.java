@@ -1,5 +1,6 @@
 package resumate.source.Controller;
 
+import resumate.source.Service.SettingsService;
 import resumate.source.Service.AuditService;
 import resumate.source.Service.ProfileService;
 import resumate.source.Service.AccountService;
@@ -63,6 +64,9 @@ class LiveInterviewApiControllerTest {
 
     @MockitoBean
     private LiveTokenService tokenService;
+
+    @MockitoBean
+    private SettingsService settings;
 
     @MockitoBean
     private LiveInterviewTextService textService;
@@ -150,7 +154,7 @@ class LiveInterviewApiControllerTest {
     @Test
     void messageReturnsReplyAndProgress() throws Exception {
         when(sessionService.getOwned(eq("abc"), any())).thenReturn(session);
-        when(textService.reply(session, "Em làm ShopX")).thenReturn(LiveMessageResponse.builder()
+        when(textService.reply(session, "Em làm ShopX", null)).thenReturn(LiveMessageResponse.builder()
                 .reply("Câu tiếp theo...")
                 .progress(new InterviewProgress(2, 5, "q2"))
                 .remainingSeconds(120)

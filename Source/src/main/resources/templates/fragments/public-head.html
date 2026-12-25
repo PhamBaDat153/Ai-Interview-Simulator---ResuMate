@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+
+<!-- Trang công khai: có mô tả, địa chỉ chính thức và ảnh khi chia sẻ. Trang mới thì thêm cả vào SeoController.
+     Nằm riêng một file vì "fragments/head :: head" lấy mọi thẻ head trong file đó. -->
+<head th:fragment="page(title, description, path)">
+    <th:block th:replace="~{fragments/head :: base(${title})}"></th:block>
+    <meta name="description" th:content="${description}">
+    <link rel="canonical" th:href="${siteUrl + path}">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="ResuMate">
+    <meta property="og:locale" content="vi_VN">
+    <meta property="og:title" th:content="${title}">
+    <meta property="og:description" th:content="${description}">
+    <meta property="og:url" th:content="${siteUrl + path}">
+    <meta property="og:image" th:content="${siteUrl + '/images/share.jpg'}">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="ResuMate: phỏng vấn thử với AI và đánh giá CV">
+    <meta name="twitter:card" content="summary_large_image">
+</head>
+<body></body>
+</html>

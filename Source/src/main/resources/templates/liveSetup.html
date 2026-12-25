@@ -1,13 +1,14 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/head :: head('Thiết lập phỏng vấn | ResuMate')}"></head>
+<head th:replace="~{fragments/public-head :: page('Phỏng vấn thử với AI theo CV và vị trí ứng tuyển | ResuMate',
+    'Tạo buổi phỏng vấn thử với AI từ CV và mô tả công việc. Chọn cấp độ, độ khó, tiếng Việt hoặc tiếng Anh, trả lời bằng giọng nói hoặc nhắn tin. Miễn phí.', '/interview/live/setup')}"></head>
 <body>
 
 <header th:replace="~{fragments/navbar :: navbar('interview')}"></header>
 
 <main class="shell">
     <div class="page-heading">
-        <h1>Thiết lập buổi phỏng vấn</h1>
+        <h1>Tạo buổi phỏng vấn thử với AI</h1>
         <p>Chỉ cần CV và mô tả công việc là đủ để bắt đầu. Các lựa chọn khác đã có sẵn giá trị phù hợp.</p>
     </div>
 
@@ -15,8 +16,22 @@
 
     <form class="split" method="post" enctype="multipart/form-data"
           th:action="@{/interview/live/setup}" th:object="${form}" data-setup-form
-          th:data-minutes-per-question="${minutesPerQuestion}">
+          th:data-minutes-per-question="${minutesPerQuestion}" th:data-max-questions="${maxQuestions}"
+          th:data-coaching-minutes="${coachingMinutesPerQuestion}" th:data-coaching-max="${coachingMaxQuestions}">
         <div>
+            <section class="panel" th:if="${coachingAvailable}">
+                <h2 id="style-title">Bạn muốn luyện theo kiểu nào?</h2>
+                <div class="mode-options" role="radiogroup" aria-labelledby="style-title">
+                    <label class="mode-option" th:each="s : ${styles}">
+                        <input type="radio" th:field="*{style}" th:value="${s}">
+                        <strong data-label th:text="${s.label}">Phỏng vấn thử</strong>
+                        <small th:text="${s.name() == 'COACHING'
+                                ? 'AI chỉ cách trả lời, gợi ý khi bạn bí và để bạn trả lời lại. Không chấm điểm.'
+                                : 'AI đóng vai nhà tuyển dụng như buổi thật, cuối buổi có điểm và nhận xét.'}">Mô tả</small>
+                    </label>
+                </div>
+            </section>
+
             <section class="panel">
                 <div class="docs">
                     <section th:replace="~{fragments/form :: docInput('cv', 'CV của bạn', 'Kinh nghiệm, dự án, kỹ năng, học vấn...', *{cvText}, 20000)}"></section>
@@ -29,22 +44,32 @@
                 <h2 id="mode-title">Bạn muốn trả lời bằng cách nào?</h2>
                 <div class="mode-options" role="radiogroup" aria-labelledby="mode-title">
                     <label class="mode-option" th:each="m : ${modes}">
-                        <input type="radio" th:field="*{mode}" th:value="${m}">
+                        <input type="radio" th:field="*{mode}" th:value="${m}" th:disabled="${m.name() == 'VOICE' and !voiceAvailable}">
                         <strong data-label th:text="${m.label}">Giọng nói</strong>
-                        <small th:text="${m.name() == 'VOICE'
+                        <small th:text="${m.name() == 'VOICE' and !voiceAvailable
+                                ? 'Đang tạm đóng. Bạn vẫn tập được bằng tin nhắn.'
+                                : m.name() == 'VOICE'
                                 ? 'Nói qua micro như buổi thật, có phụ đề trực tiếp.'
                                 : 'Gõ câu trả lời, hợp khi không tiện dùng micro.'}">Mô tả</small>
                     </label>
                 </div>
+                <div class="mic-check" data-mic-check th:if="${voiceAvailable}" hidden>
+                    <th:block th:replace="~{fragments/form :: micTest}"></th:block>
+                    <div class="mic-fallback" data-text-fallback hidden>
+                        <p>Chưa sửa được ngay? Bạn vẫn luyện được bằng tin nhắn.</p>
+                        <button class="button" type="button" data-use-text>Chuyển sang nhắn tin</button>
+                    </div>
+                </div>
             </section>
 
             <section class="panel">
-                <h2>Nội dung phỏng vấn</h2>
+                <h2>Nội dung câu hỏi</h2>
                 <div class="fields">
                     <div>
                         <label class="label" for="targetPosition">Vị trí ứng tuyển <span class="optional">(không bắt buộc)</span></label>
                         <input id="targetPosition" type="text" th:field="*{targetPosition}" maxlength="120"
                                placeholder="Để trống để AI đọc từ mô tả công việc">
+                        <p class="form-hint" th:if="${account != null and !#strings.isEmpty(account.desiredPosition) and account.desiredPosition == form.targetPosition}">Lấy từ hồ sơ của bạn. Xóa đi nếu mô tả công việc là vị trí khác.</p>
                     </div>
                     <fieldset th:replace="~{fragments/form :: choices('level', 'Cấp độ', ${levels})}"></fieldset>
                     <fieldset th:replace="~{fragments/form :: choices('interviewType', 'Loại câu hỏi', ${interviewTypes})}"></fieldset>
@@ -61,7 +86,7 @@
             </section>
 
             <details class="panel more">
-                <summary class="chevron"><span><strong>Tùy chỉnh người phỏng vấn</strong><small>Phong cách, câu hỏi đào sâu, nhận xét, giọng đọc</small></span></summary>
+                <summary class="chevron"><span><strong>Tùy chỉnh thêm</strong><small data-more-hint>Phong cách, câu hỏi đào sâu, nhận xét, giọng đọc</small></span></summary>
                 <div class="fields-2">
                     <div>
                         <label class="label" for="persona">Phong cách</label>
@@ -69,14 +94,14 @@
                             <option th:each="o : ${personas}" th:value="${o}" th:text="${o.label}">Thân thiện</option>
                         </select>
                     </div>
-                    <div>
+                    <div data-simulation-field>
                         <label class="label" for="maxFollowUps">Câu hỏi đào sâu</label>
                         <select id="maxFollowUps" th:field="*{maxFollowUps}">
                             <option th:each="n : ${#numbers.sequence(0, maxFollowUps)}" th:value="${n}"
                                     th:text="${n == 0 ? 'Không hỏi thêm' : 'Tối đa ' + n + ' lần mỗi câu'}">1</option>
                         </select>
                     </div>
-                    <div>
+                    <div data-simulation-field>
                         <label class="label" for="feedbackTiming">Nhận xét</label>
                         <select id="feedbackTiming" th:field="*{feedbackTiming}">
                             <option th:each="o : ${feedbackTimings}" th:value="${o}" th:text="${o.label}">Chỉ nhận xét khi kết thúc</option>
@@ -93,18 +118,21 @@
             </details>
         </div>
 
-        <aside class="sticky summary" aria-label="Tóm tắt buổi phỏng vấn">
-            <h2>Buổi phỏng vấn của bạn</h2>
+        <aside class="sticky summary" aria-label="Tóm tắt buổi tập">
+            <h2>Buổi tập của bạn</h2>
             <dl>
+                <div th:if="${coachingAvailable}"><dt>Kiểu</dt><dd data-summary="style"></dd></div>
                 <div><dt>CV</dt><dd data-summary="cv">Chưa có</dd></div>
                 <div><dt>Mô tả công việc</dt><dd data-summary="jd">Chưa có</dd></div>
                 <div><dt>Trả lời bằng</dt><dd data-summary="mode"></dd></div>
+                <div data-mic-summary hidden><dt>Micro</dt><dd data-summary="mic">Chưa thử</dd></div>
                 <div><dt>Nội dung</dt><dd data-summary="content"></dd></div>
                 <div><dt>Ngôn ngữ</dt><dd data-summary="language"></dd></div>
                 <div><dt>Số câu hỏi</dt><dd data-summary="pace"></dd></div>
+                <div th:unless="${#lists.isEmpty(practicePoints)}"><dt>Điểm cần luyện</dt><dd><a th:href="@{/profile/practice}" target="_blank" th:text="${#lists.size(practicePoints) + ' điểm từ hồ sơ'}">2 điểm từ hồ sơ</a></dd></div>
             </dl>
             <p class="form-message" data-form-message role="alert" hidden></p>
-            <button class="button button-primary button-wide" type="submit" data-submit-button>Tạo buổi phỏng vấn</button>
+            <button class="button button-primary button-wide" type="submit" data-submit-button>Tạo buổi tập</button>
             <p th:replace="~{fragments/form :: aiNotice(true)}"></p>
         </aside>
     </form>

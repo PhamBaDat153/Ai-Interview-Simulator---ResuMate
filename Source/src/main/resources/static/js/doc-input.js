@@ -121,13 +121,16 @@ const NAMES = { cv: 'CV', jd: 'mô tả công việc' };
 /**
  * Gắn toàn bộ hành vi cho một form có ô CV và/hoặc JD: kiểm tra trước khi gửi, màn hình chờ, khôi phục khi bấm Back.
  */
-export function initDocForm(form, { onChange = () => {} } = {}) {
+/** beforeSubmit: kiểm tra thêm trước khi gửi, trả về lời báo lỗi hoặc null nếu gửi được. */
+export function initDocForm(form, { onChange = () => {}, beforeSubmit = null } = {}) {
     const overlay = document.querySelector('[data-loading-overlay]');
     const submit = form.querySelector('[data-submit-button]');
     const message = form.querySelector('[data-form-message]');
     const submitLabel = submit.textContent;
     const docs = {};
     let started = false;
+    let checked = beforeSubmit === null;
+    let checking = false;
 
     const changed = () => {
         if (!started) return;
@@ -140,7 +143,12 @@ export function initDocForm(form, { onChange = () => {} } = {}) {
     started = true;
     changed();
 
-    form.addEventListener('submit', event => {
+    form.addEventListener('submit', async event => {
+        if (checking) {
+            event.preventDefault();
+            return;
+        }
+
         const missing = Object.keys(docs).filter(id => !docs[id].isReady());
 
         if (missing.length) {
@@ -150,6 +158,24 @@ export function initDocForm(form, { onChange = () => {} } = {}) {
             docs[missing[0]].focus();
             return;
         }
+
+        if (!checked) {
+            event.preventDefault();
+            checking = true;
+            const problem = await beforeSubmit();
+            checking = false;
+            message.textContent = problem ?? '';
+            message.hidden = !problem;
+
+            if (!problem) {
+                checked = true;
+                form.requestSubmit();
+            }
+
+            return;
+        }
+
+        checked = beforeSubmit === null;
 
         Object.values(docs).forEach(doc => doc.lock());
         overlay.classList.add('active');

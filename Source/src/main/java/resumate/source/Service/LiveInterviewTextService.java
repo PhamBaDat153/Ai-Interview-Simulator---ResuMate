@@ -3,13 +3,17 @@ package resumate.source.Service;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import resumate.source.DTO.CoachTurnResult;
 import resumate.source.DTO.GeminiMessage;
+import resumate.source.DTO.LiveAction;
 import resumate.source.DTO.LiveMessageResponse;
 import resumate.source.DTO.TextTurnResult;
 import resumate.source.Model.AiServiceException;
+import resumate.source.Model.CoachingCard;
 import resumate.source.Model.InterviewLanguage;
 import resumate.source.Model.InterviewMode;
 import resumate.source.Model.InterviewSession;
+import resumate.source.Model.PlannedQuestion;
 import resumate.source.Model.TranscriptTurn;
 import resumate.source.Model.TurnRole;
 import resumate.source.Service.llm.LlmProvider;
@@ -33,6 +37,14 @@ public class LiveInterviewTextService {
     // Khi còn ít hơn số giây này, nhắc người phỏng vấn kết thúc buổi phỏng vấn.
     static final long ONE_MINUTE_WARNING_SECONDS = 60;
 
+    // Lời hiện trong khung chat khi ứng viên bấm nút ở chế độ luyện tập.
+    private static final Map<LiveAction, String> BUTTONS_VI = Map.of(
+            LiveAction.HINT, "Cho mình một gợi ý.",
+            LiveAction.NEXT, "Mình muốn sang câu sau.");
+    private static final Map<LiveAction, String> BUTTONS_EN = Map.of(
+            LiveAction.HINT, "Could I have a hint?",
+            LiveAction.NEXT, "I'd like to move on to the next question.");
+
     private final LlmProvider llmProvider;
     private final InterviewPromptBuilder promptBuilder;
     private final HistoryService historyService;
@@ -55,7 +67,7 @@ public class LiveInterviewTextService {
             }
 
             TextTurnResult result = callModel(session, List.of());
-            applyInterviewerTurn(session, result, false, Instant.now());
+            applyInterviewerTurn(session, result, LiveAction.ANSWER, false, Instant.now());
         }
     }
 
@@ -63,8 +75,24 @@ public class LiveInterviewTextService {
      * Ứng viên gửi một câu trả lời; trả về lời người phỏng vấn và tiến độ mới.
      */
     public LiveMessageResponse reply(InterviewSession session, String rawText) {
+        return reply(session, rawText, LiveAction.ANSWER);
+    }
 
-        String text = promptBuilder.stripSystemTags(rawText);
+    /**
+     * Ở chế độ luyện tập ứng viên còn có thể xin gợi ý hoặc sang câu sau; khi đó không cần nội dung.
+     */
+    public LiveMessageResponse reply(InterviewSession session, String rawText, LiveAction requested) {
+
+        LiveAction action = requested == null ? LiveAction.ANSWER : requested;
+        InterviewLanguage language = session.getConfig().getLanguage();
+
+        if (action != LiveAction.ANSWER && !session.getConfig().isCoaching()) {
+            throw new IllegalArgumentException("Chỉ chế độ luyện tập mới có gợi ý và sang câu sau");
+        }
+
+        String text = action == LiveAction.ANSWER
+                ? promptBuilder.stripSystemTags(rawText)
+                : (language == InterviewLanguage.EN ? BUTTONS_EN : BUTTONS_VI).get(action);
 
         if (text == null || text.isBlank()) {
             throw new IllegalArgumentException("Câu trả lời không được để trống");
@@ -107,8 +135,18 @@ public class LiveInterviewTextService {
                     .build());
 
             boolean lastTurn = candidateTurns + 1 >= turnCap;
-            InterviewLanguage language = session.getConfig().getLanguage();
             List<String> notes = new ArrayList<>();
+
+            switch (action) {
+                case HINT -> notes.add(promptBuilder.hintNote(language));
+                case NEXT -> notes.add(promptBuilder.nextQuestionNote(language));
+                case ANSWER -> {
+                    if (session.getConfig().isCoaching()
+                            && session.getCoachingAttempts() >= LiveInterviewRules.MAX_COACHING_ATTEMPTS - 1) {
+                        notes.add(promptBuilder.lastAttemptNote(language));
+                    }
+                }
+            }
 
             if (remaining <= ONE_MINUTE_WARNING_SECONDS) {
                 notes.add(promptBuilder.oneMinuteNote(language));
@@ -128,17 +166,17 @@ public class LiveInterviewTextService {
                 throw exception;
             }
 
-            return applyInterviewerTurn(session, result, lastTurn, Instant.now());
+            return applyInterviewerTurn(session, result, action, lastTurn, Instant.now());
         }
     }
 
     private TextTurnResult callModel(InterviewSession session, List<String> notes) {
 
-        TextTurnResult result = llmProvider.generateJson(
-                promptBuilder.build(session),
-                buildContents(session, notes),
-                turnSchema(),
-                TextTurnResult.class);
+        String instruction = promptBuilder.build(session);
+        List<GeminiMessage> contents = buildContents(session, notes);
+        TextTurnResult result = session.getConfig().isCoaching()
+                ? llmProvider.generateJson(instruction, contents, coachTurnSchema(), CoachTurnResult.class)
+                : llmProvider.generateJson(instruction, contents, turnSchema(), TextTurnResult.class);
 
         if (result == null || result.getReply() == null || result.getReply().isBlank()) {
             log.warn("AI trả về lượt phỏng vấn rỗng cho buổi {}", session.getId());
@@ -151,6 +189,7 @@ public class LiveInterviewTextService {
 
     private LiveMessageResponse applyInterviewerTurn(InterviewSession session,
                                                      TextTurnResult result,
+                                                     LiveAction action,
                                                      boolean forceEnd,
                                                      Instant now) {
         String reply = result.getReply().trim();
@@ -161,7 +200,9 @@ public class LiveInterviewTextService {
                 .timestamp(now)
                 .build());
 
-        if (LiveInterviewRules.isPlannedQuestion(session, result.getCurrentQuestionId())) {
+        if (result instanceof CoachTurnResult coachTurn) {
+            applyCoaching(session, coachTurn, action);
+        } else if (LiveInterviewRules.isPlannedQuestion(session, result.getCurrentQuestionId())) {
             session.setCurrentQuestionId(result.getCurrentQuestionId());
         }
 
@@ -172,6 +213,38 @@ public class LiveInterviewTextService {
         }
 
         return response(session, reply, ended, now);
+    }
+
+    /**
+     * Máy chủ giữ thứ tự câu hỏi và số lần trả lời: mỗi lượt chỉ tiến tối đa một câu, không lùi.
+     */
+    private void applyCoaching(InterviewSession session, CoachTurnResult result, LiveAction action) {
+        List<String> ids = session.getPlan().getQuestions().stream().map(PlannedQuestion::getId).toList();
+        int known = ids.indexOf(session.getCurrentQuestionId());
+        int current = known;
+
+        if (known < 0) {
+            current = 0;
+        } else if (action == LiveAction.NEXT || ids.indexOf(result.getCurrentQuestionId()) > known) {
+            current = Math.min(known + 1, ids.size() - 1);
+        }
+
+        if (current != known) {
+            session.setCurrentQuestionId(ids.get(current));
+            session.setCoachingCard(null);
+            session.setCoachingAttempts(0);
+        } else if (action == LiveAction.ANSWER && !Boolean.FALSE.equals(result.getAnswered())) {
+            session.setCoachingAttempts(session.getCoachingAttempts() + 1);
+        }
+
+        session.setCoachingCard(CoachingCard.merge(session.getCoachingCard(), result.getCard()));
+    }
+
+    /**
+     * Lượt của ứng viên do bấm nút tạo ra, không phải câu trả lời.
+     */
+    static boolean isButtonMessage(String text) {
+        return BUTTONS_VI.containsValue(text) || BUTTONS_EN.containsValue(text);
     }
 
     private void complete(InterviewSession session, Instant now) {
@@ -220,7 +293,30 @@ public class LiveInterviewTextService {
                 .progress(LiveInterviewRules.progress(session))
                 .ended(ended)
                 .remainingSeconds(LiveInterviewRules.remainingSeconds(session, now))
+                .coaching(LiveInterviewRules.coaching(session))
                 .build();
+    }
+
+    private Map<String, Object> coachTurnSchema() {
+        Map<String, Object> string = Map.of("type", "STRING");
+        Map<String, Object> bool = Map.of("type", "BOOLEAN");
+
+        return Map.of(
+                "type", "OBJECT",
+                "properties", Map.of(
+                        "reply", string,
+                        "currentQuestionId", string,
+                        "ended", bool,
+                        "answered", bool,
+                        "card", Map.of(
+                                "type", "OBJECT",
+                                "properties", Map.of(
+                                        "goal", string,
+                                        "outline", Map.of("type", "ARRAY", "items", string),
+                                        "focus", string,
+                                        "starter", string),
+                                "required", List.of("goal", "outline", "focus", "starter"))),
+                "required", List.of("reply", "currentQuestionId", "ended", "answered", "card"));
     }
 
     private Map<String, Object> turnSchema() {

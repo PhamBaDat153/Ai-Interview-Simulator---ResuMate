@@ -67,7 +67,7 @@ class InterviewReportServiceImplementTest {
         RestClient.Builder builder = RestClient.builder();
         server = MockRestServiceServer.bindTo(builder).build();
         GeminiClient geminiClient = new GeminiClient(builder, new ObjectMapper(),
-                "test-key", "test-model", GeminiTestSupport.BASE_URL);
+                "test-key", "test-model", GeminiTestSupport.BASE_URL, GeminiTestSupport.CALLS);
         service = new InterviewReportServiceImplement(new GeminiLlmProvider(geminiClient),
                 new InterviewMetricsCalculator(), mock(HistoryService.class));
 

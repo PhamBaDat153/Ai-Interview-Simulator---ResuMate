@@ -21,9 +21,8 @@
 
     <nav class="account-tabs" aria-label="Tài khoản">
         <a th:href="@{/profile}" th:attr="aria-current=${active == 'profile'} ? 'page' : null">Thông tin</a>
+        <a th:href="@{/profile/practice}" th:attr="aria-current=${active == 'practice'} ? 'page' : null">Luyện tập</a>
         <a th:href="@{/profile/history}" th:attr="aria-current=${active == 'history'} ? 'page' : null">Lịch sử</a>
-        <a th:href="@{/candidate/cv}" th:attr="aria-current=${active == 'candidate-cv'} ? 'page' : null">CV tìm việc</a>
-        <a th:href="@{/candidate/applications}" th:attr="aria-current=${active == 'applications'} ? 'page' : null">Đã ứng tuyển</a>
         <a th:href="@{/profile/password}" th:attr="aria-current=${active == 'password'} ? 'page' : null">Mật khẩu</a>
     </nav>
 </aside>

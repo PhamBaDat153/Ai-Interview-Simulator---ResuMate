@@ -1,20 +1,21 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/head :: head('Đánh giá CV | ResuMate')}"></head>
+<head th:replace="~{fragments/public-head :: page('Đánh giá CV với AI theo mô tả công việc | ResuMate',
+    'Đánh giá CV miễn phí với AI: xem CV khớp bao nhiêu với mô tả công việc, còn thiếu kỹ năng gì và nên sửa chỗ nào trước khi nộp. Hỗ trợ PDF và DOCX.', '/cv-evaluation')}"></head>
 <body>
 
 <header th:replace="~{fragments/navbar :: navbar('cv')}"></header>
 
 <main class="shell">
     <div class="page-heading">
-        <h1>Đánh giá CV</h1>
-        <p>Thêm CV và mô tả công việc để biết bạn khớp đến đâu, còn thiếu gì và nên sửa gì trước khi nộp.</p>
+        <h1>Đánh giá CV theo mô tả công việc</h1>
+        <p>Thêm CV và tin tuyển dụng để AI cho biết bạn khớp đến đâu, còn thiếu gì và nên sửa gì trước khi nộp.</p>
     </div>
 
     <p class="alert" th:if="${error}" th:text="${error}" role="alert"></p>
 
     <form class="panel" method="post" enctype="multipart/form-data" th:action="@{/cv-evaluation}" data-cv-form>
-        <div class="docs" th:with="cvText=${param.cvText}, jdText=${jdText ?: param.jdText}">
+        <div class="docs" th:with="cvText=${param.cvText}, jdText=${param.jdText}">
             <section th:replace="~{fragments/form :: docInput('cv', 'CV của bạn', 'Kinh nghiệm, dự án, kỹ năng, học vấn...', ${cvText}, null)}"></section>
             <section th:replace="~{fragments/form :: docInput('jd', 'Mô tả công việc', 'Tên vị trí, yêu cầu, trách nhiệm...', ${jdText}, null)}"></section>
         </div>

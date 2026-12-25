@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- Đánh giá một kết quả của AI; gửi không tải lại trang (xem js/feedback.js). -->
+<form th:fragment="form(feature, question)" class="panel feedback" method="post" th:action="@{/feedback}" data-feedback>
+    <h2 th:text="${question}">Kết quả này có hữu ích không?</h2>
+    <input type="hidden" name="feature" th:value="${feature}">
+    <label class="label" for="feedback-message">Góp ý thêm <span class="optional">(không bắt buộc, không kèm tên bạn)</span></label>
+    <textarea id="feedback-message" name="message" rows="2" maxlength="500"></textarea>
+    <div class="feedback-actions">
+        <button class="button" type="submit" name="helpful" value="true">Hữu ích</button>
+        <button class="button" type="submit" name="helpful" value="false">Chưa hữu ích</button>
+    </div>
+    <p class="form-message" data-feedback-error role="alert"></p>
+</form>
+</body>
+</html>

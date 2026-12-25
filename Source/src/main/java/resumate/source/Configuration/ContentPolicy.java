@@ -2,7 +2,7 @@ package resumate.source.Configuration;
 
 /**
  * Content-Security-Policy: trình duyệt chỉ chạy mã và chỉ kết nối tới những nơi liệt kê ở đây, nên một thẻ script
- * lọt vào CV hay tin tuyển dụng cũng không chạy được. Đổi lại, trang không được viết JavaScript thẳng trong HTML.
+ * lọt vào CV hay mô tả công việc cũng không chạy được. Đổi lại, trang không được viết JavaScript thẳng trong HTML.
  */
 public final class ContentPolicy {
 

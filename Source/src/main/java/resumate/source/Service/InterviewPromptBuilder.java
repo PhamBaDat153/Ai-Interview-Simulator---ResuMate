@@ -26,6 +26,10 @@ public class InterviewPromptBuilder {
     static final int MAX_JD_CHARS = 6_000;
 
     public String build(InterviewSession session) {
+        if (session.getConfig().isCoaching()) {
+            return CoachingPrompt.build(session);
+        }
+
         return isEnglish(session.getConfig())
                 ? buildEnglish(session)
                 : buildVietnamese(session);
@@ -53,6 +57,34 @@ public class InterviewPromptBuilder {
                         + "say goodbye and end the interview now."
                 : SYSTEM_TAG_VI + " Đã đạt giới hạn số lượt trao đổi. Hãy cảm ơn ứng viên, "
                         + "chào kết thúc và kết thúc buổi phỏng vấn ngay.";
+    }
+
+    // ===================== Thông báo của chế độ luyện tập =====================
+
+    public String hintNote(InterviewLanguage language) {
+        return language == InterviewLanguage.EN
+                ? SYSTEM_TAG_EN + " The candidate asked for a hint on the current question. "
+                        + "Give the next hint level and invite them to answer."
+                : SYSTEM_TAG_VI + " Ứng viên xin gợi ý cho câu hiện tại. "
+                        + "Hãy đưa mức gợi ý tiếp theo rồi mời ứng viên trả lời.";
+    }
+
+    public String nextQuestionNote(InterviewLanguage language) {
+        return language == InterviewLanguage.EN
+                ? SYSTEM_TAG_EN + " The candidate wants to move on. Wrap up this question with one takeaway, then ask "
+                        + "the next main question. If this was the last question, say goodbye and end the session."
+                : SYSTEM_TAG_VI + " Ứng viên muốn sang câu sau. Hãy chốt câu này bằng một điều cần nhớ rồi hỏi câu "
+                        + "hỏi chính tiếp theo. Nếu đây là câu cuối, hãy chào và kết thúc buổi luyện tập.";
+    }
+
+    public String lastAttemptNote(InterviewLanguage language) {
+        return language == InterviewLanguage.EN
+                ? SYSTEM_TAG_EN + " The candidate has used all but one attempt at this question. If the message above is an "
+                        + "answer, do not ask them to try again: wrap up and move on to the next main question, "
+                        + "or end the session if this was the last one."
+                : SYSTEM_TAG_VI + " Ứng viên chỉ còn một lần trả lời cho câu này. Nếu tin nhắn vừa rồi là câu trả lời, "
+                        + "đừng mời trả lời lại nữa: hãy chốt câu này rồi sang câu hỏi chính tiếp theo, "
+                        + "hoặc kết thúc buổi luyện tập nếu đây là câu cuối.";
     }
 
     /**
@@ -290,7 +322,7 @@ public class InterviewPromptBuilder {
 
     // ===================== Hàm hỗ trợ =====================
 
-    private String planListing(List<PlannedQuestion> questions, boolean english) {
+    static String planListing(List<PlannedQuestion> questions, boolean english) {
         StringBuilder listing = new StringBuilder();
 
         for (PlannedQuestion question : questions) {
@@ -315,7 +347,7 @@ public class InterviewPromptBuilder {
         return listing.toString().trim();
     }
 
-    private String englishType(InterviewConfig config) {
+    static String englishType(InterviewConfig config) {
         return switch (config.getInterviewType()) {
             case TECHNICAL -> "Technical";
             case BEHAVIORAL -> "Behavioral";
@@ -328,11 +360,11 @@ public class InterviewPromptBuilder {
         return config.getLanguage() == InterviewLanguage.EN;
     }
 
-    private String emptyAsDash(String value) {
+    static String emptyAsDash(String value) {
         return value == null || value.isBlank() ? "-" : value;
     }
 
-    private String truncate(String value, int maxChars, String suffix) {
+    static String truncate(String value, int maxChars, String suffix) {
         if (value == null) {
             return "-";
         }

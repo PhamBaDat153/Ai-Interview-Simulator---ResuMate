@@ -1,5 +1,6 @@
 package resumate.source.Service;
 
+import resumate.source.DTO.CoachingState;
 import resumate.source.DTO.InterviewProgress;
 import resumate.source.Model.InterviewConfig;
 import resumate.source.Model.InterviewSession;
@@ -16,6 +17,11 @@ import java.util.List;
  * Nơi gọi phải giữ khóa (synchronized) trên session khi đọc/ghi transcript.
  */
 public final class LiveInterviewRules {
+
+    // Luyện tập: số lần trả lời tối đa cho một câu (lần đầu và hai lần trả lời lại).
+    public static final int MAX_COACHING_ATTEMPTS = 3;
+    // Các lần trả lời, ba mức gợi ý, "sang câu sau" và một lần hỏi lại.
+    private static final int COACHING_TURNS_PER_QUESTION = MAX_COACHING_ATTEMPTS + 5;
 
     private LiveInterviewRules() {
     }
@@ -38,6 +44,10 @@ public final class LiveInterviewRules {
      * Số lượt trả lời tối đa của ứng viên ở chế độ nhắn tin.
      */
     public static int candidateTurnCap(InterviewConfig config) {
+        if (config.isCoaching()) {
+            return config.getQuestionCount() * COACHING_TURNS_PER_QUESTION + 4;
+        }
+
         return config.getQuestionCount() * (config.getMaxFollowUps() + 2) + 4;
     }
 
@@ -72,6 +82,18 @@ public final class LiveInterviewRules {
                     .plus(Duration.ofMinutes(session.getConfig().getDurationMinutes()));
             session.setEndedAt(now.isAfter(deadline) ? deadline : now);
         }
+    }
+
+    /**
+     * Thẻ hướng dẫn và lần trả lời sắp tới; null ở chế độ phỏng vấn thử.
+     */
+    public static CoachingState coaching(InterviewSession session) {
+        if (!session.getConfig().isCoaching()) {
+            return null;
+        }
+
+        return new CoachingState(session.getCoachingCard(),
+                Math.min(session.getCoachingAttempts() + 1, MAX_COACHING_ATTEMPTS), MAX_COACHING_ATTEMPTS);
     }
 
     public static InterviewProgress progress(InterviewSession session) {

@@ -34,23 +34,14 @@ public enum AuditAction {
     VIEW_REPORT("Xem báo cáo phỏng vấn"),
     DELETE_INTERVIEW("Xóa buổi phỏng vấn"),
 
-    RECOMMEND_JOBS("Tìm việc theo CV"),
-    SAVE_CANDIDATE_CV("Lưu CV tìm việc"),
-    DELETE_CANDIDATE_CV("Xóa CV tìm việc"),
-    CHANGE_RESEARCH_CONSENT("Đổi đồng ý dùng dữ liệu nghiên cứu"),
-    APPLY_JOB("Ứng tuyển"),
-    WITHDRAW_APPLICATION("Rút hồ sơ ứng tuyển"),
+    SAVE_PRACTICE_SETTINGS("Lưu thiết lập luyện tập"),
+    SAVE_PRACTICE_POINT("Lưu điểm cần luyện"),
+    DELETE_PRACTICE_POINT("Xóa điểm cần luyện"),
+    SAVE_ANSWER("Lưu câu trả lời"),
+    DELETE_ANSWER("Xóa câu trả lời đã lưu"),
+
     DELETE_MY_DATA("Xóa dữ liệu của mình"),
     DELETE_ACCOUNT("Tự xóa tài khoản"),
-
-    SAVE_COMPANY("Lưu thông tin công ty"),
-    SAVE_JOB("Lưu tin tuyển dụng"),
-    PUBLISH_JOB("Đăng tin tuyển dụng"),
-    CLOSE_JOB("Đóng tin tuyển dụng"),
-    DELETE_JOB("Xóa tin tuyển dụng"),
-    VIEW_APPLICANTS("Xem danh sách hồ sơ ứng tuyển"),
-    VIEW_APPLICANT("Xem hồ sơ ứng viên"),
-    DECIDE_APPLICATION("Đổi trạng thái hồ sơ ứng viên"),
 
     ADMIN_VIEW_USER("Quản trị: xem người dùng"),
     ADMIN_LOCK_USER("Quản trị: khóa tài khoản"),
@@ -58,17 +49,43 @@ public enum AuditAction {
     ADMIN_GRANT("Quản trị: cấp quyền admin"),
     ADMIN_REVOKE("Quản trị: gỡ quyền admin"),
     ADMIN_DELETE_USER("Quản trị: xóa tài khoản"),
-    ADMIN_APPROVE_COMPANY("Quản trị: duyệt công ty"),
-    ADMIN_REJECT_COMPANY("Quản trị: từ chối công ty"),
-    ADMIN_APPROVE_JOB("Quản trị: duyệt tin tuyển dụng"),
-    ADMIN_REJECT_JOB("Quản trị: từ chối tin tuyển dụng"),
-    ADMIN_REBUILD_INDEX("Quản trị: dựng lại chỉ mục"),
-    ADMIN_RETRY_INDEX("Quản trị: gửi lại tin lỗi sang chỉ mục"),
-    ADMIN_IMPORT_SEED("Quản trị: nạp dữ liệu mô phỏng");
+    ADMIN_END_SESSIONS("Quản trị: đăng xuất người dùng"),
+    ADMIN_RESEND_VERIFICATION("Quản trị: gửi lại email xác nhận"),
+    ADMIN_SAVE_SETTINGS("Quản trị: đổi cài đặt"),
+    ADMIN_HANDLE_FEEDBACK("Quản trị: xử lý phản hồi"),
+
+    // Phần tuyển dụng đã bỏ. Giữ tên để vẫn đọc được các dòng nhật ký cũ.
+    RECOMMEND_JOBS("Tìm việc theo CV", true),
+    SAVE_CANDIDATE_CV("Lưu CV tìm việc", true),
+    DELETE_CANDIDATE_CV("Xóa CV tìm việc", true),
+    CHANGE_RESEARCH_CONSENT("Đổi đồng ý dùng dữ liệu nghiên cứu", true),
+    APPLY_JOB("Ứng tuyển", true),
+    WITHDRAW_APPLICATION("Rút hồ sơ ứng tuyển", true),
+    SAVE_COMPANY("Lưu thông tin công ty", true),
+    SAVE_JOB("Lưu tin tuyển dụng", true),
+    PUBLISH_JOB("Đăng tin tuyển dụng", true),
+    CLOSE_JOB("Đóng tin tuyển dụng", true),
+    DELETE_JOB("Xóa tin tuyển dụng", true),
+    VIEW_APPLICANTS("Xem danh sách hồ sơ ứng tuyển", true),
+    VIEW_APPLICANT("Xem hồ sơ ứng viên", true),
+    DECIDE_APPLICATION("Đổi trạng thái hồ sơ ứng viên", true),
+    ADMIN_APPROVE_COMPANY("Quản trị: duyệt công ty", true),
+    ADMIN_REJECT_COMPANY("Quản trị: từ chối công ty", true),
+    ADMIN_APPROVE_JOB("Quản trị: duyệt tin tuyển dụng", true),
+    ADMIN_REJECT_JOB("Quản trị: từ chối tin tuyển dụng", true),
+    ADMIN_REBUILD_INDEX("Quản trị: dựng lại chỉ mục", true),
+    ADMIN_RETRY_INDEX("Quản trị: gửi lại tin lỗi sang chỉ mục", true),
+    ADMIN_IMPORT_SEED("Quản trị: nạp dữ liệu mô phỏng", true);
 
     private final String label;
+    private final boolean retired;
 
     AuditAction(String label) {
+        this(label, false);
+    }
+
+    AuditAction(String label, boolean retired) {
         this.label = label;
+        this.retired = retired;
     }
 }

@@ -152,13 +152,13 @@ public class ProfilePageController {
     }
 
     /**
-     * Xóa mọi CV, hồ sơ ứng tuyển và lịch sử. Tài khoản và công ty (nếu có) vẫn còn.
+     * Xóa CV, lịch sử và dữ liệu luyện tập. Tài khoản vẫn còn.
      */
     @Audited(AuditAction.DELETE_MY_DATA)
     @PostMapping("/data/delete")
     public String deleteData(RedirectAttributes redirect) {
-        return save(redirect, "Đã xóa CV, hồ sơ ứng tuyển và lịch sử của bạn", () -> {
-            personalData.deleteCandidateData(userId());
+        return save(redirect, "Đã xóa CV, lịch sử và dữ liệu luyện tập của bạn", () -> {
+            personalData.deleteUserData(userId());
             profileService.removeCv(userId());
         });
     }

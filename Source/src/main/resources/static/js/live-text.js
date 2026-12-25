@@ -1,5 +1,6 @@
 // Phòng phỏng vấn - chế độ nhắn tin: khung chat, đồng hồ đếm ngược, tiến độ, kết thúc.
 
+import { renderGuide } from './guide-card.js';
 import { renderTrack } from './progress-track.js';
 
 const room = document.querySelector('[data-live-room]');
@@ -26,7 +27,12 @@ const errorText = room.querySelector('[data-error-text]');
 const retryButton = room.querySelector('[data-retry-button]');
 const endingOverlay = document.querySelector('[data-ending-overlay]');
 
-const ROLE_LABELS = { INTERVIEWER: 'Người phỏng vấn', CANDIDATE: 'Bạn' };
+// Chế độ luyện tập: thẻ hướng dẫn, nút gợi ý và sang câu sau, đồng hồ chỉ hiện khi sắp hết giờ.
+const coaching = room.dataset.coaching === 'true';
+const actionButtons = room.querySelectorAll('[data-hint-button], [data-next-button]');
+const SHOW_TIMER_SECONDS = 300;
+
+const ROLE_LABELS = { INTERVIEWER: room.dataset.partner, CANDIDATE: 'Bạn' };
 const DEFAULT_ERROR = 'Đã có lỗi xảy ra. Vui lòng thử lại.';
 
 let deadline = null;
@@ -112,8 +118,13 @@ function updateProgress(progress) {
     renderTrack(progress.current);
 }
 
+function updateGuide(state) {
+    if (state) renderGuide(state.card, `Lần trả lời ${state.attempt}/${state.maxAttempts}`);
+}
+
 function setComposerEnabled(enabled) {
     chatInput.disabled = !enabled;
+    actionButtons.forEach(button => { button.disabled = !enabled; });
     sendButton.disabled = !enabled;
     if (enabled) chatInput.focus();
     renderSelf();
@@ -135,6 +146,7 @@ function tick() {
 
     timerLabel.textContent = `${minutes}:${seconds}`;
     timerBox.classList.toggle('warning', remaining <= 60);
+    timerBox.hidden = coaching && remaining > SHOW_TIMER_SECONDS;
 
     if (remaining === 0) {
         clearInterval(timerId);
@@ -155,6 +167,7 @@ async function startRoom() {
         chatLog.querySelectorAll('.chat-bubble').forEach(bubble => bubble.remove());
         state.turns.forEach(turn => addBubble(turn.role, turn.text, turn.timestamp));
         updateProgress(state.progress);
+        updateGuide(state.coaching);
         startTimer(state.remainingSeconds);
 
         if (state.ended) {
@@ -166,29 +179,37 @@ async function startRoom() {
         setComposerEnabled(true);
     } catch (error) {
         setTyping(false);
-        chatEmpty.textContent = 'Chưa kết nối được với người phỏng vấn.';
+        chatEmpty.textContent = 'Chưa kết nối được với AI.';
         showError(error.message, startRoom);
     }
 }
 
-async function sendMessage() {
-    const text = chatInput.value.trim();
+// Nút "Gợi ý thêm" và "Sang câu sau": lời hiện trong khung chat giống bản máy chủ lưu vào hội thoại.
+const ACTION_TEXT = room.dataset.language === 'EN'
+    ? { HINT: 'Could I have a hint?', NEXT: "I'd like to move on to the next question." }
+    : { HINT: 'Cho mình một gợi ý.', NEXT: 'Mình muốn sang câu sau.' };
+
+async function sendMessage(action = 'ANSWER') {
+    const draft = chatInput.value;
+    const text = ACTION_TEXT[action] || draft.trim();
     if (!text || ended || pending) return;
 
     hideError();
     setComposerEnabled(false);
-    chatInput.value = '';
+    // Xin gợi ý thì giữ lại câu đang viết dở.
+    if (action !== 'HINT') chatInput.value = '';
 
     const bubble = addBubble('CANDIDATE', text);
     setTyping(true);
 
-    pending = post('/messages', { text });
+    pending = post('/messages', { text, action });
 
     try {
         const data = await pending;
 
         if (data.reply) addBubble('INTERVIEWER', data.reply);
         updateProgress(data.progress);
+        updateGuide(data.coaching);
 
         if (data.ended) {
             endInterview();
@@ -198,7 +219,7 @@ async function sendMessage() {
     } catch (error) {
         // Gửi lỗi: trả lại nội dung để ứng viên gửi lại.
         bubble.remove();
-        chatInput.value = text;
+        chatInput.value = draft;
         showError(error.message);
         setComposerEnabled(!ended);
     } finally {
@@ -241,6 +262,9 @@ chatForm.addEventListener('submit', event => {
     event.preventDefault();
     sendMessage();
 });
+
+room.querySelector('[data-hint-button]')?.addEventListener('click', () => sendMessage('HINT'));
+room.querySelector('[data-next-button]')?.addEventListener('click', () => sendMessage('NEXT'));
 
 chatInput.addEventListener('input', renderSelf);
 

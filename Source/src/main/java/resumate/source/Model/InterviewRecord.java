@@ -2,6 +2,8 @@ package resumate.source.Model;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Index;
@@ -11,6 +13,8 @@ import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import org.hibernate.Length;
 
 import java.time.Instant;
@@ -44,6 +48,12 @@ public class InterviewRecord {
 
     // null khi chưa có báo cáo.
     private Integer score;
+
+    // null ở các buổi lưu trước khi có chế độ luyện tập.
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(length = 20)
+    private InterviewStyle style;
 
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;

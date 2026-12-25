@@ -36,7 +36,7 @@ class GeminiClientTest {
         RestClient.Builder builder = RestClient.builder();
         server = MockRestServiceServer.bindTo(builder).build();
         client = new GeminiClient(builder, new ObjectMapper(),
-                "test-key", "test-model", GeminiTestSupport.BASE_URL);
+                "test-key", "test-model", GeminiTestSupport.BASE_URL, GeminiTestSupport.CALLS);
     }
 
     @Test
@@ -105,7 +105,7 @@ class GeminiClientTest {
     @Test
     void missingApiKeyFailsWithoutCallingGemini() {
         GeminiClient noKeyClient = new GeminiClient(RestClient.builder(), new ObjectMapper(),
-                "", "test-model", GeminiTestSupport.BASE_URL);
+                "", "test-model", GeminiTestSupport.BASE_URL, GeminiTestSupport.CALLS);
 
         assertThatThrownBy(() -> noKeyClient.generateJson(
                 null, List.of(GeminiMessage.user("hello")), EvaluationResponse.class))

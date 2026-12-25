@@ -14,8 +14,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ContentPolicyTest {
 
     private static final Path RESOURCES = Path.of("src/main/resources");
-    // Thuộc tính on…="" hoặc thẻ script không trỏ tới file.
-    private static final Pattern INLINE_CODE = Pattern.compile("\\son[a-z]+\\s*=|<script(?![^>]*\\bsrc=)|javascript:");
+    // Thuộc tính on…="" hoặc thẻ script không trỏ tới file. Khối ld+json chỉ là dữ liệu, trình duyệt không chạy.
+    private static final Pattern INLINE_CODE = Pattern.compile("\\son[a-z]+\\s*=|<script(?![^>]*(?:\\bsrc=|application/ld\\+json))|javascript:");
 
     @Test
     void pagesContainNoInlineCodeBecauseTheBrowserWouldRefuseToRunIt() throws IOException {

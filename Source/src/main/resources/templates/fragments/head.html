@@ -1,6 +1,14 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
+
+<!-- Trang riêng của từng người (tài khoản, buổi tập, quản trị) và trang báo lỗi: không đưa lên máy tìm kiếm. -->
 <head th:fragment="head(title)">
+    <th:block th:replace="~{:: base(${title})}"></th:block>
+    <meta name="robots" content="noindex">
+</head>
+
+<body>
+<th:block th:fragment="base(title)">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#0b132b">
@@ -13,6 +21,6 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" th:href="@{/stye.css}" href="../../static/stye.css">
-</head>
-<body></body>
+</th:block>
+</body>
 </html>

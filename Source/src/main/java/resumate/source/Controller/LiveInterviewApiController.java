@@ -71,7 +71,7 @@ public class LiveInterviewApiController {
                                            @RequestBody LiveMessageRequest request,
                                            HttpSession httpSession) {
         InterviewSession session = sessionService.getOwned(id, InterviewOwner.current(httpSession));
-        return textService.reply(session, request.getText());
+        return textService.reply(session, request.getText(), request.getAction());
     }
 
     /**

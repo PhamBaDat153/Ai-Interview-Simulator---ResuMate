@@ -16,10 +16,8 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
 /**
@@ -59,15 +57,5 @@ class UsageLimitsTest {
 
         mockMvc.perform(post("/cv-evaluation").param("cvText", "CV").param("jdText", "JD").with(csrf()).with(from("10.0.0.9")))
                 .andExpect(view().name("evaluationResult"));
-    }
-
-    @Test
-    void searchingAsFastAsAProgramIsRefused() throws Exception {
-        for (int number = 0; number < 120; number++) {
-            mockMvc.perform(get("/jobs").param("text", "java").with(from("10.0.0.7"))).andExpect(status().isOk());
-        }
-
-        mockMvc.perform(get("/jobs").param("text", "java").with(from("10.0.0.7"))).andExpect(status().isTooManyRequests());
-        mockMvc.perform(get("/jobs").with(from("10.0.0.7"))).andExpect(status().isOk());
     }
 }

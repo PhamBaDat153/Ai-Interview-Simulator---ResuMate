@@ -7,6 +7,8 @@ import resumate.source.DTO.CreateInterviewSessionRequest;
 import resumate.source.Model.InterviewPlan;
 import resumate.source.Model.InterviewSession;
 import resumate.source.Model.InterviewStatus;
+import resumate.source.Model.InterviewStyle;
+import resumate.source.Service.llm.LlmProvider;
 import resumate.source.Model.PlannedQuestion;
 import resumate.source.Repository.InterviewSessionRepository;
 
@@ -27,14 +29,21 @@ class LiveInterviewSetupServiceTest {
 
     private InterviewPlanService planService;
     private InterviewSessionRepository repository;
+    private LlmProvider llmProvider;
+    private SettingsService settings;
     private LiveInterviewSetupService service;
 
     @BeforeEach
     void setUp() {
+        settings = mock(SettingsService.class);
+        when(settings.isVoiceEnabled()).thenReturn(true);
+        when(settings.isCoachingEnabled()).thenReturn(true);
         planService = mock(InterviewPlanService.class);
         repository = new InterviewSessionRepository();
+        llmProvider = mock(LlmProvider.class);
         service = new LiveInterviewSetupService(new DocumentInputService(),
-                new InterviewConfigMapper(), planService, repository);
+                new InterviewConfigMapper(), planService, repository, llmProvider, mock(PracticeService.class),
+                mock(InterviewStatService.class), settings);
     }
 
     @Test
@@ -70,6 +79,19 @@ class LiveInterviewSetupServiceTest {
         verify(planService).generate(eq("An, [EMAIL_1], [PHONE_1]"), eq("Liên hệ [EMAIL_1]"), any());
         assertThat(session.getCvText()).isEqualTo("An, [EMAIL_1], [PHONE_1]");
         assertThat(form.getCvText()).as("form trả lại cho người dùng khi có lỗi").isEqualTo("An, an@mail.com, 0912345678");
+    }
+
+    @Test
+    void coachingIsRejectedWhenTheModelCannotCoach() {
+        CreateInterviewSessionRequest form = CreateInterviewSessionRequest.withDefaults();
+        form.setStyle(InterviewStyle.COACHING);
+        form.setCvText("CV");
+        form.setJdText("JD");
+
+        assertThatThrownBy(() -> service.create(form, GUEST))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("chưa hỗ trợ luyện tập");
+        verifyNoInteractions(planService);
     }
 
     @Test

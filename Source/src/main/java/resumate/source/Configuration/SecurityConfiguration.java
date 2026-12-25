@@ -40,8 +40,8 @@ import java.io.IOException;
 import java.time.Clock;
 
 /**
- * Đăng nhập bằng email/mật khẩu và Google. Khách vẫn đánh giá CV, phỏng vấn thử và tìm việc được;
- * lịch sử, CV tìm việc, ứng tuyển và đăng tin cần đăng nhập.
+ * Đăng nhập bằng email/mật khẩu và Google. Khách vẫn đánh giá CV và phỏng vấn thử được;
+ * lịch sử và trang tài khoản cần đăng nhập.
  */
 @Configuration
 public class SecurityConfiguration {
@@ -105,9 +105,7 @@ public class SecurityConfiguration {
 
         http.authorizeHttpRequests(requests -> requests
                         .requestMatchers("/admin", "/admin/**").hasRole("ADMIN")
-                        .requestMatchers("/profile", "/profile/**", "/candidate/**", "/jobs/*/apply").authenticated()
-                        // Quyền với từng công ty và tin tuyển dụng được kiểm tra trong service.
-                        .requestMatchers("/recruiter", "/recruiter/**").authenticated()
+                        .requestMatchers("/profile", "/profile/**").authenticated()
                         .anyRequest().permitAll())
                 // Trang tài khoản hiện bản xem trước CV trong iframe; trang web khác vẫn không nhúng được.
                 .headers(headers -> headers
@@ -238,9 +236,6 @@ public class SecurityConfiguration {
                 String path = request.getRequestURI().substring(request.getContextPath().length());
                 String page = path.startsWith("/interview/live") ? "/interview/live/setup"
                         : path.startsWith("/profile") ? "/profile"
-                        : path.startsWith("/candidate") ? "/candidate/cv"
-                        : path.startsWith("/jobs") ? "/jobs/recommend"
-                        : path.startsWith("/admin") ? "/admin/index"
                         : "/cv-evaluation";
                 ((HttpServletResponse) servletResponse)
                         .sendRedirect(request.getContextPath() + page + "?uploadError");

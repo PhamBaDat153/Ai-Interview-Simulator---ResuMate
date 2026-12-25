@@ -65,10 +65,6 @@ public final class EvidenceVerifier {
         return result;
     }
 
-    static boolean contains(String source, String quote) {
-        return find(Normalizer.normalize(source, Normalizer.Form.NFC), quote) != null;
-    }
-
     private static Matcher find(String source, String rawQuote) {
         // AI hay bọc thêm dấu ngoặc kép hoặc dấu ba chấm quanh câu trích.
         String quote = Normalizer.normalize(rawQuote, Normalizer.Form.NFC)

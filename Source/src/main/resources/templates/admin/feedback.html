@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Phản hồi | ResuMate')}"></head>
+<body>
+
+<header th:replace="~{fragments/navbar :: navbar('account')}"></header>
+
+<main class="shell account admin">
+    <aside th:replace="~{fragments/admin :: sidebar('feedback')}"></aside>
+
+    <div class="account-content">
+    <div th:replace="~{fragments/admin :: heading('Phản hồi')}"></div>
+
+    <nav th:replace="~{fragments/chart :: periods('/admin/feedback', ${days})}"></nav>
+
+    <section class="panel">
+        <h2>Người dùng thấy hữu ích không</h2>
+        <ul class="legend"><li><i class="s1"></i>Hữu ích</li><li><i class="s2"></i>Chưa hữu ích</li></ul>
+        <ul class="hbars is-share">
+            <li th:each="s : ${shares}"><span th:text="${s.feature}">Đánh giá CV</span>
+                <i th:if="${s.empty}" aria-hidden="true"></i><strong th:if="${s.empty}">Chưa có đánh giá</strong>
+                <i th:unless="${s.empty}" aria-hidden="true"><b class="s1" th:style="${'width:' + s.helpfulWidth + '%'}"></b><b class="s2" th:style="${'width:' + s.otherWidth + '%'}"></b></i>
+                <strong th:unless="${s.empty}" th:text="${s.helpful + ' hữu ích'}">80% hữu ích</strong></li>
+        </ul>
+    </section>
+
+    <section class="panel">
+        <div class="panel-head">
+            <h2 th:text="${handled ? 'Đã xử lý' : 'Chưa xử lý'}">Chưa xử lý</h2>
+            <a th:href="@{/admin/feedback(days=${days},handled=${!handled})}" th:text="${handled ? 'Xem phản hồi chưa xử lý' : 'Xem phản hồi đã xử lý'}">Xem phản hồi đã xử lý</a>
+        </div>
+        <p class="muted" th:if="${items.empty}" th:text="${handled ? 'Chưa có phản hồi nào được xử lý.' : 'Không có phản hồi nào đang chờ.'}">Không có phản hồi nào đang chờ.</p>
+        <ul class="feedback-list" th:unless="${items.empty}">
+            <li th:each="f : ${items}">
+                <p class="muted"><span class="tag" th:classappend="${f.helpful} ? '' : 'is-warn'" th:text="${f.helpful} ? 'Hữu ích' : 'Chưa hữu ích'">Hữu ích</span>
+                    <span th:text="${f.feature + ', ' + f.createdText}">Đánh giá CV</span></p>
+                <p th:text="${f.message ?: 'Không có lời nhắn.'}">Lời nhắn</p>
+                <form method="post" th:action="@{/admin/feedback/{id}(id=${f.id})}">
+                    <input type="hidden" name="handled" th:value="${!f.handled}">
+                    <input type="text" name="note" maxlength="500" placeholder="Ghi chú nội bộ" th:value="${f.adminNote}" th:aria-label="${'Ghi chú nội bộ cho phản hồi lúc ' + f.createdText}">
+                    <button class="button" type="submit" th:text="${f.handled ? 'Mở lại' : 'Đã xử lý'}">Đã xử lý</button>
+                </form>
+            </li>
+        </ul>
+        <nav class="pager" th:if="${items.totalPages > 1}" aria-label="Phân trang">
+            <a class="button" th:if="${items.number > 0}" th:href="@{/admin/feedback(days=${days},handled=${handled},page=${items.number - 1})}">Trước</a>
+            <span th:text="${'Trang ' + (items.number + 1) + '/' + items.totalPages}">Trang 1/2</span>
+            <a class="button" th:if="${items.number + 1 < items.totalPages}" th:href="@{/admin/feedback(days=${days},handled=${handled},page=${items.number + 1})}">Sau</a>
+        </nav>
+    </section>
+    </div>
+</main>
+</body>
+</html>

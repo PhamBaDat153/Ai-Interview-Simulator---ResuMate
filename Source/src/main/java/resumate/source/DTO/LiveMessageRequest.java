@@ -13,4 +13,7 @@ import lombok.ToString;
 public class LiveMessageRequest {
     @ToString.Exclude
     private String text;
+
+    // null = trả lời.
+    private LiveAction action;
 }

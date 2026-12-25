@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/head :: head('ResuMate: phỏng vấn thử và đánh giá CV với AI')}"></head>
+<head th:replace="~{fragments/public-head :: page('Phỏng vấn thử với AI và đánh giá CV miễn phí | ResuMate',
+    'Luyện phỏng vấn xin việc với AI theo CV của bạn, bằng giọng nói hoặc nhắn tin, tiếng Việt và tiếng Anh. Có điểm từng câu, gợi ý trả lời và đánh giá CV miễn phí.', '/')}"></head>
 <body>
 
 <header th:replace="~{fragments/navbar :: navbar('home')}"></header>
@@ -8,8 +9,8 @@
 <main>
     <section class="hero">
         <div class="hero-copy">
-            <h1>Tập trả lời trước, để buổi thật bớt bất ngờ.</h1>
-            <p>ResuMate đọc CV và mô tả công việc của bạn, đặt câu hỏi như nhà tuyển dụng, rồi chấm điểm từng câu trả lời.</p>
+            <h1>Phỏng vấn thử với AI bằng chính CV của bạn</h1>
+            <p>Tập trả lời trước, để buổi thật bớt bất ngờ. ResuMate đọc CV và mô tả công việc, đặt câu hỏi như nhà tuyển dụng, rồi chấm điểm từng câu trả lời.</p>
             <div class="hero-actions">
                 <a class="button button-primary" th:href="@{/interview/live/setup}">Bắt đầu phỏng vấn thử</a>
                 <a class="button" th:href="@{/cv-evaluation}">Đánh giá CV</a>
@@ -43,48 +44,90 @@
         </div>
     </section>
 
+    <div class="features">
+        <section class="feature">
+            <div>
+                <h2>Phỏng vấn thử bằng giọng nói hoặc nhắn tin</h2>
+                <p>AI đóng vai nhà tuyển dụng, hỏi theo CV và mô tả công việc, rồi hỏi sâu khi câu trả lời còn thiếu ý. Cuối buổi bạn nhận điểm từng câu, ý còn thiếu và câu trả lời gợi ý.</p>
+                <a th:href="@{/interview/live/setup}">Tạo buổi phỏng vấn thử</a>
+            </div>
+            <figure th:replace="~{:: shot('interview', 'Phòng phỏng vấn thử với AI: người phỏng vấn và ứng viên trò chuyện bằng giọng nói, có phụ đề')}"></figure>
+        </section>
+
+        <section class="feature" th:if="${coachingAvailable}">
+            <div>
+                <h2>Luyện trả lời phỏng vấn có hướng dẫn</h2>
+                <p>Chưa biết trả lời thế nào thì tập ở đây trước. AI cho biết nhà tuyển dụng muốn nghe gì, đưa dàn ý và để bạn trả lời lại. Không chấm điểm, cuối buổi có sổ tay để ôn.</p>
+                <a th:href="@{/interview/live/setup(style='COACHING')}">Luyện tập có hướng dẫn</a>
+            </div>
+            <figure th:replace="~{:: shot('coaching', 'Buổi luyện trả lời phỏng vấn có hướng dẫn: khung gợi ý dàn ý và câu mở đầu nằm cạnh cuộc trò chuyện với AI')}"></figure>
+        </section>
+
+        <section class="feature">
+            <div>
+                <h2>Đánh giá CV theo mô tả công việc</h2>
+                <p>Chưa chắc CV đã khớp với vị trí? Xem mức độ phù hợp, phần còn thiếu và những chỗ nên sửa trước khi nộp, kèm trích dẫn từ chính CV của bạn.</p>
+                <a th:href="@{/cv-evaluation}">Đánh giá CV của bạn</a>
+            </div>
+            <figure th:replace="~{:: shot('cv', 'Kết quả đánh giá CV: điểm phù hợp với vị trí, điểm mạnh, phần còn thiếu và gợi ý sửa CV')}"></figure>
+        </section>
+    </div>
+
     <section class="journey" aria-labelledby="journey-title">
         <div class="journey-inner">
-            <h2 id="journey-title">Từ CV đến báo cáo trong bốn bước</h2>
+            <h2 id="journey-title">Luyện phỏng vấn với AI trong bốn bước</h2>
             <ol class="layers">
-                <li><h3>1. Thiết lập</h3><p>Thêm CV và mô tả công việc, chọn độ khó và số câu hỏi.</p></li>
-                <li><h3>2. Phòng chờ</h3><p>Xem lại cấu hình, thử micro rồi vào phòng.</p></li>
+                <li><h3>1. Thiết lập</h3><p>Thêm CV và mô tả công việc, chọn độ khó và số câu hỏi, thử micro.</p></li>
+                <li><h3>2. Phòng chờ</h3><p>Xem lại cấu hình, sẵn sàng rồi vào phòng.</p></li>
                 <li><h3>3. Phỏng vấn</h3><p>Trả lời bằng giọng nói qua micro hoặc nhắn tin, có đồng hồ đếm ngược.</p></li>
                 <li><h3>4. Báo cáo</h3><p>Nhận điểm từng câu, ý còn thiếu và câu trả lời gợi ý.</p></li>
             </ol>
         </div>
     </section>
 
-    <section class="cv-callout">
+    <section class="faq" aria-labelledby="faq-title">
+        <h2 id="faq-title">Câu hỏi thường gặp</h2>
         <div>
-            <h2>Chưa chắc CV đã khớp với vị trí?</h2>
-            <p>So CV với mô tả công việc để xem mức độ phù hợp, phần còn thiếu và những chỗ nên sửa trước khi nộp.</p>
+            <details>
+                <summary class="chevron"><h3>Phỏng vấn thử trên ResuMate có mất phí không?</h3></summary>
+                <p>Không. Phỏng vấn thử và đánh giá CV đều miễn phí, chỉ giới hạn số lượt dùng trong mỗi giờ.</p>
+            </details>
+            <details>
+                <summary class="chevron"><h3>Có luyện phỏng vấn tiếng Anh được không?</h3></summary>
+                <p>Được. Khi thiết lập buổi tập, bạn chọn tiếng Việt hoặc tiếng Anh. AI hỏi và viết câu trả lời gợi ý bằng tiếng Anh, phần nhận xét vẫn là tiếng Việt để dễ hiểu.</p>
+            </details>
+            <details>
+                <summary class="chevron"><h3>Không có micro thì luyện thế nào?</h3></summary>
+                <p>Chọn trả lời bằng tin nhắn. Bộ câu hỏi và báo cáo vẫn đầy đủ như khi nói.</p>
+            </details>
+            <details>
+                <summary class="chevron"><h3>CV của tôi có được giữ kín không?</h3></summary>
+                <p>Email, số điện thoại và các thông tin riêng được ẩn trước khi gửi cho AI. Chỉ bạn xem được lịch sử của mình. Chi tiết ở trang <a th:href="@{/privacy}">Quyền riêng tư</a>.</p>
+            </details>
         </div>
-        <a class="button" th:href="@{/cv-evaluation}">Đánh giá CV</a>
-    </section>
-
-    <section class="cv-callout">
-        <div>
-            <h2>Đang tìm việc?</h2>
-            <p>Đưa CV vào để xem tin nào hợp nhất, mỗi yêu cầu khớp với đoạn nào trong CV và nên học thêm gì.</p>
-        </div>
-        <a class="button" th:href="@{/jobs/recommend}">Tìm việc hợp với CV</a>
-    </section>
-
-    <section class="cv-callout">
-        <div>
-            <h2>Đang tuyển người?</h2>
-            <p>Đăng tin, để AI tách yêu cầu rồi xem từng hồ sơ đáp ứng yêu cầu nào, dựa trên đoạn nào trong CV.</p>
-        </div>
-        <a class="button" th:href="@{/recruiter/jobs}">Đăng tin tuyển dụng</a>
     </section>
 </main>
 
 <footer class="site-footer">
-    <p>ResuMate dùng AI để tạo câu hỏi, chấm điểm và đối chiếu việc làm. AI có thể sai nên kết quả chỉ mang tính tham khảo.</p>
+    <p>ResuMate dùng AI để tạo câu hỏi, chấm điểm và nhận xét. AI có thể sai nên kết quả chỉ mang tính tham khảo.</p>
     <p><a th:href="@{/privacy}">Quyền riêng tư</a><a th:href="@{/terms}">Điều khoản sử dụng</a></p>
 </footer>
 
+<!-- Ảnh chụp giao diện thật với dữ liệu mẫu. Trình duyệt chỉ tải ảnh của giao diện đang dùng. -->
+<th:block th:remove="all">
+<figure th:fragment="shot(name, alt)" class="shot">
+    <img class="shot-light" th:src="@{/images/{name}-light.webp(name=${name})}" th:alt="${alt}" width="1200" height="800" loading="lazy" decoding="async">
+    <img class="shot-dark" th:src="@{/images/{name}-dark.webp(name=${name})}" th:alt="${alt}" width="1200" height="800" loading="lazy" decoding="async">
+</figure>
+</th:block>
+
+<!-- Khối dữ liệu cho máy tìm kiếm, không phải mã chạy được. -->
+<script type="application/ld+json" th:inline="text">
+{"@context": "https://schema.org", "@type": "WebApplication", "name": "ResuMate", "url": "[[${siteUrl}]]/",
+ "description": "Phỏng vấn thử với AI theo CV và mô tả công việc, đánh giá CV, có báo cáo từng câu trả lời.",
+ "applicationCategory": "BusinessApplication", "operatingSystem": "Web", "inLanguage": "vi",
+ "offers": {"@type": "Offer", "price": "0", "priceCurrency": "VND"}}
+</script>
 <script type="module" th:src="@{/js/landing.js}"></script>
 </body>
 </html>

@@ -16,6 +16,7 @@ import resumate.source.DTO.EphemeralToken;
 import resumate.source.DTO.GeminiMessage;
 import resumate.source.DTO.LiveTokenSpec;
 import resumate.source.Model.AiServiceException;
+import resumate.source.Model.AiTask;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -35,17 +36,22 @@ public class GeminiClient {
     private static final String INVALID_FORMAT_MESSAGE =
             "Gemini trả về dữ liệu không đúng định dạng";
 
+    // Âm thanh đi thẳng từ trình duyệt tới Google; máy chủ chỉ thấy lần cấp quyền kết nối.
+    private static final String VOICE_MODEL = "gemini-live";
+
     private final RestClient client;
     private final ObjectMapper mapper;
     private final String apiKey;
     private final String model;
+    private final AiCallRecorder calls;
 
     public GeminiClient(
             RestClient.Builder builder,
             ObjectMapper mapper,
             @Value("${gemini.api-key}") String apiKey,
             @Value("${gemini.model}") String model,
-            @Value("${gemini.base-url:https://generativelanguage.googleapis.com}") String baseUrl) {
+            @Value("${gemini.base-url:https://generativelanguage.googleapis.com}") String baseUrl,
+            AiCallRecorder calls) {
 
         // Dùng bản sao của builder để không làm thay đổi builder dùng chung trong ứng dụng.
         this.client = builder.clone()
@@ -54,6 +60,7 @@ public class GeminiClient {
         this.mapper = mapper;
         this.apiKey = apiKey;
         this.model = model;
+        this.calls = calls;
     }
 
     /**
@@ -102,8 +109,13 @@ public class GeminiClient {
 
         body.put("generationConfig", generationConfig);
 
+        requireApiKey();
+        return calls.measure(AiTask.of(type), model, usage -> generate(body, type, usage));
+    }
+
+    private <T> T generate(Map<String, Object> body, Class<T> type, AiCallRecorder.Usage usage) {
         String raw = post("/v1beta/models/{model}:generateContent", body, model);
-        String json = extractText(raw);
+        String json = extractText(raw, usage);
 
         try {
             // Bỏ qua trường lạ và giá trị enum không hợp lệ để phía service tự chuẩn hóa.
@@ -151,6 +163,11 @@ public class GeminiClient {
                 ? "v1beta"
                 : spec.getApiVersion();
 
+        requireApiKey();
+        return calls.measure(AiTask.VOICE_TOKEN, VOICE_MODEL, usage -> requestToken(spec, body, apiVersion));
+    }
+
+    private EphemeralToken requestToken(LiveTokenSpec spec, Map<String, Object> body, String apiVersion) {
         String raw = post("/{version}/auth_tokens", body, apiVersion);
 
         try {
@@ -174,15 +191,21 @@ public class GeminiClient {
         }
     }
 
+    public boolean isConfigured() {
+        return apiKey != null && !apiKey.isBlank();
+    }
+
+    private void requireApiKey() {
+        if (!isConfigured()) {
+            throw new AiServiceException(
+                    "Hệ thống chưa được cấu hình khóa Gemini API (GEMINI_API_KEY)");
+        }
+    }
+
     /**
      * Gửi request POST tới Gemini và chuyển các lỗi mạng/HTTP thành thông báo thân thiện.
      */
     private String post(String uri, Object body, Object... uriVariables) {
-
-        if (apiKey == null || apiKey.isBlank()) {
-            throw new AiServiceException(
-                    "Hệ thống chưa được cấu hình khóa Gemini API (GEMINI_API_KEY)");
-        }
 
         byte[] payload;
 
@@ -231,7 +254,7 @@ public class GeminiClient {
     /**
      * Lấy phần văn bản do model tạo ra trong phản hồi generateContent.
      */
-    private String extractText(String raw) {
+    private String extractText(String raw, AiCallRecorder.Usage usage) {
 
         if (raw == null || raw.isBlank()) {
             throw new AiServiceException("Gemini không trả về dữ liệu");
@@ -243,6 +266,14 @@ public class GeminiClient {
             response = mapper.readTree(raw);
         } catch (JsonProcessingException exception) {
             throw new AiServiceException(INVALID_FORMAT_MESSAGE, exception);
+        }
+
+        JsonNode tokens = response.path("usageMetadata");
+
+        if (tokens.has("promptTokenCount")) {
+            // Phần suy nghĩ của mô hình được tính tiền như phần trả lời.
+            usage.set(tokens.path("promptTokenCount").asInt(),
+                    tokens.path("candidatesTokenCount").asInt() + tokens.path("thoughtsTokenCount").asInt());
         }
 
         // Ghép các phần văn bản, bỏ qua phần "thought" (nếu có).

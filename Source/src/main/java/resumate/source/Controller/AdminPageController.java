@@ -12,16 +12,20 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import resumate.source.Configuration.Audited;
 import resumate.source.DTO.AdminUserItem;
 import resumate.source.DTO.AuditFilter;
+import resumate.source.DTO.AuditItem;
+import resumate.source.DTO.Period;
 import resumate.source.DTO.UserFilter;
 import resumate.source.Model.AccountPrincipal;
 import resumate.source.Model.AuditAction;
 import resumate.source.Service.AdminService;
+import resumate.source.Service.AdminStatsService;
+import resumate.source.Service.SystemHealthService;
 import resumate.source.Service.AuditService;
 import resumate.source.Service.AuditTrail;
-import resumate.source.Service.ModerationService;
-import resumate.source.Ultilities.VietnamTime;
 
 import java.time.LocalDate;
+import java.util.Arrays;
+import java.util.List;
 import java.util.function.Consumer;
 
 /**
@@ -33,23 +37,24 @@ public class AdminPageController {
 
     private final AdminService adminService;
     private final AuditService auditService;
-    private final ModerationService moderationService;
+    private final AdminStatsService stats;
+    private final SystemHealthService health;
 
     public AdminPageController(AdminService adminService, AuditService auditService,
-                               ModerationService moderationService) {
+                               AdminStatsService stats, SystemHealthService health) {
         this.adminService = adminService;
         this.auditService = auditService;
-        this.moderationService = moderationService;
+        this.stats = stats;
+        this.health = health;
     }
 
     @GetMapping
-    public String overviewPage(Model model) {
-        AuditFilter today = new AuditFilter(null, null, LocalDate.now(VietnamTime.ZONE), null, null);
-        model.addAttribute("overview", adminService.overview());
-        model.addAttribute("audit", auditService.view(today, 0));
+    public String overviewPage(@RequestParam(required = false) Integer days, Model model) {
+        Period period = Period.of(days);
+        model.addAttribute("days", period.days());
+        model.addAttribute("alerts", health.alerts());
+        model.addAttribute("stats", stats.overview(period));
         model.addAttribute("latest", auditService.latest());
-        model.addAttribute("pendingCompanies", moderationService.pendingCompanies());
-        model.addAttribute("pendingJobs", moderationService.pendingJobs());
         return "admin/overview";
     }
 
@@ -64,6 +69,7 @@ public class AdminPageController {
         model.addAttribute("filter", filter);
         model.addAttribute("filters", UserFilter.values());
         model.addAttribute("users", adminService.search(text, filter, page));
+        model.addAttribute("signUps", stats.signUps());
         return "admin/users";
     }
 
@@ -84,7 +90,12 @@ public class AdminPageController {
         model.addAttribute("self", id.equals(adminId()));
         model.addAttribute("interviewCount", adminService.countInterviews(id));
         model.addAttribute("evaluationCount", adminService.countEvaluations(id));
-        model.addAttribute("latest", auditService.latestOf(id));
+        List<AuditItem> latest = auditService.latestOf(id);
+        model.addAttribute("latest", latest);
+        // Đăng nhập thất bại có thể do người khác thử.
+        model.addAttribute("lastActive", latest.stream().filter(AuditItem::success).findFirst()
+                .map(AuditItem::dateTimeText).orElse(null));
+        model.addAttribute("aiUses", adminService.countAiUses(id));
         model.addAttribute("auditUrl", new AuditFilter(user.email(), null, null, null, null).url());
         return "admin/user";
     }
@@ -111,6 +122,18 @@ public class AdminPageController {
     @PostMapping("/users/{id}/revoke-admin")
     public String revokeAdmin(@PathVariable Long id, ListState list, RedirectAttributes redirect) {
         return change(id, list, redirect, "Đã gỡ quyền quản trị", userId -> adminService.setAdmin(adminId(), userId, false));
+    }
+
+    @Audited(AuditAction.ADMIN_END_SESSIONS)
+    @PostMapping("/users/{id}/end-sessions")
+    public String endSessions(@PathVariable Long id, RedirectAttributes redirect) {
+        return change(id, null, redirect, "Đã đăng xuất khỏi mọi thiết bị:", adminService::endSessions);
+    }
+
+    @Audited(AuditAction.ADMIN_RESEND_VERIFICATION)
+    @PostMapping("/users/{id}/resend-verification")
+    public String resendVerification(@PathVariable Long id, RedirectAttributes redirect) {
+        return change(id, null, redirect, "Đã yêu cầu gửi lại email xác nhận tới", adminService::resendVerification);
     }
 
     @Audited(AuditAction.ADMIN_DELETE_USER)
@@ -160,7 +183,7 @@ public class AdminPageController {
                             Model model) {
         AuditFilter filter = new AuditFilter(user, action, day, hour, minute);
         model.addAttribute("filter", filter);
-        model.addAttribute("actions", AuditAction.values());
+        model.addAttribute("actions", Arrays.stream(AuditAction.values()).filter(item -> !item.isRetired()).toList());
         model.addAttribute("audit", auditService.view(filter, page));
         return "admin/audit";
     }

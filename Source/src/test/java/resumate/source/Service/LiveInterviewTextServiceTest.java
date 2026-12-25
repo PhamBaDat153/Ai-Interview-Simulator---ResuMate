@@ -45,7 +45,7 @@ class LiveInterviewTextServiceTest {
         RestClient.Builder builder = RestClient.builder();
         server = MockRestServiceServer.bindTo(builder).build();
         GeminiClient geminiClient = new GeminiClient(builder, new ObjectMapper(),
-                "test-key", "test-model", GeminiTestSupport.BASE_URL);
+                "test-key", "test-model", GeminiTestSupport.BASE_URL, GeminiTestSupport.CALLS);
         historyService = mock(HistoryService.class);
         service = new LiveInterviewTextService(new GeminiLlmProvider(geminiClient),
                 new InterviewPromptBuilder(), historyService);

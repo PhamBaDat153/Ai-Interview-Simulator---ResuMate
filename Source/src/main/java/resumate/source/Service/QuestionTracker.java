@@ -19,7 +19,9 @@ import java.util.regex.Pattern;
 final class QuestionTracker {
 
     // AI được phép diễn đạt lại câu hỏi, nên chỉ cần trùng một phần các từ đặc trưng.
-    private static final double MIN_OVERLAP = 0.4;
+    static final double MIN_OVERLAP = 0.4;
+    // Người hướng dẫn giảng giải nhiều nên dễ nhắc tới từ của câu khác: đòi hỏi trùng nhiều hơn.
+    static final double COACHING_MIN_OVERLAP = 0.7;
     private static final int MIN_SHARED_WORDS = 3;
 
     private static final Pattern NOT_A_WORD = Pattern.compile("[^\\p{L}\\p{N}+#]+");
@@ -39,6 +41,11 @@ final class QuestionTracker {
      * Trả về vị trí câu hỏi hiện tại (từ 0; -1 khi chưa hỏi câu nào). Tiến độ chỉ tiến, không lùi.
      */
     static int currentIndex(List<PlannedQuestion> questions, List<TranscriptTurn> turns, int knownIndex) {
+        return currentIndex(questions, turns, knownIndex, MIN_OVERLAP);
+    }
+
+    static int currentIndex(List<PlannedQuestion> questions, List<TranscriptTurn> turns, int knownIndex,
+                            double minOverlap) {
         List<Set<String>> keywords = distinctiveWords(questions);
         int current = knownIndex;
 
@@ -49,13 +56,14 @@ final class QuestionTracker {
 
             // Lượt nói đầu tiên của người phỏng vấn luôn mở đầu bằng câu hỏi 1.
             current = Math.max(current, 0);
-            current = bestMatchAfter(current, keywords, words(turn.getText()));
+            current = bestMatchAfter(current, keywords, words(turn.getText()), minOverlap);
         }
 
         return Math.min(current, questions.size() - 1);
     }
 
-    private static int bestMatchAfter(int current, List<Set<String>> keywords, Set<String> spoken) {
+    private static int bestMatchAfter(int current, List<Set<String>> keywords, Set<String> spoken,
+                                      double minOverlap) {
         int best = current;
         double bestOverlap = 0;
 
@@ -64,7 +72,7 @@ final class QuestionTracker {
             long shared = expected.stream().filter(spoken::contains).count();
             double overlap = expected.isEmpty() ? 0 : (double) shared / expected.size();
 
-            if (shared >= MIN_SHARED_WORDS && overlap >= MIN_OVERLAP && overlap > bestOverlap) {
+            if (shared >= MIN_SHARED_WORDS && overlap >= minOverlap && overlap > bestOverlap) {
                 best = index;
                 bestOverlap = overlap;
             }

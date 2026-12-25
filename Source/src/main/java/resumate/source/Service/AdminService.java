@@ -3,11 +3,12 @@ package resumate.source.Service;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
-import resumate.source.DTO.AdminOverview;
 import resumate.source.DTO.AdminUserItem;
 import resumate.source.DTO.UserFilter;
 import resumate.source.Model.RoleName;
 import resumate.source.Model.UserAccount;
+import resumate.source.Model.AuditAction;
+import resumate.source.Repository.AuditLogRepository;
 import resumate.source.Repository.CvEvaluationRecordRepository;
 import resumate.source.Repository.InterviewRecordRepository;
 import resumate.source.Repository.RoleRepository;
@@ -15,6 +16,7 @@ import resumate.source.Repository.UserAccountRepository;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.Locale;
 
 import static resumate.source.Service.AccountService.require;
@@ -34,24 +36,40 @@ public class AdminService {
     private final CvEvaluationRecordRepository evaluations;
     private final PersonalDataService personalData;
     private final AccountService accountService;
+    private final AuditLogRepository auditLogs;
 
     public AdminService(UserAccountRepository users,
                         RoleRepository roles,
                         InterviewRecordRepository interviews,
                         CvEvaluationRecordRepository evaluations,
                         PersonalDataService personalData,
-                        AccountService accountService) {
+                        AccountService accountService,
+                        AuditLogRepository auditLogs) {
         this.users = users;
         this.roles = roles;
         this.interviews = interviews;
         this.evaluations = evaluations;
         this.personalData = personalData;
         this.accountService = accountService;
+        this.auditLogs = auditLogs;
     }
 
-    public AdminOverview overview() {
-        return new AdminOverview(users.count(), users.countByCreatedAtAfter(Instant.now().minus(Duration.ofDays(7))),
-                users.countByLockedTrue(), interviews.count(), evaluations.count());
+    /**
+     * Số lượt đánh giá CV và tạo buổi tập trong 30 ngày qua.
+     */
+    public long countAiUses(Long userId) {
+        return auditLogs.countActions(userId, List.of(AuditAction.EVALUATE_CV, AuditAction.CREATE_INTERVIEW),
+                Instant.now().minus(Duration.ofDays(30)));
+    }
+
+    public void endSessions(Long userId) {
+        accountService.endSessions(account(userId).getId());
+    }
+
+    public void resendVerification(Long userId) {
+        UserAccount account = account(userId);
+        require(!account.isEmailVerified(), "Email này đã được xác nhận");
+        accountService.resendVerification(account.getEmail());
     }
 
     public Page<AdminUserItem> search(String text, UserFilter filter, int page) {
@@ -106,7 +124,7 @@ public class AdminService {
     }
 
     /**
-     * Xóa tài khoản cùng lịch sử, ảnh, CV, hồ sơ ứng tuyển và công ty (nếu có). Nhật ký thao tác được giữ lại.
+     * Xóa tài khoản cùng lịch sử, ảnh và CV. Nhật ký thao tác được giữ lại.
      */
     public void delete(Long adminId, Long userId) {
         require(!adminId.equals(userId), "Bạn không thể tự xóa tài khoản của mình");

@@ -53,10 +53,28 @@ public class InterviewSession {
     @ToString.Exclude
     private InterviewReport report;
 
+    // Chế độ luyện tập: thẻ hướng dẫn và số lần đã trả lời câu hiện tại, sổ tay cuối buổi.
+    @ToString.Exclude
+    private CoachingCard coachingCard;
+    // Kiểu Integer để vẫn đọc được các buổi lưu trong lịch sử trước khi có trường này.
+    private Integer coachingAttempts;
+
+    @ToString.Exclude
+    private CoachingNotebook coachingNotebook;
+
     // Số lần đã cấp ephemeral token cho buổi phỏng vấn (giới hạn khi kết nối lại).
     private int tokenMints;
+
+    // Dòng số liệu ẩn danh của buổi này; chỉ giữ trong bộ nhớ, xem InterviewStatService.
+    @ToString.Exclude
+    @JsonIgnore
+    private Long statId;
 
     private Instant createdAt;
     private Instant startedAt;
     private Instant endedAt;
+
+    public int getCoachingAttempts() {
+        return coachingAttempts == null ? 0 : coachingAttempts;
+    }
 }

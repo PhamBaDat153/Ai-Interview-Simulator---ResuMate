@@ -8,7 +8,10 @@ import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 import resumate.source.DTO.GeminiMessage;
+import resumate.source.Model.AiCall;
 import resumate.source.Model.AiServiceException;
+import resumate.source.Model.AiTask;
+import resumate.source.Service.AiCallRecorder;
 import resumate.source.Service.ml.MlClient;
 
 import java.io.IOException;
@@ -27,10 +30,12 @@ public class LocalLlmProvider implements LlmProvider {
 
     private final MlClient mlClient;
     private final ObjectMapper mapper;
+    private final AiCallRecorder calls;
 
-    public LocalLlmProvider(MlClient mlClient, ObjectMapper mapper) {
+    public LocalLlmProvider(MlClient mlClient, ObjectMapper mapper, AiCallRecorder calls) {
         this.mlClient = mlClient;
         this.mapper = mapper;
+        this.calls = calls;
     }
 
     @Override
@@ -49,8 +54,13 @@ public class LocalLlmProvider implements LlmProvider {
                         "text", message.getText() == null ? "" : message.getText()))
                 .toList();
 
+        String task = resolveTask(type);
+        return calls.measure(AiTask.of(type), AiCall.LOCAL_MODEL, usage -> generate(systemInstruction, messages, task, type));
+    }
+
+    private <T> T generate(String systemInstruction, List<Map<String, String>> messages, String task, Class<T> type) {
         // Schema của từng tác vụ nằm trong ml/schemas nên responseSchema (định dạng của Gemini) không cần gửi.
-        JsonNode content = mlClient.generate(systemInstruction, messages, resolveTask(type));
+        JsonNode content = mlClient.generate(systemInstruction, messages, task);
 
         try {
             // Giống GeminiClient: giá trị enum lạ thành null để service tự chuẩn hóa.
@@ -69,6 +79,12 @@ public class LocalLlmProvider implements LlmProvider {
         return "local";
     }
 
+    // ml/schemas chưa có khuôn cho người hướng dẫn và sổ tay.
+    @Override
+    public boolean supportsCoaching() {
+        return false;
+    }
+
     /**
      * Tên tác vụ của ml/serve ứng với kiểu kết quả.
      */
@@ -78,7 +94,6 @@ public class LocalLlmProvider implements LlmProvider {
             case "InterviewPlan" -> "interview_plan";
             case "TextTurnResult" -> "interview_turn";
             case "InterviewReport" -> "interview_report";
-            case "JdStructure" -> "jd_structure";
             default -> throw new IllegalArgumentException("Mô hình local chưa hỗ trợ " + type.getSimpleName());
         };
     }

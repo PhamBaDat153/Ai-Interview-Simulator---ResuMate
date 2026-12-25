@@ -185,6 +185,25 @@ public class LiveTokenService {
                                         "description", "Lý do kết thúc ngắn gọn")),
                         "required", List.of("reason")));
 
-        return List.of(markQuestion, endInterview);
+        if (!session.getConfig().isCoaching()) {
+            return List.of(markQuestion, endInterview);
+        }
+
+        Map<String, Object> string = Map.of("type", "STRING");
+        Map<String, Object> showGuidance = Map.of(
+                "name", "show_guidance",
+                "description", "Cập nhật thẻ hướng dẫn trên màn hình ứng viên khi hỏi câu mới, hướng dẫn hoặc gợi ý. "
+                        + "Trường để trống thì thẻ giữ nội dung cũ.",
+                "parameters", Map.of(
+                        "type", "OBJECT",
+                        "properties", Map.of(
+                                "questionId", Map.of("type", "STRING", "enum", questionIds),
+                                "goal", string,
+                                "outline", Map.of("type", "ARRAY", "items", string),
+                                "focus", string,
+                                "starter", string),
+                        "required", List.of("questionId")));
+
+        return List.of(markQuestion, endInterview, showGuidance);
     }
 }

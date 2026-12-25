@@ -11,21 +11,26 @@
     <div class="account-content">
     <div th:replace="~{fragments/admin :: heading('Tổng quan')}"></div>
 
-    <dl class="stats">
-        <div><dt>Người dùng</dt><dd th:text="${overview.users}">0</dd><small th:text="${overview.newUsers + ' mới trong 7 ngày'}"></small></div>
-        <div><dt>Đang bị khóa</dt><dd th:text="${overview.lockedUsers}">0</dd></div>
-        <div><dt>Buổi phỏng vấn</dt><dd th:text="${overview.interviews}">0</dd></div>
-        <div><dt>Lượt đánh giá CV</dt><dd th:text="${overview.evaluations}">0</dd></div>
-        <div><dt>Thao tác hôm nay</dt><dd th:text="${audit.total}">0</dd></div>
-    </dl>
+    <section class="panel" th:unless="${#lists.isEmpty(alerts)}">
+        <h2>Cần xử lý</h2>
+        <ul class="alerts">
+            <li th:each="a : ${alerts}"><span class="tag" th:classappend="${a.serious} ? 'is-bad' : 'is-warn'" th:text="${a.serious} ? 'Quan trọng' : 'Nên xem'">Quan trọng</span>
+                <span th:text="${a.text}">Nội dung</span><a th:href="@{${a.url}}" th:text="${a.action}">Xem</a></li>
+        </ul>
+    </section>
 
-    <p class="notice" th:if="${pendingCompanies + pendingJobs > 0}">Đang chờ duyệt:
-        <a th:href="@{/admin/companies}" th:text="${pendingCompanies + ' công ty'}">1 công ty</a>,
-        <a th:href="@{/admin/jobs}" th:text="${pendingJobs + ' tin tuyển dụng'}">2 tin tuyển dụng</a></p>
+    <nav th:replace="~{fragments/chart :: periods('/admin', ${days})}"></nav>
+    <dl th:replace="~{fragments/chart :: kpis(${stats.kpis})}"></dl>
 
     <section class="panel">
-        <h2 th:text="${audit.chartTitle}">Số thao tác theo giờ</h2>
-        <div th:replace="~{fragments/admin :: chart(${audit.buckets})}"></div>
+        <h2 th:text="${days == 91 ? 'Lượt dùng mỗi tuần' : 'Lượt dùng mỗi ngày'}">Lượt dùng mỗi ngày</h2>
+        <figure th:replace="~{fragments/chart :: columns(${stats.usage})}"></figure>
+    </section>
+
+    <section class="panel">
+        <div class="panel-head"><h2>Buổi tập dừng lại ở bước nào</h2><a th:href="@{/admin/interviews(days=${days})}">Xem chi tiết buổi tập</a></div>
+        <p class="muted" th:if="${#lists.isEmpty(stats.funnel)}">Chưa có buổi tập nào trong khoảng này.</p>
+        <ul th:replace="~{fragments/chart :: bars(${stats.funnel})}"></ul>
     </section>
 
     <section class="panel">

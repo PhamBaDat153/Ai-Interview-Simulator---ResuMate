@@ -37,17 +37,20 @@ public class HistoryService {
     private final CvEvaluationRecordRepository evaluationRecords;
     private final UserAccountRepository users;
     private final InterviewSessionRepository sessions;
+    private final InterviewStatService stats;
     private final JsonMapper mapper;
 
     public HistoryService(InterviewRecordRepository interviewRecords,
                           CvEvaluationRecordRepository evaluationRecords,
                           UserAccountRepository users,
                           InterviewSessionRepository sessions,
+                          InterviewStatService stats,
                           JsonMapper mapper) {
         this.interviewRecords = interviewRecords;
         this.evaluationRecords = evaluationRecords;
         this.users = users;
         this.sessions = sessions;
+        this.stats = stats;
         this.mapper = mapper;
     }
 
@@ -59,6 +62,8 @@ public class HistoryService {
      */
     public void saveInterview(InterviewSession session) {
         synchronized (session) {
+            stats.ended(session);
+
             if (session.getOwnerUserId() == null
                     || session.getStartedAt() == null
                     || !LiveInterviewRules.isEnded(session)
@@ -74,6 +79,7 @@ public class HistoryService {
                 record.setDetail(session.getConfig().getLevel().getLabel()
                         + ", " + session.getConfig().getInterviewType().getLabel());
                 record.setScore(session.getReport() == null ? null : session.getReport().getOverallScore());
+                record.setStyle(session.getConfig().getStyle());
                 record.setCreatedAt(session.getStartedAt());
                 record.setSnapshot(mapper.writeValueAsString(session));
                 interviewRecords.save(record);

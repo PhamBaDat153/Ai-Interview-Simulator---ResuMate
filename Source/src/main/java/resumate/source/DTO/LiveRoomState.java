@@ -22,5 +22,9 @@ public class LiveRoomState {
     private List<TranscriptTurn> turns;
     private InterviewProgress progress;
     private long remainingSeconds;
+
+    // null ở chế độ phỏng vấn thử.
+    @ToString.Exclude
+    private CoachingState coaching;
     private boolean ended;
 }

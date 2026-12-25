@@ -20,4 +20,8 @@ public class LiveMessageResponse {
     private InterviewProgress progress;
     private boolean ended;
     private long remainingSeconds;
+
+    // null ở chế độ phỏng vấn thử.
+    @ToString.Exclude
+    private CoachingState coaching;
 }

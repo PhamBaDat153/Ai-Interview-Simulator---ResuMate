@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Sổ tay luyện tập | ResuMate')}"></head>
+<body>
+
+<header th:replace="~{fragments/navbar :: navbar('interview')}"></header>
+
+<main class="shell" th:with="notebook=${view.notebook}, config=${interview.config}">
+    <div class="page-heading">
+        <h1 th:text="${'Sổ tay luyện tập: ' + interview.plan.position}">Sổ tay luyện tập: Backend Developer</h1>
+        <p th:text="${config.level.label + ', ' + config.interviewType.label + '. Luyện lúc ' + interviewDate + '.'}">Junior, Kết hợp.</p>
+    </div>
+
+    <!-- Soạn sổ tay lỗi -->
+    <div class="alert room-alert" th:if="${error}" role="alert">
+        <span th:text="${error}">Dịch vụ AI tạm thời không phản hồi.</span>
+        <a class="link-button" th:href="@{/interview/live/{id}/report(id=${interview.id})}">Thử lại</a>
+    </div>
+
+    <p class="alert" th:if="${practiceError}" th:text="${practiceError}" role="alert"></p>
+
+    <div class="result">
+        <div class="sticky">
+            <aside class="score" id="luyen-tiep" aria-label="Luyện tiếp">
+                <h2>Luyện tiếp</h2>
+                <ul class="plain-list next-steps" th:if="${notebook != null and !#lists.isEmpty(notebook.nextSteps)}">
+                    <li th:each="step, i : ${notebook.nextSteps}"><span th:text="${step}">Việc nên luyện</span>
+                        <th:block th:replace="~{fragments/practice :: savePoint(${i.index}, ${step})}"></th:block></li>
+                </ul>
+                <div class="score-actions">
+                    <a class="button button-primary" th:href="@{/interview/live/setup(from=${interview.id},style='SIMULATION')}">Phỏng vấn thử</a>
+                    <a class="button" th:href="@{/interview/live/setup(from=${interview.id})}">Luyện buổi mới</a>
+                    <button class="button" type="button" data-print-button th:if="${notebook != null}">Tải PDF</button>
+                </div>
+                <p class="score-note" th:if="${account == null}"><a th:href="@{/login}">Đăng nhập</a> để giữ sổ tay, điểm cần luyện và câu trả lời của bạn.</p>
+            </aside>
+        </div>
+
+        <div>
+            <section class="panel" th:if="${view.insufficientData}">
+                <h2>Chưa có câu trả lời nào</h2>
+                <p>Sổ tay được soạn từ các câu trả lời của bạn. Hãy luyện lại và trả lời thử ít nhất một câu, chưa chắc chắn cũng được.</p>
+            </section>
+
+            <th:block th:if="${notebook != null}">
+            <section class="panel note" th:each="note : ${notebook.notes}" th:id="${note.questionId}">
+                <h2 th:text="${note.question}">Câu hỏi</h2>
+
+                <div class="note-key" th:if="${!#strings.isEmpty(note.takeaway)}">
+                    <h3>Điều cần nhớ</h3>
+                    <p th:text="${note.takeaway}">Điều cần nhớ</p>
+                </div>
+
+                <p th:if="${#strings.isEmpty(note.firstAnswer)}">Bạn chưa luyện câu này. Hãy thử trả lời theo dàn ý bên dưới.</p>
+                <th:block th:unless="${#strings.isEmpty(note.firstAnswer)}">
+                    <h3>Lúc đầu bạn trả lời</h3>
+                    <p th:text="${note.firstAnswer}">Tóm tắt lần trả lời đầu.</p>
+                </th:block>
+                <th:block th:unless="${#strings.isEmpty(note.improvedAnswer)}">
+                    <h3>Bản hoàn chỉnh từ lời của bạn</h3>
+                    <p class="sample-answer" th:text="${note.improvedAnswer}">Câu trả lời đã cải thiện.</p>
+                    <th:block th:if="${account != null}">
+                        <form class="save-form" method="post" th:unless="${#sets.contains(savedQuestionIds, note.questionId)}"
+                              th:action="@{/interview/live/{id}/saved-answers(id=${interview.id})}">
+                            <input type="hidden" name="questionId" th:value="${note.questionId}">
+                            <button class="button" type="submit">Lưu câu trả lời</button>
+                        </form>
+                        <p class="save-form is-saved" th:if="${#sets.contains(savedQuestionIds, note.questionId)}">Đã lưu. <a th:href="@{/profile/practice}">Mở để điền chỗ trống</a></p>
+                    </th:block>
+                </th:block>
+                <th:block th:unless="${#lists.isEmpty(note.outline)}">
+                    <h3>Dàn ý</h3>
+                    <ol><li th:each="step : ${note.outline}" th:text="${step}">Bước</li></ol>
+                </th:block>
+            </section>
+            <p class="note-hint">Chỗ trong ngoặc vuông là phần bạn cần tự điền.</p>
+            </th:block>
+
+            <section class="panel report-section">
+                <h2>Hội thoại</h2>
+                <p th:if="${#lists.isEmpty(state.turns)}">Chưa có nội dung hội thoại.</p>
+                <details class="transcript" th:unless="${#lists.isEmpty(state.turns)}">
+                    <summary class="chevron"><strong>Toàn bộ hội thoại</strong></summary>
+                    <div class="transcript-turn" th:each="turn : ${state.turns}"
+                         th:classappend="${turn.role.name() == 'CANDIDATE'} ? 'from-candidate' : 'from-interviewer'">
+                        <strong th:text="${turn.role.name() == 'CANDIDATE' ? 'Bạn' : 'Người hướng dẫn'}">Người hướng dẫn</strong>
+                        <p th:text="${turn.text}">Nội dung</p>
+                    </div>
+                </details>
+            </section>
+
+            <th:block th:if="${view.notebook != null}"><form th:replace="~{fragments/feedback :: form('COACHING_NOTEBOOK', 'Sổ tay này có hữu ích không?')}"></form></th:block>
+        </div>
+    </div>
+</main>
+
+<script type="module" th:src="@{/js/feedback.js}"></script>
+<script type="module" th:src="@{/js/live-report.js}"></script>
+</body>
+</html>

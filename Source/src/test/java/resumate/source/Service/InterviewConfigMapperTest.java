@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import resumate.source.DTO.CreateInterviewSessionRequest;
 import resumate.source.Model.InterviewConfig;
 import resumate.source.Model.InterviewMode;
+import resumate.source.Model.InterviewStyle;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -73,6 +74,20 @@ class InterviewConfigMapperTest {
         assertThatThrownBy(() -> mapper.toConfig(form))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("Giọng đọc không hợp lệ");
+    }
+
+    @Test
+    void coachingHasFewerQuestionsAndMoreTime() {
+        CreateInterviewSessionRequest form = CreateInterviewSessionRequest.withDefaults();
+        assertThat(mapper.toConfig(form).isCoaching()).isFalse();
+
+        form.setStyle(InterviewStyle.COACHING);
+        form.setQuestionCount(3);
+        assertThat(mapper.toConfig(form).isCoaching()).isTrue();
+        assertThat(mapper.toConfig(form).getDurationMinutes()).isEqualTo(15);
+
+        form.setQuestionCount(6);
+        assertThatThrownBy(() -> mapper.toConfig(form)).hasMessage("Số câu hỏi phải từ 3 đến 5");
     }
 
     @Test

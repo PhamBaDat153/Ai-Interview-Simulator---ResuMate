@@ -43,8 +43,6 @@ services:
       APP_BASE_URL: https://${SITE_ADDRESS:-localhost}
       # HTTPS dừng ở proxy nên trang web cần đọc địa chỉ gốc từ header.
       FORWARD_HEADERS: framework
-      SEED_DIRECTORY: /seed
-    volumes: ["./ml/data/jobs/synthetic:/seed:ro"]
     depends_on:
       db: {condition: service_healthy}
       ml: {condition: service_started}

@@ -3,6 +3,7 @@
 
 import { micErrorMessage, openMicrophone, supportProblem } from './audio/microphone.js';
 import { PcmPlayer, encodeBase64 } from './audio/pcm-player.js';
+import { mergeCard, renderGuide } from './guide-card.js';
 import { renderTrack } from './progress-track.js';
 
 // Phiên bản SDK được cố định để tránh thay đổi ngoài ý muốn.
@@ -27,6 +28,10 @@ const questionIds = (room.dataset.questionIds || '').split(',').filter(Boolean);
 const kickoffText = room.dataset.kickoffText || '';
 const oneMinuteText = room.dataset.oneMinuteText || '';
 const resumeText = room.dataset.resumeText || '';
+// Chế độ luyện tập: thẻ hướng dẫn, nút gợi ý và câu sau, đồng hồ chỉ hiện khi sắp hết giờ.
+const coaching = room.dataset.coaching === 'true';
+const SHOW_TIMER_SECONDS = 300;
+const cardStorageKey = `resumate-guide-${room.dataset.interviewId}`;
 const handleStorageKey = `resumate-live-handle-${room.dataset.interviewId}`;
 
 const ui = {
@@ -49,6 +54,8 @@ const ui = {
     timer: room.querySelector('[data-timer]'),
     timerBox: room.querySelector('[data-timer-box]'),
     endButton: room.querySelector('[data-end-button]'),
+    hintButton: room.querySelector('[data-hint-button]'),
+    nextButton: room.querySelector('[data-next-button]'),
     errorBox: room.querySelector('[data-error]'),
     errorText: room.querySelector('[data-error-text]'),
     retryButton: room.querySelector('[data-retry-button]'),
@@ -73,6 +80,7 @@ const state = {
     turns: [],
     startNewInterviewerTurn: true,
     currentQuestionId: null,
+    guide: null,            // { questionId, card } của thẻ đang hiện.
     deadline: 0,
     timerId: null,
     flushId: null,
@@ -207,7 +215,7 @@ function renderTurn(turn) {
         turn.element.className = `caption ${turn.role === 'CANDIDATE' ? 'from-candidate' : 'from-interviewer'}`;
 
         const label = document.createElement('strong');
-        label.textContent = turn.role === 'CANDIDATE' ? 'Bạn' : 'Người phỏng vấn';
+        label.textContent = turn.role === 'CANDIDATE' ? 'Bạn' : room.dataset.partner;
 
         turn.element.append(label, document.createElement('span'));
         ui.captionLog.append(turn.element);
@@ -401,7 +409,7 @@ async function connectWithFallback() {
         }
     }
 
-    throw lastError || new ApiError('Không thể kết nối tới người phỏng vấn AI.', 0);
+    throw lastError || new ApiError('Không thể kết nối tới AI.', 0);
 }
 
 /**
@@ -456,7 +464,7 @@ async function connect({ initial }) {
         }
 
         // Không kết nối lại được: lưu transcript và chuyển tới trang kết quả.
-        showError(`${error.message || DEFAULT_ERROR} Buổi phỏng vấn sẽ được kết thúc và lưu lại.`);
+        showError(`${error.message || DEFAULT_ERROR} Buổi tập sẽ được kết thúc và lưu lại.`);
         await endInterview('connection');
     }
 }
@@ -539,6 +547,39 @@ function handleMessage(message) {
     }
 }
 
+// Thẻ được giữ trong sessionStorage để không mất khi tải lại trang.
+function showGuidance(args) {
+    const sameQuestion = state.guide?.questionId === args.questionId;
+    state.guide = { questionId: args.questionId, card: mergeCard(sameQuestion ? state.guide.card : null, args) };
+    sessionStorage.setItem(cardStorageKey, JSON.stringify(state.guide));
+    renderGuide(state.guide.card);
+}
+
+function restoreGuidance() {
+    try {
+        const saved = JSON.parse(sessionStorage.getItem(cardStorageKey));
+
+        if (saved?.questionId === state.currentQuestionId) {
+            state.guide = saved;
+            renderGuide(saved.card);
+        }
+    } catch {
+        // Dữ liệu hỏng: thẻ sẽ có lại ở lượt hướng dẫn sau.
+    }
+}
+
+// Nút "Gợi ý" và "Câu sau": dừng phần đang nói rồi báo cho AI.
+function askCoach(text) {
+    if (state.ended) return;
+
+    if (sendText(text)) {
+        state.player?.flush();
+        hideError();
+    } else {
+        showError('Đang kết nối lại. Hãy bấm lại sau vài giây.');
+    }
+}
+
 function handleToolCall(toolCall) {
     const responses = [];
     let shouldEnd = false;
@@ -551,6 +592,14 @@ function handleToolCall(toolCall) {
             if (questionIds.includes(args.questionId)) {
                 // COMPLETED nghĩa là sắp sang câu tiếp theo.
                 advanceTo(questionIds.indexOf(args.questionId) + (args.status === 'COMPLETED' ? 1 : 0));
+                state.dirty = true;
+            } else {
+                response = { ok: false, error: 'unknown questionId' };
+            }
+        } else if (call.name === 'show_guidance') {
+            if (questionIds.includes(args.questionId)) {
+                advanceTo(questionIds.indexOf(args.questionId));
+                showGuidance(args);
                 state.dirty = true;
             } else {
                 response = { ok: false, error: 'unknown questionId' };
@@ -589,6 +638,7 @@ function tick() {
     const remaining = Math.max(0, Math.ceil((state.deadline - Date.now()) / 1000));
     ui.timer.textContent = `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, '0')}`;
     ui.timerBox.classList.toggle('warning', remaining <= ONE_MINUTE_SECONDS);
+    ui.timerBox.hidden = coaching && remaining > SHOW_TIMER_SECONDS;
 
     if (!state.warnedOneMinute && remaining <= ONE_MINUTE_SECONDS) {
         // Đang mất kết nối thì chưa gửi được; lần tick sau sẽ thử lại.
@@ -626,7 +676,7 @@ async function startInterview() {
     } catch (error) {
         stopAudio();
         ui.startButton.disabled = false;
-        ui.startButton.textContent = 'Vào phỏng vấn';
+        ui.startButton.textContent = 'Bắt đầu';
         showError(error.message);
         return;
     }
@@ -640,6 +690,7 @@ async function startInterview() {
 
     state.currentQuestionId = roomState.progress?.currentQuestionId || null;
     updateProgress();
+    restoreGuidance();
 
     ui.startPanel.hidden = true;
     ui.livePanel.hidden = false;
@@ -665,6 +716,7 @@ async function endInterview(reason) {
     clearInterval(state.flushId);
     ui.endButton.disabled = true;
     ui.muteButton.disabled = true;
+    if (coaching) ui.hintButton.disabled = ui.nextButton.disabled = true;
 
     // Kết thúc do người phỏng vấn chủ động: đợi phát xong lời chào.
     if (reason === 'tool') {
@@ -695,6 +747,7 @@ async function endInterview(reason) {
     }
 
     sessionStorage.removeItem(handleStorageKey);
+    sessionStorage.removeItem(cardStorageKey);
     window.location.href = reportUrl;
 }
 
@@ -725,6 +778,9 @@ ui.muteButton.addEventListener('click', () => {
         }
     }
 });
+
+ui.hintButton?.addEventListener('click', () => askCoach(room.dataset.hintText));
+ui.nextButton?.addEventListener('click', () => askCoach(room.dataset.nextText));
 
 ui.captionsButton.addEventListener('click', () => {
     const visible = ui.captionsPanel.hidden;

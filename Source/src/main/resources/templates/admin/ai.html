@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('AI và chi phí | ResuMate')}"></head>
+<body>
+
+<header th:replace="~{fragments/navbar :: navbar('account')}"></header>
+
+<main class="shell account admin">
+    <aside th:replace="~{fragments/admin :: sidebar('ai')}"></aside>
+
+    <div class="account-content">
+    <div th:replace="~{fragments/admin :: heading('AI và chi phí')}"></div>
+
+    <nav th:replace="~{fragments/chart :: periods('/admin/ai', ${days})}"></nav>
+    <dl th:replace="~{fragments/chart :: kpis(${stats.kpis})}"></dl>
+
+    <section class="panel">
+        <h2>Tỉ lệ lần gọi AI bị lỗi</h2>
+        <figure th:replace="~{fragments/chart :: lines(${stats.errors})}"></figure>
+        <th:block th:unless="${#lists.isEmpty(stats.failures)}">
+            <h3 class="panel-sub">Lý do lỗi</h3>
+            <ul th:replace="~{fragments/chart :: bars(${stats.failures})}"></ul>
+        </th:block>
+    </section>
+
+    <section class="panel">
+        <h2>Thời gian chờ AI trả lời</h2>
+        <p class="muted">Thường gặp: một nửa số lần nhanh hơn. Chậm: cứ 20 lần thì có 1 lần lâu hơn.</p>
+        <figure th:replace="~{fragments/chart :: lines(${stats.waiting})}"></figure>
+    </section>
+
+    <section class="panel">
+        <h2 th:text="${stats.priced ? 'Chi phí ước tính theo việc' : 'Token theo việc'}">Token theo việc</h2>
+        <p class="muted" th:if="${#lists.isEmpty(stats.tasks)}">Chưa có số liệu trong khoảng này.</p>
+        <ul th:replace="~{fragments/chart :: bars(${stats.tasks})}"></ul>
+    </section>
+
+    <section class="panel" id="ngan-sach">
+        <h2>Ngân sách và cảnh báo</h2>
+        <p class="panel-text"><span th:text="${stats.priced ? budget.label + ': ' + budget.value + ' (' + budget.note + ').' : 'Nhập đơn giá để xem chi phí thay cho số token.'}">Chi phí</span>
+            Chi phí là ước tính theo đơn giá bạn nhập và có thể lệch với hóa đơn. Vượt ngân sách chỉ hiện cảnh báo, không tự tắt AI.</p>
+        <form class="fields" method="post" th:action="@{/admin/ai/budget}">
+            <div class="fields-2">
+                <div><label class="label" for="monthlyBudget">Ngân sách mỗi tháng (USD)</label>
+                    <input id="monthlyBudget" name="monthlyBudget" type="number" min="0" step="any" required th:value="${form.monthlyBudget}"><small class="form-hint">0 là không đặt.</small></div>
+                <div><label class="label" for="errorAlertPercent">Cảnh báo khi lỗi AI từ (%)</label>
+                    <input id="errorAlertPercent" name="errorAlertPercent" type="number" min="1" max="100" required th:value="${form.errorAlertPercent}"><small class="form-hint">Tính trong một giờ, khi có từ 20 lần gọi.</small></div>
+                <div><label class="label" for="inputPrice">Một triệu token gửi đi (USD)</label>
+                    <input id="inputPrice" name="inputPrice" type="number" min="0" step="any" required th:value="${form.inputPrice}"></div>
+                <div><label class="label" for="outputPrice">Một triệu token nhận về (USD)</label>
+                    <input id="outputPrice" name="outputPrice" type="number" min="0" step="any" required th:value="${form.outputPrice}"></div>
+                <div><label class="label" for="voiceMinutePrice">Một phút giọng nói (USD)</label>
+                    <input id="voiceMinutePrice" name="voiceMinutePrice" type="number" min="0" step="any" required th:value="${form.voiceMinutePrice}"><small class="form-hint">Tính theo thời lượng buổi tập, vì âm thanh đi thẳng tới Google.</small></div>
+            </div>
+            <div><button class="button button-primary" type="submit">Lưu ngân sách</button></div>
+        </form>
+    </section>
+    </div>
+</main>
+</body>
+</html>

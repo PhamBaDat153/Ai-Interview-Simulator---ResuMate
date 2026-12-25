@@ -30,13 +30,16 @@ public class LiveInterviewSessionService {
     private final InterviewSessionRepository repository;
     private final HistoryService historyService;
     private final LiveInterviewTextService textService;
+    private final InterviewStatService stats;
 
     public LiveInterviewSessionService(InterviewSessionRepository repository,
                                        HistoryService historyService,
-                                       LiveInterviewTextService textService) {
+                                       LiveInterviewTextService textService,
+                                       InterviewStatService stats) {
         this.repository = repository;
         this.historyService = historyService;
         this.textService = textService;
+        this.stats = stats;
     }
 
     /**
@@ -67,6 +70,7 @@ public class LiveInterviewSessionService {
             if (!LiveInterviewRules.isEnded(session) && session.getStartedAt() == null) {
                 session.setStartedAt(Instant.now());
                 session.setStatus(InterviewStatus.IN_PROGRESS);
+                stats.entered(session);
             }
 
             return state(session);
@@ -97,6 +101,7 @@ public class LiveInterviewSessionService {
                     .remainingSeconds(LiveInterviewRules.remainingSeconds(session, now))
                     .ended(LiveInterviewRules.isEnded(session)
                             || LiveInterviewRules.remainingSeconds(session, now) <= 0)
+                    .coaching(LiveInterviewRules.coaching(session))
                     .build();
         }
     }
@@ -181,7 +186,10 @@ public class LiveInterviewSessionService {
         List<String> ids = session.getPlan().getQuestions().stream().map(PlannedQuestion::getId).toList();
         int known = Math.max(ids.indexOf(session.getCurrentQuestionId()), ids.indexOf(reportedQuestionId));
         int current = QuestionTracker.currentIndex(
-                session.getPlan().getQuestions(), session.getTranscript(), known);
+                session.getPlan().getQuestions(), session.getTranscript(), known,
+                session.getConfig().isCoaching()
+                        ? QuestionTracker.COACHING_MIN_OVERLAP
+                        : QuestionTracker.MIN_OVERLAP);
 
         if (current >= 0) {
             session.setCurrentQuestionId(ids.get(current));

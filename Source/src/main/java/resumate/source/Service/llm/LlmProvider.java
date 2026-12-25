@@ -21,4 +21,11 @@ public interface LlmProvider {
                        Class<T> type);
 
     String name();
+
+    /**
+     * Có trả lời được theo khuôn của chế độ luyện tập hay không.
+     */
+    default boolean supportsCoaching() {
+        return true;
+    }
 }

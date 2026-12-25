@@ -39,7 +39,7 @@ class LiveTokenServiceTest {
         RestClient.Builder builder = RestClient.builder();
         server = MockRestServiceServer.bindTo(builder).build();
         GeminiClient geminiClient = new GeminiClient(builder, new ObjectMapper(),
-                "test-key", "test-model", GeminiTestSupport.BASE_URL);
+                "test-key", "test-model", GeminiTestSupport.BASE_URL, GeminiTestSupport.CALLS);
         service = new LiveTokenService(geminiClient, new InterviewPromptBuilder(),
                 "gemini-live-test", "v1beta");
 

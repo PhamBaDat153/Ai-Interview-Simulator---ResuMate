@@ -7,10 +7,11 @@
     <p>Quản trị</p>
     <nav class="account-tabs" aria-label="Quản trị">
         <a th:href="@{/admin}" th:attr="aria-current=${active == 'overview'} ? 'page' : null"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M12 20V4M20 20v-7"/></svg>Tổng quan</a>
+        <a th:href="@{/admin/ai}" th:attr="aria-current=${active == 'ai'} ? 'page' : null"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.500 14 10l6.500 2-6.500 2-2 6.500L10 14l-6.500-2L10 10Z"/></svg>AI và chi phí</a>
+        <a th:href="@{/admin/interviews}" th:attr="aria-current=${active == 'interviews'} ? 'page' : null"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 3.500V16H4Z"/></svg>Buổi tập</a>
+        <a th:href="@{/admin/feedback}" th:attr="aria-current=${active == 'feedback'} ? 'page' : null"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 11v9H4v-9ZM8 11l4-7c1.500 0 2.500 1 2.200 2.500L13.500 10H19c1 0 1.700 1 1.400 2l-1.900 6.500c-.2.900-1 1.500-1.900 1.500H8"/></svg>Phản hồi</a>
         <a th:href="@{/admin/users}" th:attr="aria-current=${active == 'users'} ? 'page' : null"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20.500c1-4 4-6 8-6s7 2 8 6"/></svg>Người dùng</a>
-        <a th:href="@{/admin/companies}" th:attr="aria-current=${active == 'companies'} ? 'page' : null"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V5h9v15M14 10h5v10M3 20h18M8 9h3M8 13h3"/></svg>Công ty</a>
-        <a th:href="@{/admin/jobs}" th:attr="aria-current=${active == 'jobs'} ? 'page' : null"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16v11H4ZM9 8V5h6v3M4 13h16"/></svg>Tin tuyển dụng</a>
-        <a th:href="@{/admin/index}" th:attr="aria-current=${active == 'index'} ? 'page' : null"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.500"/><path d="m16 16 4.500 4.500"/></svg>Chỉ mục</a>
+        <a th:href="@{/admin/system}" th:attr="aria-current=${active == 'system'} ? 'page' : null"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4.500" width="16" height="6" rx="1.500"/><rect x="4" y="13.500" width="16" height="6" rx="1.500"/><path d="M7.500 7.500h.01M7.500 16.500h.01"/></svg>Hệ thống</a>
         <a th:href="@{/admin/audit}" th:attr="aria-current=${active == 'audit'} ? 'page' : null"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3.500 2"/></svg>Nhật ký</a>
     </nav>
 </aside>
@@ -21,18 +22,6 @@
     <p class="alert" th:if="${error}" th:text="${error}" role="alert"></p>
     <p class="notice" th:if="${notice}" th:text="${notice}" role="status"></p>
 </div>
-
-<!-- Các trạng thái để lọc danh sách. -->
-<nav th:fragment="statusTabs(statuses, status, url)" class="status-tabs" aria-label="Lọc theo trạng thái">
-    <a th:each="s : ${statuses}" th:href="@{${url}(status=${s})}" th:text="${s.label}"
-       th:attr="aria-current=${s == status} ? 'page' : null">Chờ duyệt</a>
-</nav>
-
-<!-- Từ chối luôn cần lý do để người bị từ chối biết phải sửa gì. -->
-<form th:fragment="reject(url, label)" class="reject" method="post" th:action="@{${url}}">
-    <input type="text" name="reason" maxlength="500" required aria-label="Lý do" placeholder="Lý do, gửi cho nhà tuyển dụng">
-    <button class="button button-danger" type="submit" th:text="${label}">Từ chối</button>
-</form>
 
 <!-- Đổi quyền và trạng thái: chọn xong thì hỏi lại rồi gửi (xem js/admin-users.js).
      inList: sau khi đổi thì quay lại danh sách với đúng bộ lọc đang xem. -->

@@ -28,20 +28,27 @@ public class AccountMailService {
 
     private final JavaMailSender mailSender;
     private final ITemplateEngine templateEngine;
+    private final ServiceStatus status;
     private final boolean enabled;
     private final String from;
     private final String baseUrl;
 
     public AccountMailService(JavaMailSender mailSender,
                               ITemplateEngine templateEngine,
+                              ServiceStatus status,
                               @Value("${spring.mail.host:}") String host,
                               @Value("${resumate.mail.from:}") String from,
                               @Value("${resumate.base-url}") String baseUrl) {
         this.mailSender = mailSender;
         this.templateEngine = templateEngine;
+        this.status = status;
         this.enabled = !host.isBlank();
         this.from = from;
         this.baseUrl = baseUrl.replaceAll("/+$", "");
+    }
+
+    public boolean isEnabled() {
+        return enabled;
     }
 
     @Async
@@ -83,7 +90,9 @@ public class AccountMailService {
             helper.setSubject(content.title() + " | ResuMate");
             helper.setText(templateEngine.process("mail/link", context), true);
             mailSender.send(message);
+            status.report(ServiceStatus.Service.MAIL, true);
         } catch (MailException | MessagingException | IOException exception) {
+            status.report(ServiceStatus.Service.MAIL, false);
             log.error("Không gửi được email {}", type, exception);
         }
     }

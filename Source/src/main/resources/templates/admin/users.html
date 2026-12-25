@@ -41,6 +41,11 @@
             <a class="button" th:if="${users.number + 1 < users.totalPages}" th:href="@{/admin/users(text=${text},filter=${filter},page=${users.number + 1})}">Sau</a>
         </nav>
     </section>
+
+    <section class="panel">
+        <h2>Tài khoản mới mỗi tuần, 12 tuần gần nhất</h2>
+        <figure th:replace="~{fragments/chart :: columns(${signUps})}"></figure>
+    </section>
     </div>
 </main>
 <script type="module" th:src="@{/js/admin-users.js}"></script>

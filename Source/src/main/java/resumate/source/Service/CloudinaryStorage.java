@@ -35,12 +35,15 @@ public class CloudinaryStorage {
     // null khi chưa cấu hình CLOUDINARY_URL.
     private final Cloudinary cloudinary;
     private final Uploader uploader;
+    private final ServiceStatus status;
     private final HttpClient httpClient = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(10))
             .followRedirects(HttpClient.Redirect.NORMAL)
             .build();
 
-    public CloudinaryStorage(@Value("${resumate.cloudinary.url:}") String url) {
+    public CloudinaryStorage(@Value("${resumate.cloudinary.url:}") String url, ServiceStatus status) {
+        this.status = status;
+
         if (url.isBlank()) {
             this.cloudinary = null;
             this.uploader = null;
@@ -93,11 +96,13 @@ public class CloudinaryStorage {
                 throw new IOException("Cloudinary trả về mã " + response.statusCode());
             }
 
+            status.report(ServiceStatus.Service.STORAGE, true);
             return response.body();
         } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
             throw new IllegalStateException("Không tải được CV đã lưu. Vui lòng thử lại.", exception);
         } catch (Exception exception) {
+            status.report(ServiceStatus.Service.STORAGE, false);
             log.error("Không tải được CV từ Cloudinary", exception);
             throw new IllegalStateException("Không tải được CV đã lưu. Vui lòng thử lại.", exception);
         }
@@ -115,8 +120,11 @@ public class CloudinaryStorage {
         requireEnabled();
 
         try {
-            return uploader.upload(content, new HashMap<>(options));
+            Map<?, ?> result = uploader.upload(content, new HashMap<>(options));
+            status.report(ServiceStatus.Service.STORAGE, true);
+            return result;
         } catch (IOException | RuntimeException exception) {
+            status.report(ServiceStatus.Service.STORAGE, false);
             log.error("Không tải được file lên Cloudinary", exception);
             throw new IllegalStateException("Không lưu được file. Vui lòng thử lại.", exception);
         }

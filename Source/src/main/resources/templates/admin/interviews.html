@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Buổi tập | ResuMate')}"></head>
+<body>
+
+<header th:replace="~{fragments/navbar :: navbar('account')}"></header>
+
+<main class="shell account admin">
+    <aside th:replace="~{fragments/admin :: sidebar('interviews')}"></aside>
+
+    <div class="account-content">
+    <div th:replace="~{fragments/admin :: heading('Buổi tập')}"></div>
+
+    <section class="panel">
+        <form class="filters" method="get" th:action="@{/admin/interviews}">
+            <div><label class="label" for="days">Khoảng thời gian</label>
+                <select id="days" name="days"><option th:each="d : ${choices}" th:value="${d}" th:text="${T(resumate.source.DTO.Period).label(d)}" th:selected="${d == days}">14 ngày</option></select></div>
+            <div><label class="label" for="style">Kiểu</label>
+                <select id="style" name="style"><option value="">Tất cả</option><option th:each="o : ${styles}" th:value="${o}" th:text="${o.label}" th:selected="${o == filter.style}">Phỏng vấn thử</option></select></div>
+            <div><label class="label" for="mode">Trả lời bằng</label>
+                <select id="mode" name="mode"><option value="">Tất cả</option><option th:each="o : ${modes}" th:value="${o}" th:text="${o.label}" th:selected="${o == filter.mode}">Giọng nói</option></select></div>
+            <div><label class="label" for="level">Cấp độ</label>
+                <select id="level" name="level"><option value="">Tất cả</option><option th:each="o : ${levels}" th:value="${o}" th:text="${o.label}" th:selected="${o == filter.level}">Junior</option></select></div>
+            <button class="button button-primary" type="submit">Lọc</button>
+        </form>
+    </section>
+
+    <dl th:replace="~{fragments/chart :: kpis(${stats.kpis})}"></dl>
+
+    <section class="panel" th:if="${stats.empty}"><p class="muted">Chưa có buổi tập nào khớp bộ lọc này. Số liệu được ghi từ khi trang web có trang này.</p></section>
+    <th:block th:unless="${stats.empty}">
+    <section class="panel">
+        <h2>Buổi tập dừng lại ở bước nào</h2>
+        <ul th:replace="~{fragments/chart :: bars(${stats.funnel})}"></ul>
+    </section>
+
+    <section class="panel">
+        <h2>Bỏ dở ở câu thứ mấy</h2>
+        <p class="muted">Các buổi đã kết thúc trước khi tới câu cuối.</p>
+        <figure th:replace="~{fragments/chart :: columns(${stats.stops})}"></figure>
+    </section>
+
+    <section class="panel">
+        <h2>Giờ tạo buổi tập</h2>
+        <p class="muted">Ô càng đậm càng đông. Giờ Việt Nam.</p>
+        <table class="heat">
+            <thead><tr><th><span class="visually-hidden">Ngày</span></th><th th:each="h : ${#numbers.sequence(0, 23)}" scope="col" th:classappend="${h % 6 == 0} ? 'is-shown'"><span th:text="${h}">0</span></th></tr></thead>
+            <tbody><tr th:each="row : ${stats.hours}"><th scope="row" th:text="${row.day}">Thứ hai</th>
+                <td th:each="cell : ${row.cells}" th:class="${'heat-' + cell.level}" th:data-tip="${cell.tip}"><span class="visually-hidden" th:text="${cell.count}">0</span></td></tr></tbody>
+        </table>
+    </section>
+    </th:block>
+    </div>
+</main>
+</body>
+</html>

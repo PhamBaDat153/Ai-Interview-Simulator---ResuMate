@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- Nút lưu một gợi ý của AI vào điểm cần luyện. Khách chưa có hồ sơ nên không thấy nút. -->
+<th:block th:fragment="savePoint(index, text)">
+    <form class="save-form" method="post" th:if="${account != null and !suggestionSaved[index]}"
+          th:action="@{/interview/live/{id}/practice-points(id=${interview.id})}">
+        <input type="hidden" name="index" th:value="${index}">
+        <button class="link-button" type="submit" th:aria-label="${'Thêm vào điểm cần luyện: ' + text}">Thêm vào điểm cần luyện</button>
+    </form>
+    <a class="save-form is-saved" th:if="${account != null and suggestionSaved[index]}" th:href="@{/profile/practice}">Đang luyện</a>
+</th:block>
+
+</body>
+</html>

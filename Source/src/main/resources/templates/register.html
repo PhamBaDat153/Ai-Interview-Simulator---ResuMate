@@ -1,14 +1,15 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/head :: head('Đăng ký | ResuMate')}"></head>
+<head th:replace="~{fragments/public-head :: page('Tạo tài khoản luyện phỏng vấn miễn phí | ResuMate',
+    'Tạo tài khoản ResuMate miễn phí để lưu CV, lịch sử phỏng vấn thử, điểm cần luyện và câu trả lời hay cho lần phỏng vấn sau.', '/register')}"></head>
 <body>
 
 <header th:replace="~{fragments/navbar :: navbar('account')}"></header>
 
 <main class="shell shell-narrow">
     <div class="page-heading">
-        <h1>Tạo tài khoản</h1>
-        <p>Lịch sử đánh giá CV và phỏng vấn thử sẽ được lưu vào tài khoản của bạn.</p>
+        <h1>Tạo tài khoản ResuMate</h1>
+        <p>Lưu CV, lịch sử phỏng vấn thử và các điểm cần luyện để lần sau tập tiếp. Miễn phí.</p>
     </div>
 
     <p class="alert" th:if="${error}" th:text="${error}" role="alert"></p>

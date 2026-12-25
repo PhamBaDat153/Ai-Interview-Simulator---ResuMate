@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- Biểu đồ của trang quản trị, vẽ bằng HTML và SVG. Hình được ẩn với trình đọc màn hình; bảng số bên dưới thay cho hình. -->
+
+<dl th:fragment="kpis(items)" class="stats">
+    <div th:each="k : ${items}">
+        <dt th:text="${k.label}">Buổi tập đã tạo</dt><dd th:text="${k.value}">0</dd>
+        <small><span class="stat-meter" th:if="${k.meter != null}" aria-hidden="true"><i th:style="${'width:' + k.meter + '%'}"></i></span><span th:text="${k.note}">bằng kỳ trước</span></small>
+    </div>
+</dl>
+
+<nav th:fragment="periods(path, days)" class="periods" aria-label="Khoảng thời gian">
+    <a th:each="d : ${T(resumate.source.DTO.Period).CHOICES}" th:href="@{${path}(days=${d})}" th:text="${T(resumate.source.DTO.Period).label(d)}"
+       th:attr="aria-current=${d == days} ? 'true' : null">14 ngày</a>
+</nav>
+
+<figure th:fragment="columns(chart)" class="figure">
+    <p class="muted" th:if="${chart.empty}">Chưa có số liệu trong khoảng này.</p>
+    <th:block th:unless="${chart.empty}">
+    <ul class="legend" th:if="${chart.series.size() > 1}">
+        <li th:each="s, i : ${chart.series}"><i th:class="${'s' + i.count}"></i><span th:text="${s.name}">Phỏng vấn thử</span> <strong th:text="${s.total}">0</strong></li>
+    </ul>
+    <div class="plot" th:classappend="${chart.columns.size() > 14} ? 'is-dense'" aria-hidden="true">
+        <div class="plot-scale"><span th:text="${chart.top}">10</span><span th:text="${chart.half}">5</span><span>0</span></div>
+        <div class="plot-area">
+            <div class="plot-slot" th:each="c : ${chart.columns}" th:data-tip="${c.tip}">
+                <span class="plot-stack"><th:block th:each="h, i : ${c.heights}"><i th:if="${h != '0'}" th:class="${'s' + i.count}" th:style="${'height:' + h + '%'}"></i></th:block></span>
+                <small th:text="${c.label}">01/01</small>
+            </div>
+        </div>
+    </div>
+    <details class="figure-table">
+        <summary>Xem bảng số</summary>
+        <div class="table-wrap"><table class="table">
+            <thead><tr><th>Khoảng</th><th th:each="s : ${chart.series}" th:text="${s.name}">Phỏng vấn thử</th></tr></thead>
+            <tbody><tr th:each="c : ${chart.columns}"><td class="nowrap" th:text="${c.title}">01/01</td><td class="nowrap" th:each="v : ${c.values}" th:text="${v}">0</td></tr></tbody>
+        </table></div>
+    </details>
+    </th:block>
+</figure>
+
+<figure th:fragment="lines(chart)" class="figure">
+    <p class="muted" th:if="${chart.empty}">Chưa có số liệu trong khoảng này.</p>
+    <th:block th:unless="${chart.empty}">
+    <ul class="legend" th:if="${chart.lines.size() > 1 or chart.limitText != null}">
+        <li th:each="l, i : ${chart.lines}"><i th:class="${'s' + i.count}"></i><span th:text="${l.name}">Thường gặp</span></li>
+        <li th:if="${chart.limitText != null}"><i class="is-limit"></i><span th:text="${chart.limitText}">Ngưỡng cảnh báo 5%</span></li>
+    </ul>
+    <div class="plot" th:classappend="${chart.points.size() > 14} ? 'is-dense'" aria-hidden="true">
+        <div class="plot-scale"><span th:text="${chart.top + (chart.unit == '%' ? '%' : ' ' + chart.unit)}">10%</span><span th:text="${chart.half}">5</span><span>0</span></div>
+        <div class="plot-area">
+            <div class="plot-lines">
+                <span class="plot-limit" th:if="${chart.limitHeight != null}" th:style="${'bottom:' + chart.limitHeight + '%'}"></span>
+                <svg viewBox="0 0 100 100" preserveAspectRatio="none"><path th:each="l, i : ${chart.lines}" th:class="${'s' + i.count}" th:attr="d=${l.path}"/></svg>
+                <th:block th:each="l, i : ${chart.lines}"><i th:each="d : ${l.dots}" th:class="${'s' + i.count}" th:style="${'left:' + d.left + '%;bottom:' + d.bottom + '%'}"></i></th:block>
+            </div>
+            <div class="plot-slot" th:each="p : ${chart.points}" th:data-tip="${p.tip}"><span class="plot-stack"></span><small th:text="${p.label}">01/01</small></div>
+        </div>
+    </div>
+    <details class="figure-table">
+        <summary>Xem bảng số</summary>
+        <div class="table-wrap"><table class="table">
+            <thead><tr><th>Khoảng</th><th th:each="l : ${chart.lines}" th:text="${l.name}">Thường gặp</th></tr></thead>
+            <tbody><tr th:each="p : ${chart.points}"><td class="nowrap" th:text="${p.title}">01/01</td><td class="nowrap" th:each="v : ${p.values}" th:text="${#strings.isEmpty(v) ? 'Không có' : v}">0</td></tr></tbody>
+        </table></div>
+    </details>
+    </th:block>
+</figure>
+
+<ul th:fragment="bars(rows)" class="hbars">
+    <li th:each="r : ${rows}"><span th:text="${r.label}">Tạo buổi tập</span><i aria-hidden="true"><b th:style="${'width:' + r.width + '%'}"></b></i><strong th:text="${r.value}">0</strong></li>
+</ul>
+</body>
+</html>

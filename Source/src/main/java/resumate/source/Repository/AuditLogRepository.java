@@ -30,7 +30,21 @@ public interface AuditLogRepository extends JpaRepository<AuditLog, Long> {
     @Query("select l.createdAt" + MATCHES)
     List<Instant> times(Instant from, Instant to, String email, AuditAction action);
 
-    long countByUserIdAndActionAndSuccessTrueAndCreatedAtAfter(Long userId, AuditAction action, Instant after);
+    /**
+     * Số tài khoản có ít nhất một thao tác thành công (đăng nhập sai có thể là của người khác).
+     */
+    @Query("select count(distinct l.userId) from AuditLog l where l.success = true and l.createdAt >= :from and l.createdAt < :to")
+    long countUsers(Instant from, Instant to);
+
+    @Query("""
+            select l from AuditLog l
+            where l.action = resumate.source.Model.AuditAction.LOGIN and l.success = false and l.createdAt >= :from""")
+    List<AuditLog> failedLoginsSince(Instant from);
+
+    @Query("""
+            select count(l) from AuditLog l
+            where l.userId = :userId and l.action in :actions and l.success = true and l.createdAt >= :from""")
+    long countActions(Long userId, List<AuditAction> actions, Instant from);
 
     List<AuditLog> findTop10ByUserIdOrderByCreatedAtDescIdDesc(Long userId);
 

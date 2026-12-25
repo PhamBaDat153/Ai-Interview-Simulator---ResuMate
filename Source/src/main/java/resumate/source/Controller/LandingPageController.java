@@ -4,6 +4,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import resumate.source.Service.LiveInterviewSetupService;
 import resumate.source.Service.PersonalDataService;
 import resumate.source.Service.ProfileService;
 
@@ -15,17 +16,21 @@ public class LandingPageController {
 
     private final PersonalDataService personalData;
     private final ProfileService profileService;
+    private final LiveInterviewSetupService setupService;
     private final String contactEmail;
 
     public LandingPageController(PersonalDataService personalData, ProfileService profileService,
+                                 LiveInterviewSetupService setupService,
                                  @Value("${resumate.contact-email:}") String contactEmail) {
         this.personalData = personalData;
         this.profileService = profileService;
+        this.setupService = setupService;
         this.contactEmail = contactEmail.trim();
     }
 
     @GetMapping("/")
-    public String landingPage() {
+    public String landingPage(Model model) {
+        model.addAttribute("coachingAvailable", setupService.coachingAvailable());
         return "landingPage";
     }
 
