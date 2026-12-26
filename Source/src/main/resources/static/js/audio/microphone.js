@@ -1,4 +1,4 @@
-// Mở micro và giải thích lỗi, dùng chung cho phòng chờ và phòng phỏng vấn.
+// Mở micro và giải thích lỗi, dùng chung cho trang thiết lập và phòng phỏng vấn.
 
 const PROCESSING = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
 

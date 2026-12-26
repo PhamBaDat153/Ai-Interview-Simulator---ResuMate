@@ -107,7 +107,7 @@ class PrivacyAndAccessTest {
 
         MockHttpSession session = new MockHttpSession();
         mockMvc.perform(post("/login").with(csrf()).session(session).param("email", email).param("password", PASSWORD))
-                .andExpect(redirectedUrl("/profile"));
+                .andExpect(redirectedUrl("/"));
         return session;
     }
 

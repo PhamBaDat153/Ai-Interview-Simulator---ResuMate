@@ -54,7 +54,11 @@
                     </label>
                 </div>
                 <div class="mic-check" data-mic-check th:if="${voiceAvailable}" hidden>
-                    <th:block th:replace="~{fragments/form :: micTest}"></th:block>
+                    <p class="mic-status" data-mic-status data-tone="idle" role="status">Bấm "Kiểm tra micro" rồi nói thử vài câu. Vạch bên cạnh sẽ chạy theo giọng bạn.</p>
+                    <div class="mic-row">
+                        <button class="button" type="button" data-mic-test>Kiểm tra micro</button>
+                        <div class="mic-meter" aria-hidden="true"><span data-mic-meter></span></div>
+                    </div>
                     <div class="mic-fallback" data-text-fallback hidden>
                         <p>Chưa sửa được ngay? Bạn vẫn luyện được bằng tin nhắn.</p>
                         <button class="button" type="button" data-use-text>Chuyển sang nhắn tin</button>

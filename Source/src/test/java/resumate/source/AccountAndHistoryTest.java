@@ -101,8 +101,17 @@ class AccountAndHistoryTest {
     private MockHttpSession login(String email, MockHttpSession httpSession) throws Exception {
         mockMvc.perform(post("/login").with(csrf()).session(httpSession)
                         .param("email", email).param("password", PASSWORD))
-                .andExpect(redirectedUrl("/profile"));
+                .andExpect(redirectedUrl("/"));
         return httpSession;
+    }
+
+    @Test
+    void loginAlwaysOpensTheHomePageEvenAfterAProtectedPage() throws Exception {
+        newUser("ve-trang-chu@example.com");
+        MockHttpSession browser = new MockHttpSession();
+        mockMvc.perform(get("/profile/history").session(browser)).andExpect(status().is3xxRedirection());
+
+        login("ve-trang-chu@example.com", browser);
     }
 
     private MockHttpSession newUser(String email) throws Exception {

@@ -14,21 +14,11 @@
     <div class="split">
         <div>
             <section class="ready">
-                <h2 th:text="${voice ? 'Thử micro rồi vào phòng' : 'Câu hỏi đã sẵn sàng'}">Thử micro rồi vào phòng</h2>
+                <h2>Câu hỏi đã sẵn sàng</h2>
                 <p th:unless="${coaching}">Đồng hồ chỉ bắt đầu chạy khi buổi phỏng vấn bắt đầu.</p>
                 <p th:if="${coaching}">Mỗi câu bạn trả lời thử một lần, nghe hướng dẫn rồi trả lời lại. Buổi này không chấm điểm.</p>
 
-                <!-- Kiểm tra micro (chỉ ở chế độ giọng nói) -->
-                <div class="mic-check" data-mic-check th:if="${voice}">
-                    <th:block th:replace="~{fragments/form :: micTest}"></th:block>
-                    <form class="mic-fallback" method="post" data-text-fallback hidden
-                          th:action="@{/interview/live/{id}/use-text(id=${interview.id})}">
-                        <p>Bạn vẫn luyện được cùng bộ câu hỏi này bằng tin nhắn.</p>
-                        <button class="button" type="submit">Chuyển sang nhắn tin</button>
-                    </form>
-                </div>
-
-                <a class="button button-primary" data-start-link th:href="@{/interview/live/{id}/room(id=${interview.id})}" th:text="${coaching ? 'Vào phòng luyện tập' : 'Vào phòng phỏng vấn'}">Vào phòng phỏng vấn</a>
+                <a class="button button-primary" th:href="@{/interview/live/{id}/room(id=${interview.id})}" th:text="${coaching ? 'Vào phòng luyện tập' : 'Vào phòng phỏng vấn'}">Vào phòng phỏng vấn</a>
             </section>
 
             <section class="tips">
@@ -68,6 +58,5 @@
     </div>
 </main>
 
-<script type="module" th:if="${interview.config.mode.name() == 'VOICE'}" th:src="@{/js/live-lobby.js}"></script>
 </body>
 </html>

@@ -16,7 +16,7 @@ import java.io.IOException;
 
 /**
  * Sau khi đăng nhập (mật khẩu hoặc Google): giữ lại các buổi phỏng vấn vừa làm lúc chưa đăng nhập,
- * rồi mở trang người dùng định vào, mặc định là trang tài khoản.
+ * rồi luôn về trang chủ.
  */
 @Component
 public class LoginSuccessHandler extends SavedRequestAwareAuthenticationSuccessHandler {
@@ -27,7 +27,8 @@ public class LoginSuccessHandler extends SavedRequestAwareAuthenticationSuccessH
     public LoginSuccessHandler(HistoryService historyService, AuditService auditService) {
         this.historyService = historyService;
         this.auditService = auditService;
-        setDefaultTargetUrl("/profile");
+        setDefaultTargetUrl("/");
+        setAlwaysUseDefaultTargetUrl(true);
     }
 
     @Override

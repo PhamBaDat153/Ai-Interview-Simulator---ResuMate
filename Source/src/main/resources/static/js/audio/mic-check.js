@@ -1,4 +1,4 @@
-// Thử micro trước khi tập, dùng chung cho trang thiết lập và phòng chờ. Âm thanh chỉ được đo trong trình duyệt, không gửi đi.
+// Thử micro ở trang thiết lập. Âm thanh chỉ được đo trong trình duyệt, không gửi đi.
 
 import { micErrorMessage, openMicrophone, supportProblem } from './microphone.js';
 

@@ -264,6 +264,7 @@ class LiveInterviewPageControllerTest {
 
         mockMvc.perform(get("/interview/live/abc").session(httpSession))
                 .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("data-mic-check"))))
                 .andExpect(view().name("liveLobby"))
                 .andExpect(content().string(containsString("Backend Developer")))
                 .andExpect(content().string(not(containsString("SECRET-QUESTION-TEXT"))));

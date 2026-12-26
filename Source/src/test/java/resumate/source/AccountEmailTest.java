@@ -116,7 +116,7 @@ class AccountEmailTest {
         login(new MockHttpSession(), PASSWORD).andExpect(redirectedUrl("/login?unverified"));
 
         verifyEmail();
-        login(new MockHttpSession(), PASSWORD).andExpect(redirectedUrl("/profile"));
+        login(new MockHttpSession(), PASSWORD).andExpect(redirectedUrl("/"));
 
         // Dùng lại lần hai thì bị từ chối.
         submit("/verify-email", "token", token).andExpect(view().name("invalidLink"));
@@ -193,7 +193,7 @@ class AccountEmailTest {
 
         mockMvc.perform(get("/profile").session(oldSession)).andExpect(redirectedUrl("/login?expired"));
         login(new MockHttpSession(), PASSWORD).andExpect(redirectedUrl("/login?error"));
-        login(new MockHttpSession(), NEW_PASSWORD).andExpect(redirectedUrl("/profile"));
+        login(new MockHttpSession(), NEW_PASSWORD).andExpect(redirectedUrl("/"));
         submit("/reset-password", "token", token, "password", PASSWORD, "confirmPassword", PASSWORD)
                 .andExpect(view().name("invalidLink"));
     }
@@ -213,12 +213,12 @@ class AccountEmailTest {
                 "password", NEW_PASSWORD, "confirmPassword", NEW_PASSWORD)
                 .andExpect(flash().attributeExists("notice"));
         login(new MockHttpSession(), NEW_PASSWORD).andExpect(redirectedUrl("/login?error"));
-        login(new MockHttpSession(), PASSWORD).andExpect(redirectedUrl("/profile"));
+        login(new MockHttpSession(), PASSWORD).andExpect(redirectedUrl("/"));
 
         submit("/confirm-password", "token", lastToken(AccountTokenType.CHANGE_PASSWORD))
                 .andExpect(redirectedUrl("/login?passwordChanged"));
         mockMvc.perform(get("/profile").session(session)).andExpect(redirectedUrl("/login?expired"));
-        login(new MockHttpSession(), NEW_PASSWORD).andExpect(redirectedUrl("/profile"));
+        login(new MockHttpSession(), NEW_PASSWORD).andExpect(redirectedUrl("/"));
         login(new MockHttpSession(), PASSWORD).andExpect(redirectedUrl("/login?error"));
     }
 }
