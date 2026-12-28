@@ -4,7 +4,7 @@ Trang web giúp người tìm việc luyện phỏng vấn, song ngữ Việt �
 
 - **Phỏng vấn thử** bằng giọng nói hoặc nhắn tin, câu hỏi bám theo CV và mô tả công việc, có báo cáo từng câu.
 - **Đánh giá CV** so với một mô tả công việc, có trích dẫn đã kiểm tra.
-- **Luyện tập có hướng dẫn:** AI chỉ cách trả lời từng câu, gợi ý khi bí và để bạn trả lời lại; cuối buổi có sổ tay thay cho điểm. Hiện chỉ dùng được với Gemini.
+- **Luyện tập có hướng dẫn:** AI chỉ cách trả lời từng câu, gợi ý khi bí và để bạn trả lời lại; cuối buổi có sổ tay thay cho điểm.
 - **Hồ sơ luyện tập:** thiết lập mặc định, điểm cần luyện để AI bám theo ở buổi sau, và câu trả lời đã lưu để ôn.
 - **Tài khoản và lịch sử:** lưu CV mặc định, xem lại các lần phỏng vấn và đánh giá. Người dùng góp ý được ở mỗi trang kết quả.
 - **Quản trị:** việc cần xử lý, biểu đồ sử dụng, lỗi và chi phí AI, phản hồi, người dùng, nhật ký; đổi giới hạn lượt AI, bật tắt giọng nói và luyện tập, đặt thông báo ngay trên web. Quản trị viên không đọc được CV và nội dung buổi tập.

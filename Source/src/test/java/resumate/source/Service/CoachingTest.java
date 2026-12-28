@@ -101,7 +101,7 @@ class CoachingTest {
         aiReplies("q1", true, null);
 
         assertThat(service.reply(session, "Em sửa truy vấn").getCoaching().getAttempt()).isEqualTo(2);
-        assertThat(lastMessageToAi()).doesNotContain("chỉ còn một lần");
+        assertThat(lastMessageToAi()).contains("Câu đang luyện q1").doesNotContain("chỉ còn một lần");
         assertThat(service.reply(session, "Em dùng EXPLAIN").getCoaching().getAttempt()).isEqualTo(3);
 
         aiReplies("q2", true, null);
@@ -110,6 +110,28 @@ class CoachingTest {
         assertThat(lastMessageToAi()).contains("chỉ còn một lần");
         assertThat(session.getCurrentQuestionId()).isEqualTo("q2");
         assertThat(next.getAttempt()).isEqualTo(1);
+    }
+
+    @Test
+    void theLastAttemptNamesTheNextQuestionAndMovesOnEvenWhenTheAiForgets() {
+        session.setCoachingAttempts(2);
+        aiReplies("q1", false, null);
+        assertThat(service.reply(session, "Ý bạn là sao ạ?").getProgress().getCurrent()).isEqualTo(1);
+
+        aiReplies("q1", true, null);
+        assertThat(service.reply(session, "Em thêm index").getProgress().getCurrent()).isEqualTo(2);
+        assertThat(lastMessageToAi()).contains("Câu hỏi chính tiếp theo là q2", "currentQuestionId");
+        assertThat(session.getCoachingAttempts()).isZero();
+    }
+
+    @Test
+    void theSessionEndsAfterTheLastQuestion() {
+        session.setCurrentQuestionId("q3");
+        session.setCoachingAttempts(2);
+        aiReplies("q3", true, null);
+
+        assertThat(service.reply(session, "Em thêm index").isEnded()).isTrue();
+        assertThat(lastMessageToAi()).contains("Đây là câu cuối");
     }
 
     @Test

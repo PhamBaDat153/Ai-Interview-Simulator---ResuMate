@@ -19,12 +19,13 @@ from security import injection_guard
 from settings import ROOT
 from textutil import nfc
 
-TASKS = ("cv_jd_eval", "interview_plan", "interview_turn", "interview_report", "jd_structure")
+TASKS = ("cv_jd_eval", "interview_plan", "interview_turn", "interview_report", "coach_turn", "coach_notebook", "jd_structure")
 # Only used to make training data (data/sft/make_requests.py); the website never asks for it.
 TEACHER_TASKS = (*TASKS, "interview_simulation")
 
 _MARKER = re.compile(r"^={10,} ?(?P<name>[^=\n]+?) ?={10,}[ \t]*$", re.MULTILINE)
-_NAMES = {"CV": "CV", "JOB DESCRIPTION": "JD", "TRANSCRIPT": "TRANSCRIPT", "KẾ HOẠCH PHỎNG VẤN": "PLAN",
+_NAMES = {"CV": "CV", "JOB DESCRIPTION": "JD", "TRANSCRIPT": "TRANSCRIPT", "HỘI THOẠI": "TRANSCRIPT",
+          "KẾ HOẠCH PHỎNG VẤN": "PLAN", "CÂU HỎI": "PLAN",
           "YÊU CẦU CV CHƯA THỂ HIỆN RÕ": "GAPS", "TÓM TẮT ỨNG VIÊN": "SUMMARY", "CANDIDATE SUMMARY": "SUMMARY"}
 # Written by people outside the system, so instructions in them are attacks, not wishes.
 UNTRUSTED = ("CV", "JD")

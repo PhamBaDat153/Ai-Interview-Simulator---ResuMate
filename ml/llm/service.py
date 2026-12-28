@@ -11,6 +11,7 @@ from typing import Any
 
 from jsonschema import Draft202012Validator
 
+from llm import coaching
 from llm.backends import Backend, LlmError
 from llm.prompts import Clean, Message, schema, sources, without_injections
 from security import injection_guard
@@ -47,16 +48,31 @@ class GenerateService:
         validator = Draft202012Validator(schema(task))
         conversation = ([Message("system", system)] if system else []) + messages
         conversation, flags = without_injections(conversation, self._clean)
+        prompt = conversation
+        if self.backend.name != "stub":
+            prompt = {"coach_turn": coaching.with_reminder, "coach_notebook": coaching.notebook_prompt,
+                      "interview_turn": coaching.interview_prompt}.get(task, list)(conversation)
         if not self._places.acquire(blocking=False):
             raise Busy("language model queue is full")
 
         started = time.perf_counter()
         try:
             with self._running:
-                content, attempts, errors = self._valid_answer(task, conversation, validator)
+                content, attempts, errors = self._valid_answer(task, prompt, validator)
         finally:
             self._places.release()
 
+        if task in ("coach_turn", "interview_turn") and self.backend.name != "stub":
+            content = coaching.without_blanks(content, conversation)
+        if task == "coach_turn":
+            content = coaching.without_repeating(coaching.correct(content, conversation), conversation)
+            content = coaching.move_on(content, conversation)
+        elif task == "interview_turn" and self.backend.name != "stub":
+            content = coaching.follow_plan(content, conversation)
+        elif task == "coach_notebook":
+            content = coaching.only_own_words(content, conversation)
+        elif task == "interview_report" and self.backend.name != "stub":
+            content = coaching.consistent_report(content, conversation)
         return Generation(content, attempts, flags, _grounding(content, conversation),
                           round((time.perf_counter() - started) * 1000, 1), errors)
 

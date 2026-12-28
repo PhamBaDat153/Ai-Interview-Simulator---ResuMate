@@ -33,7 +33,7 @@
         <h2>Nội dung gửi cho AI</h2>
         <ul>
             <li>Trước khi soạn câu hỏi, CV được đối chiếu với mô tả công việc trên máy chủ của nhóm ResuMate để tìm phần còn thiếu.</li>
-            <li th:if="${localModel}">Đánh giá CV, câu hỏi, phỏng vấn bằng tin nhắn và báo cáo được xử lý trên máy chủ của nhóm ResuMate.</li>
+            <li th:if="${localModel}">Đánh giá CV, câu hỏi, phỏng vấn và luyện tập bằng tin nhắn, báo cáo và sổ tay được xử lý trên máy chủ của nhóm ResuMate.</li>
             <li th:if="${localModel}">Phỏng vấn bằng giọng nói dùng Google Gemini: CV, mô tả công việc và âm thanh từ micro được gửi tới Google và có thể được xử lý ở nước ngoài.</li>
             <li th:unless="${localModel}">Khi bạn đánh giá CV hoặc phỏng vấn thử, CV, mô tả công việc, câu trả lời và âm thanh từ micro được gửi tới Google Gemini và có thể được xử lý ở nước ngoài.</li>
             <li>Các điểm cần luyện trong tài khoản được gửi cùng CV khi bạn tạo buổi phỏng vấn. Câu trả lời đã lưu thì không.</li>

@@ -67,7 +67,7 @@ public class LiveInterviewTextService {
             }
 
             TextTurnResult result = callModel(session, List.of());
-            applyInterviewerTurn(session, result, LiveAction.ANSWER, false, Instant.now());
+            applyInterviewerTurn(session, result, LiveAction.ANSWER, false, false, Instant.now());
         }
     }
 
@@ -136,16 +136,27 @@ public class LiveInterviewTextService {
 
             boolean lastTurn = candidateTurns + 1 >= turnCap;
             List<String> notes = new ArrayList<>();
+            boolean lastAttempt = action == LiveAction.ANSWER && session.getConfig().isCoaching()
+                    && session.getCoachingAttempts() >= LiveInterviewRules.MAX_COACHING_ATTEMPTS - 1;
+
+            if (session.getConfig().isCoaching()) {
+                session.getPlan().getQuestions().stream()
+                        .filter(question -> question.getId().equals(session.getCurrentQuestionId()))
+                        .forEach(question -> notes.add(promptBuilder.currentQuestionNote(language, question)));
+            }
 
             switch (action) {
                 case HINT -> notes.add(promptBuilder.hintNote(language));
                 case NEXT -> notes.add(promptBuilder.nextQuestionNote(language));
                 case ANSWER -> {
-                    if (session.getConfig().isCoaching()
-                            && session.getCoachingAttempts() >= LiveInterviewRules.MAX_COACHING_ATTEMPTS - 1) {
+                    if (lastAttempt) {
                         notes.add(promptBuilder.lastAttemptNote(language));
                     }
                 }
+            }
+
+            if (lastAttempt || action == LiveAction.NEXT) {
+                notes.add(promptBuilder.upcomingQuestionNote(language, nextQuestion(session)));
             }
 
             if (remaining <= ONE_MINUTE_WARNING_SECONDS) {
@@ -166,7 +177,7 @@ public class LiveInterviewTextService {
                 throw exception;
             }
 
-            return applyInterviewerTurn(session, result, action, lastTurn, Instant.now());
+            return applyInterviewerTurn(session, result, action, lastAttempt, lastTurn, Instant.now());
         }
     }
 
@@ -190,6 +201,7 @@ public class LiveInterviewTextService {
     private LiveMessageResponse applyInterviewerTurn(InterviewSession session,
                                                      TextTurnResult result,
                                                      LiveAction action,
+                                                     boolean lastAttempt,
                                                      boolean forceEnd,
                                                      Instant now) {
         String reply = result.getReply().trim();
@@ -200,13 +212,15 @@ public class LiveInterviewTextService {
                 .timestamp(now)
                 .build());
 
+        boolean practised = false;
+
         if (result instanceof CoachTurnResult coachTurn) {
-            applyCoaching(session, coachTurn, action);
+            practised = applyCoaching(session, coachTurn, action, lastAttempt);
         } else if (LiveInterviewRules.isPlannedQuestion(session, result.getCurrentQuestionId())) {
             session.setCurrentQuestionId(result.getCurrentQuestionId());
         }
 
-        boolean ended = Boolean.TRUE.equals(result.getEnded()) || forceEnd;
+        boolean ended = Boolean.TRUE.equals(result.getEnded()) || forceEnd || practised;
 
         if (ended) {
             complete(session, now);
@@ -216,16 +230,19 @@ public class LiveInterviewTextService {
     }
 
     /**
-     * Máy chủ giữ thứ tự câu hỏi và số lần trả lời: mỗi lượt chỉ tiến tối đa một câu, không lùi.
+     * Máy chủ giữ thứ tự câu hỏi và số lần trả lời: mỗi lượt chỉ tiến tối đa một câu, không lùi;
+     * trả lời hết số lần thì sang câu sau dù AI quên đổi ID. Trả về true khi đã xong câu cuối.
      */
-    private void applyCoaching(InterviewSession session, CoachTurnResult result, LiveAction action) {
+    private boolean applyCoaching(InterviewSession session, CoachTurnResult result, LiveAction action,
+                                  boolean lastAttempt) {
         List<String> ids = session.getPlan().getQuestions().stream().map(PlannedQuestion::getId).toList();
         int known = ids.indexOf(session.getCurrentQuestionId());
         int current = known;
+        boolean moveOn = action == LiveAction.NEXT || lastAttempt && !Boolean.FALSE.equals(result.getAnswered());
 
         if (known < 0) {
             current = 0;
-        } else if (action == LiveAction.NEXT || ids.indexOf(result.getCurrentQuestionId()) > known) {
+        } else if (moveOn || ids.indexOf(result.getCurrentQuestionId()) > known) {
             current = Math.min(known + 1, ids.size() - 1);
         }
 
@@ -238,6 +255,13 @@ public class LiveInterviewTextService {
         }
 
         session.setCoachingCard(CoachingCard.merge(session.getCoachingCard(), result.getCard()));
+        return moveOn && known == ids.size() - 1;
+    }
+
+    private PlannedQuestion nextQuestion(InterviewSession session) {
+        List<PlannedQuestion> questions = session.getPlan().getQuestions();
+        int next = questions.stream().map(PlannedQuestion::getId).toList().indexOf(session.getCurrentQuestionId()) + 1;
+        return next < questions.size() ? questions.get(next) : null;
     }
 
     /**

@@ -88,6 +88,34 @@ public class InterviewPromptBuilder {
     }
 
     /**
+     * Nhắc câu đang luyện ở mỗi lượt để AI không quay lại chuyện của câu trước.
+     */
+    public String currentQuestionNote(InterviewLanguage language, PlannedQuestion current) {
+        return language == InterviewLanguage.EN
+                ? SYSTEM_TAG_EN + " Current question " + current.getId() + ": \"" + current.getQuestion()
+                        + "\". Guide this question only."
+                : SYSTEM_TAG_VI + " Câu đang luyện " + current.getId() + ": \"" + current.getQuestion()
+                        + "\". Chỉ hướng dẫn cho câu này.";
+    }
+
+    /**
+     * Nói rõ câu kế tiếp khi phải rời câu đang luyện: mô hình nhỏ hay quên thứ tự. next = null khi đã là câu cuối.
+     */
+    public String upcomingQuestionNote(InterviewLanguage language, PlannedQuestion next) {
+        if (language == InterviewLanguage.EN) {
+            return next == null
+                    ? "This is the last question: say goodbye and set ended to true."
+                    : "The next main question is " + next.getId() + ": \"" + next.getQuestion()
+                            + "\". Set currentQuestionId to \"" + next.getId() + "\".";
+        }
+
+        return next == null
+                ? "Đây là câu cuối: chào ứng viên và đặt ended là true."
+                : "Câu hỏi chính tiếp theo là " + next.getId() + ": \"" + next.getQuestion()
+                        + "\". Đặt currentQuestionId là \"" + next.getId() + "\".";
+    }
+
+    /**
      * Gửi khi kết nối giọng nói bị gián đoạn mà không khôi phục được ngữ cảnh.
      * Trình duyệt nối thêm ID câu hỏi hiện tại vào cuối.
      */
