@@ -5,10 +5,12 @@ import resumate.source.Repository.AiCallRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
+import resumate.source.DTO.CoachTurnResult;
 import resumate.source.DTO.EvaluationResponse;
 import resumate.source.DTO.GeminiMessage;
 import resumate.source.DTO.TextTurnResult;
 import resumate.source.Model.AiServiceException;
+import resumate.source.Model.CoachingNotebook;
 import resumate.source.Model.InterviewPlan;
 import resumate.source.Model.InterviewReport;
 import resumate.source.Service.ml.MlTestSupport;
@@ -40,6 +42,9 @@ class LocalLlmProviderTest {
         assertThat(LocalLlmProvider.resolveTask(InterviewPlan.class)).isEqualTo("interview_plan");
         assertThat(LocalLlmProvider.resolveTask(TextTurnResult.class)).isEqualTo("interview_turn");
         assertThat(LocalLlmProvider.resolveTask(InterviewReport.class)).isEqualTo("interview_report");
+        assertThat(LocalLlmProvider.resolveTask(CoachTurnResult.class)).isEqualTo("coach_turn");
+        assertThat(LocalLlmProvider.resolveTask(CoachingNotebook.class)).isEqualTo("coach_notebook");
+        assertThat(provider.supportsCoaching()).isTrue();
         assertThatThrownBy(() -> LocalLlmProvider.resolveTask(String.class))
                 .isInstanceOf(IllegalArgumentException.class);
     }

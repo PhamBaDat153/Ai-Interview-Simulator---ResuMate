@@ -86,4 +86,5 @@ class ChatMessage(Body):
 class GenerateRequest(Body):
     system: str | None = None
     messages: list[ChatMessage] = Field(min_length=1, max_length=200)
-    task: Literal["cv_jd_eval", "interview_plan", "interview_turn", "interview_report", "jd_structure"]
+    task: Literal["cv_jd_eval", "interview_plan", "interview_turn", "interview_report", "coach_turn", "coach_notebook",
+                  "jd_structure"]

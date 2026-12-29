@@ -19,6 +19,7 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.springframework.test.web.client.ExpectedCount.times;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.jsonPath;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
@@ -37,6 +38,7 @@ class GeminiClientTest {
         server = MockRestServiceServer.bindTo(builder).build();
         client = new GeminiClient(builder, new ObjectMapper(),
                 "test-key", "test-model", GeminiTestSupport.BASE_URL, GeminiTestSupport.CALLS);
+        client.retryPausesMs = new long[]{0, 0};
     }
 
     @Test
@@ -75,6 +77,30 @@ class GeminiClientTest {
         assertThat(response.getEvaluationScore()).isEqualTo(42);
     }
 
+    @Test
+    void overloadedGeminiIsAskedAgain() {
+        String url = GeminiTestSupport.BASE_URL + "/v1beta/models/test-model:generateContent";
+        server.expect(times(2), requestTo(url)).andRespond(withStatus(HttpStatus.SERVICE_UNAVAILABLE));
+        server.expect(requestTo(url)).andRespond(withSuccess(
+                GeminiTestSupport.generateContentResponse("{\"evaluationScore\":70}"), MediaType.APPLICATION_JSON));
+
+        assertThat(client.generateJson(null, List.of(GeminiMessage.user("hello")), EvaluationResponse.class)
+                .getEvaluationScore()).isEqualTo(70);
+        server.verify();
+    }
+
+    @Test
+    void geminiThatStaysOverloadedBecomesFriendlyMessage() {
+        server.expect(times(3), requestTo(GeminiTestSupport.BASE_URL + "/v1beta/models/test-model:generateContent"))
+                .andRespond(withStatus(HttpStatus.SERVICE_UNAVAILABLE));
+
+        assertThatThrownBy(() -> client.generateJson(
+                null, List.of(GeminiMessage.user("hello")), EvaluationResponse.class))
+                .hasMessageContaining("tạm thời không phản hồi");
+        server.verify();
+    }
+
+    // Hết lượt gọi thì gửi lại ngay cũng vô ích: chỉ gọi đúng một lần.
     @Test
     void rateLimitBecomesFriendlyMessage() {
         server.expect(requestTo(GeminiTestSupport.BASE_URL

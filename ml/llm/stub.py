@@ -124,6 +124,26 @@ class StubBackend:
                 "unansweredQuestionIds": [item["questionId"] for item in questions if not item["score"]]}
 
     @staticmethod
+    def _coach_turn(data: dict[str, str], system: str, chat: list[Message]) -> dict[str, Any]:
+        """One attempt per question: ask, then wrap up and ask the next one."""
+        turn = StubBackend._interview_turn(data, system, chat)
+        waiting = len(chat) < 2 or bool(re.search(r"\[(HỆ THỐNG|SYSTEM)\]", chat[-1].text))
+        card = {"goal": f"{LABEL} Bạn tự làm được phần nào.", "outline": [] if turn["ended"] else ["Bối cảnh", "Việc bạn tự làm", "Kết quả"],
+                "focus": "", "starter": ""}
+        return turn | {"answered": not waiting, "card": card}
+
+    @staticmethod
+    def _coach_notebook(data: dict[str, str], system: str, chat: list[Message]) -> dict[str, Any]:
+        answers = re.findall(r"^Ứng viên: (.+)$", data.get("TRANSCRIPT", ""), re.MULTILINE)
+        notes = []
+        for number, (key, _) in enumerate(_plan(data.get("PLAN", ""))):
+            answer = answers[number] if number < len(answers) else ""
+            notes.append({"questionId": key, "firstAnswer": answer[:200], "improvedAnswer": answer,
+                          "outline": ["Bối cảnh", "Việc bạn tự làm", "Kết quả"], "takeaway": f"{LABEL} Nêu kết quả cụ thể."})
+        return {"notes": notes or [{"questionId": "", "firstAnswer": "", "improvedAnswer": "", "outline": [], "takeaway": LABEL}],
+                "nextSteps": ["Nêu kết quả bằng con số"]}
+
+    @staticmethod
     def _interview_simulation(data: dict[str, str], system: str, chat: list[Message]) -> dict[str, Any]:
         plan = [(key, text) for key, text in re.findall(r"^\[(q\d+)\] (.+)$", chat[-1].text, re.MULTILINE)]
         english = "bằng tiếng Anh" in chat[-1].text

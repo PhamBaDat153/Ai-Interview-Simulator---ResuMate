@@ -45,6 +45,9 @@ public class GeminiClient {
     private final String model;
     private final AiCallRecorder calls;
 
+    // Google hay báo quá tải trong vài giây (HTTP 5xx). Chờ rồi gửi lại trước khi báo lỗi cho người dùng.
+    long[] retryPausesMs = {1_000, 3_000};
+
     public GeminiClient(
             RestClient.Builder builder,
             ObjectMapper mapper,
@@ -215,6 +218,32 @@ public class GeminiClient {
             throw new AiServiceException(
                     "Không thể tạo yêu cầu gửi tới Gemini", exception);
         }
+
+        for (int attempt = 0; ; attempt++) {
+            try {
+                return send(uri, payload, uriVariables);
+            } catch (AiServiceException exception) {
+                boolean overloaded = exception.getCause() instanceof RestClientResponseException response
+                        && response.getStatusCode().is5xxServerError();
+
+                if (!overloaded || attempt >= retryPausesMs.length || !pause(retryPausesMs[attempt])) {
+                    throw exception;
+                }
+            }
+        }
+    }
+
+    private boolean pause(long millis) {
+        try {
+            Thread.sleep(millis);
+            return true;
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+            return false;
+        }
+    }
+
+    private String send(String uri, byte[] payload, Object... uriVariables) {
 
         try {
             return client.post()

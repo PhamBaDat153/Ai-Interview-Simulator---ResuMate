@@ -1340,6 +1340,8 @@ components:
           - interview_plan
           - interview_turn
           - interview_report
+          - coach_turn
+          - coach_notebook
           - jd_structure
       type: object
       required:

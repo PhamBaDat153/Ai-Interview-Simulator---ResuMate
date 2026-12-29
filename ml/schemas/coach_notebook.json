@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://resumate.local/schemas/coach_notebook.json",
+  "title": "Sổ tay luyện tập (CoachingNotebook)",
+  "type": "object",
+  "properties": {
+    "notes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "questionId": {
+            "type": "string"
+          },
+          "firstAnswer": {
+            "type": "string"
+          },
+          "improvedAnswer": {
+            "type": "string"
+          },
+          "outline": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 4
+          },
+          "takeaway": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "questionId",
+          "firstAnswer",
+          "improvedAnswer",
+          "outline",
+          "takeaway"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "nextSteps": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 4
+    }
+  },
+  "required": [
+    "notes",
+    "nextSteps"
+  ],
+  "additionalProperties": false
+}

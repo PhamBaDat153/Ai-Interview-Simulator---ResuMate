@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://resumate.local/schemas/coach_turn.json",
+  "title": "Một lượt nói của người hướng dẫn (CoachTurnResult)",
+  "type": "object",
+  "properties": {
+    "answered": {
+      "type": "boolean"
+    },
+    "reply": {
+      "type": "string",
+      "minLength": 1
+    },
+    "currentQuestionId": {
+      "type": "string"
+    },
+    "ended": {
+      "type": "boolean"
+    },
+    "card": {
+      "type": "object",
+      "properties": {
+        "goal": {
+          "type": "string"
+        },
+        "outline": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 4
+        },
+        "focus": {
+          "type": "string"
+        },
+        "starter": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "goal",
+        "outline",
+        "focus",
+        "starter"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "reply",
+    "currentQuestionId",
+    "ended",
+    "answered",
+    "card"
+  ],
+  "additionalProperties": false
+}

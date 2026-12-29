@@ -79,12 +79,6 @@ public class LocalLlmProvider implements LlmProvider {
         return "local";
     }
 
-    // ml/schemas chưa có khuôn cho người hướng dẫn và sổ tay.
-    @Override
-    public boolean supportsCoaching() {
-        return false;
-    }
-
     /**
      * Tên tác vụ của ml/serve ứng với kiểu kết quả.
      */
@@ -94,6 +88,8 @@ public class LocalLlmProvider implements LlmProvider {
             case "InterviewPlan" -> "interview_plan";
             case "TextTurnResult" -> "interview_turn";
             case "InterviewReport" -> "interview_report";
+            case "CoachTurnResult" -> "coach_turn";
+            case "CoachingNotebook" -> "coach_notebook";
             default -> throw new IllegalArgumentException("Mô hình local chưa hỗ trợ " + type.getSimpleName());
         };
     }

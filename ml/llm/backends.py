@@ -52,7 +52,7 @@ def load_backend(settings: Settings) -> Backend:
 
 
 # Structured scoring should be repeatable; an interviewer may vary its wording a little.
-TEMPERATURE = {"interview_turn": 0.6, "interview_plan": 0.5, "interview_simulation": 0.9}
+TEMPERATURE = {"interview_turn": 0.6, "coach_turn": 0.4, "interview_plan": 0.5, "interview_simulation": 0.9}
 
 
 def temperature(task: str, retry: bool) -> float:
